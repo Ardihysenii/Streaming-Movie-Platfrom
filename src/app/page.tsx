@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Hero } from "@/components/Hero";
 import { PageLoader } from "@/components/Loading";
-import { ContinueRail, ForYouRail, GenreRail, MoodRail, MovieRail, TopTenRail } from "@/components/MovieRail";
+import { ContinueRail, ForYouRail, GenreRail, MarvelStudioRail, MoodRail, MovieRail, TopTenRail } from "@/components/MovieRail";
 import { readContinueWatching, readLastWatched } from "@/lib/storage";
 import { discoverAnime, discoverSeries, getComingSoon, getHomeData, getMovie, getSeries, getNetflixSeries, isReleased } from "@/lib/tmdb";
 import type { ContinueWatchingItem, HomeData } from "@/lib/types";
@@ -268,6 +268,7 @@ export default function HomePage() {
       <div className="home-content">
         {topTenMovies.length ? <TopTenRail movies={topTenMovies} title={isFilteredHome ? `Top 10 ${categoryLabel} on` : "Top 10 on"} /> : null}
         {filteredContinue.length ? <ContinueRail items={filteredContinue} onChange={refreshContinue} /> : null}
+        {homeFilter !== "anime" ? <MarvelStudioRail mediaType={homeFilter === "movies" ? "movie" : homeFilter === "series" ? "tv" : undefined} /> : null}
         <ForYouRail watched={lastWatched && filterForHome([lastWatched], homeFilter).length ? lastWatched : null} />
         {filterForHome(comingSoon, homeFilter).length ? (
           <MovieRail
