@@ -162,7 +162,7 @@ export function MarvelStudioRail({ mediaType }: { mediaType?: "movie" | "tv" }) 
     return () => controller.abort();
   }, []);
 
-  const movies = catalog.movies.filter((movie) => !mediaType || (movie.media_type ?? "movie") === mediaType);
+  const movies = catalog.movies.filter((movie) => isReleased(movie) && (!mediaType || (movie.media_type ?? "movie") === mediaType));
   if (!movies.length) return null;
 
   return (
