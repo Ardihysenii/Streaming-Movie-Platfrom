@@ -197,6 +197,8 @@ type TmdbSeasonDetails = TmdbSeasonSummary & {
 type TmdbGenreResponse = { genres?: Genre[] };
 type TmdbFindResponse = { movie_results?: TmdbMovie[]; tv_results?: TmdbSeries[] };
 type TmdbImagesResponse = { logos?: TmdbImage[] };
+type TmdbCompany = { id: number; name?: string; logo_path?: string | null };
+
 
 function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
@@ -501,6 +503,33 @@ async function addHomeLogos(data: HomeData, signal?: AbortSignal): Promise<HomeD
     airingSeries: applyLogos(data.airingSeries),
     topRatedSeries: applyLogos(data.topRatedSeries),
   };
+}
+
+/** Load only movies and series credited to Marvel Studios (TMDB company 420). */
+export async function getMarvelStudioTitles(signal?: AbortSignal): Promise<{ movies: Movie[]; logoUrl: string | null }> {
+  if (!TMDB_API_KEY) return { movies: [], logoUrl: null };
+  try {
+    const [company, movies, series] = await Promise.all([
+      tmdbRequest<TmdbCompany>("/company/420", {}, signal),
+      tmdbRequest<TmdbPage>("/discover/movie", { page: 1, sort_by: "popularity.desc", with_companies: 420, include_adult: false }, signal),
+      tmdbRequest<TmdbSeriesPage>("/discover/tv", { page: 1, sort_by: "popularity.desc", with_companies: 420, include_adult: false }, signal),
+    ]);
+    const seen = new Set<string>();
+    const titles = [...movies.results.map(toMovie), ...series.results.map(toSeries)]
+      .filter((item) => item.poster_path && !item.adult)
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+      .filter((item) => {
+        const key = String(item.media_type ?? "movie") + ":" + String(item.tmdb_id ?? item.id);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 24);
+    return { movies: titles, logoUrl: company.logo_path ? imageUrl(company.logo_path, "w500") : null };
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    return { movies: [], logoUrl: null };
+  }
 }
 
 export async function getHomeData(signal?: AbortSignal): Promise<HomeData> {
