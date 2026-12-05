@@ -12575,10 +12575,11 @@ body:has(.hero) .site-header .header-actions {
 }
 
 
-/* Marvel Studios collection uses the same editorial header and poster rail as the homepage. */
+/* Marvel Studios collection: clear logo contrast and a single, clean brand accent. */
 .home-page .marvel-studios-heading { display: flex; align-items: center; justify-content: flex-start; gap: clamp(16px, 2vw, 28px); }
-.home-page .marvel-studios-brand { display: grid; flex: 0 0 auto; place-items: center; width: clamp(92px, 12vw, 150px); height: clamp(52px, 7vw, 82px); overflow: hidden; }
+.home-page .marvel-studios-heading::before { display: none; }
+.home-page .marvel-studios-brand { display: grid; flex: 0 0 auto; place-items: center; width: clamp(112px, 13vw, 164px); height: clamp(54px, 7vw, 82px); overflow: hidden; padding: 9px 12px; border-radius: 5px; background: #fff; }
 .home-page .marvel-studios-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .home-page .marvel-studios-wordmark { display: block; padding: 4px 7px; background: #ed1d24; color: #fff; font-family: Arial, sans-serif; font-size: clamp(.7rem, 1.2vw, 1rem); font-style: italic; font-weight: 900; line-height: .95; text-align: center; }
-.home-page .marvel-studios-heading h2 { min-width: 0; border-left: 4px solid var(--accent); padding-left: clamp(12px, 1.4vw, 20px); }
-@media (max-width: 480px) { .home-page .marvel-studios-heading { gap: 12px; } .home-page .marvel-studios-brand { width: 76px; height: 48px; } .home-page .marvel-studios-heading h2 { padding-left: 10px; } }
+.home-page .marvel-studios-heading h2 { min-width: 0; margin: 0; padding-left: 0; border: 0; font-size: clamp(1.6rem, 2.5vw, 2.35rem); font-weight: 800; letter-spacing: -.045em; }
+@media (max-width: 480px) { .home-page .marvel-studios-heading { gap: 14px; } .home-page .marvel-studios-brand { width: 92px; height: 54px; padding: 8px; } }
