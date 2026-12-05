@@ -268,7 +268,6 @@ export default function HomePage() {
       <div className="home-content">
         {topTenMovies.length ? <TopTenRail movies={topTenMovies} title={isFilteredHome ? `Top 10 ${categoryLabel} on` : "Top 10 on"} /> : null}
         {filteredContinue.length ? <ContinueRail items={filteredContinue} onChange={refreshContinue} /> : null}
-        {homeFilter !== "anime" ? <MarvelStudioRail mediaType={homeFilter === "movies" ? "movie" : homeFilter === "series" ? "tv" : undefined} /> : null}
         <ForYouRail watched={lastWatched && filterForHome([lastWatched], homeFilter).length ? lastWatched : null} />
         {filterForHome(comingSoon, homeFilter).length ? (
           <MovieRail
@@ -278,6 +277,7 @@ export default function HomePage() {
             href=""
           />
         ) : null}
+        {homeFilter !== "anime" ? <MarvelStudioRail mediaType={homeFilter === "movies" ? "movie" : homeFilter === "series" ? "tv" : undefined} /> : null}
         <MovieRail
           title={isFilteredHome && homeFilter !== "series" ? `More ${categoryLabel} To Watch` : "First Episodes You Can't Miss"}
           eyebrow="Start a new story tonight"
