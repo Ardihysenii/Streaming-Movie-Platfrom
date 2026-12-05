@@ -172,8 +172,8 @@ export function MarvelStudioRail({ mediaType }: { mediaType?: "movie" | "tv" }) 
           className="marvel-studios-logo"
           src="/marvel-studios-logo.svg"
           alt="Marvel Studios"
-          width={260}
-          height={64}
+          width={1060}
+          height={270}
           unoptimized
         />
       </header>
