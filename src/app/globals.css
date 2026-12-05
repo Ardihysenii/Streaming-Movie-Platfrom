@@ -12573,3 +12573,12 @@ body:has(.hero) .site-header .header-actions {
     display: none;
   }
 }
+
+
+/* Marvel Studios collection uses the same editorial header and poster rail as the homepage. */
+.home-page .marvel-studios-heading { display: flex; align-items: center; justify-content: flex-start; gap: clamp(16px, 2vw, 28px); }
+.home-page .marvel-studios-brand { display: grid; flex: 0 0 auto; place-items: center; width: clamp(92px, 12vw, 150px); height: clamp(52px, 7vw, 82px); overflow: hidden; }
+.home-page .marvel-studios-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.home-page .marvel-studios-wordmark { display: block; padding: 4px 7px; background: #ed1d24; color: #fff; font-family: Arial, sans-serif; font-size: clamp(.7rem, 1.2vw, 1rem); font-style: italic; font-weight: 900; line-height: .95; text-align: center; }
+.home-page .marvel-studios-heading h2 { min-width: 0; border-left: 4px solid var(--accent); padding-left: clamp(12px, 1.4vw, 20px); }
+@media (max-width: 480px) { .home-page .marvel-studios-heading { gap: 12px; } .home-page .marvel-studios-brand { width: 76px; height: 48px; } .home-page .marvel-studios-heading h2 { padding-left: 10px; } }
