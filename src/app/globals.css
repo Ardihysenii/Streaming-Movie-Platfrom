@@ -12579,4 +12579,4 @@ body:has(.hero) .site-header .header-actions {
 .home-page .marvel-studios-heading { display: flex; align-items: center; justify-content: flex-start; }
 .home-page .marvel-studios-heading::before { display: block; }
 .home-page .marvel-studios-logo { display: block; width: clamp(190px, 22vw, 270px); height: auto; max-height: 66px; object-fit: contain; }
-@media (max-width: 480px) { .home-page .marvel-studios-logo { width: min(72vw, 220px); max-height: 54px; } }
+@media (max-width: 480px) { .home-page .marvel-studios-logo { width: min(62vw, 180px); max-height: 46px; image-rendering: auto; } }
