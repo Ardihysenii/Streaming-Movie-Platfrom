@@ -170,7 +170,7 @@ export function MarvelStudioRail({ mediaType }: { mediaType?: "movie" | "tv" }) 
       <header className="section-heading marvel-studios-heading" aria-label="Marvel Studios">
         <Image
           className="marvel-studios-logo"
-          src="https://www.citypng.com/public/uploads/preview/marvel-studios-white-logo-png-image-701751694711682mfvm33nvva.png?v=2026040110"
+          src="/marvel-studios-logo.svg"
           alt="Marvel Studios"
           width={260}
           height={64}
