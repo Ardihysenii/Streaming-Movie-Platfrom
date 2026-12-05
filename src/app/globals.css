@@ -12575,11 +12575,8 @@ body:has(.hero) .site-header .header-actions {
 }
 
 
-/* Marvel Studios collection: clear logo contrast and a single, clean brand accent. */
-.home-page .marvel-studios-heading { display: flex; align-items: center; justify-content: flex-start; gap: clamp(16px, 2vw, 28px); }
-.home-page .marvel-studios-heading::before { display: none; }
-.home-page .marvel-studios-brand { display: grid; flex: 0 0 auto; place-items: center; width: clamp(112px, 13vw, 164px); height: clamp(54px, 7vw, 82px); overflow: hidden; padding: 9px 12px; border-radius: 5px; background: #fff; }
-.home-page .marvel-studios-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.home-page .marvel-studios-wordmark { display: block; padding: 4px 7px; background: #ed1d24; color: #fff; font-family: Arial, sans-serif; font-size: clamp(.7rem, 1.2vw, 1rem); font-style: italic; font-weight: 900; line-height: .95; text-align: center; }
-.home-page .marvel-studios-heading h2 { min-width: 0; margin: 0; padding-left: 0; border: 0; font-size: clamp(1.6rem, 2.5vw, 2.35rem); font-weight: 800; letter-spacing: -.045em; }
-@media (max-width: 480px) { .home-page .marvel-studios-heading { gap: 14px; } .home-page .marvel-studios-brand { width: 92px; height: 54px; padding: 8px; } }
+/* Marvel Studios wordmark on a transparent background with the section accent restored. */
+.home-page .marvel-studios-heading { display: flex; align-items: center; justify-content: flex-start; }
+.home-page .marvel-studios-heading::before { display: block; }
+.home-page .marvel-studios-logo { display: block; width: clamp(190px, 22vw, 270px); height: auto; max-height: 66px; object-fit: contain; }
+@media (max-width: 480px) { .home-page .marvel-studios-logo { width: min(72vw, 220px); max-height: 54px; } }
