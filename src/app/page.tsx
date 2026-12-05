@@ -79,9 +79,10 @@ export default function HomePage() {
   }, []);
 
   const refreshContinue = useCallback(() => {
-    setLastWatched(readLastWatched());
+    const watched = readLastWatched();
+    setLastWatched(watched && isReleased(watched) ? watched : null);
     setContinueWatching(
-      readContinueWatching().filter((item) => !String(item.id).startsWith("ia:")),
+      readContinueWatching().filter((item) => !String(item.id).startsWith("ia:") && isReleased(item)),
     );
   }, []);
 
@@ -110,7 +111,7 @@ export default function HomePage() {
     }
     const controller = new AbortController();
     discoverAnime(1, "popularity.desc", controller.signal)
-      .then((result) => setAnimeItems(result.results))
+      .then((result) => setAnimeItems(result.results.filter(isReleased)))
       .catch(() => undefined);
     return () => controller.abort();
   }, [homeFilter]);
@@ -123,9 +124,18 @@ export default function HomePage() {
       discoverSeries(1, 80, "popularity.desc", controller.signal).catch(() => ({ results: [] as HomeData["trending"] })),
     ])
       .then(([home, netflix, crime]) => {
-        setData(home);
-        setNetflixSeries(netflix);
-        setCrimeSeriesItems(crime.results);
+        setData({
+          ...home,
+          trending: home.trending.filter(isReleased),
+          nowPlaying: home.nowPlaying.filter(isReleased),
+          topRated: home.topRated.filter(isReleased),
+          action: home.action.filter(isReleased),
+          trendingSeries: home.trendingSeries.filter(isReleased),
+          airingSeries: home.airingSeries.filter(isReleased),
+          topRatedSeries: home.topRatedSeries.filter(isReleased),
+        });
+        setNetflixSeries(netflix.filter(isReleased));
+        setCrimeSeriesItems(crime.results.filter(isReleased));
       })
       .catch(() => undefined);
     refreshContinue();
@@ -268,7 +278,7 @@ export default function HomePage() {
       <div className="home-content">
         {topTenMovies.length ? <TopTenRail movies={topTenMovies} title={isFilteredHome ? `Top 10 ${categoryLabel} on` : "Top 10 on"} /> : null}
         {filteredContinue.length ? <ContinueRail items={filteredContinue} onChange={refreshContinue} /> : null}
-        <ForYouRail watched={lastWatched && filterForHome([lastWatched], homeFilter).length ? lastWatched : null} />
+        <ForYouRail watched={lastWatched && isReleased(lastWatched) && filterForHome([lastWatched], homeFilter).length ? lastWatched : null} />
         {filterForHome(comingSoon, homeFilter).length ? (
           <MovieRail
             title="Coming Soon"
