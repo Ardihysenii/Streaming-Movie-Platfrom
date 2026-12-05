@@ -167,11 +167,15 @@ export function MarvelStudioRail({ mediaType }: { mediaType?: "movie" | "tv" }) 
 
   return (
     <section className="content-section marvel-studios-rail">
-      <header className="section-heading marvel-studios-heading">
-        <div className="marvel-studios-brand">
-          {catalog.logoUrl ? <Image src={catalog.logoUrl} alt="Marvel Studios logo" width={220} height={110} unoptimized /> : <span className="marvel-studios-wordmark">MARVEL<br />STUDIOS</span>}
-        </div>
-        <h2>Marvel Studios</h2>
+      <header className="section-heading marvel-studios-heading" aria-label="Marvel Studios">
+        <Image
+          className="marvel-studios-logo"
+          src="https://www.citypng.com/public/uploads/preview/marvel-studios-white-logo-png-image-701751694711682mfvm33nvva.png?v=2026040110"
+          alt="Marvel Studios"
+          width={260}
+          height={64}
+          unoptimized
+        />
       </header>
       <RailScroller label="Marvel Studios movies and series" itemCount={movies.length}>
         {movies.map((movie, index) => <MovieCard movie={movie} key={movieKey(movie, index)} />)}
