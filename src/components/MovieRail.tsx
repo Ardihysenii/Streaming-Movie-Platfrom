@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, MutedIcon, PlayIcon, StarIcon, VolumeIcon } from "./Icons";
 import { MovieCard, mediaHref, movieKey, progressPercentage, WishlistButton } from "./MovieCard";
-import { getSimilarMovies, getSimilarSeries, getTrailer, imageUrl, isReleased, releaseYear } from "@/lib/tmdb";
+import { getMarvelStudioTitles, getSimilarMovies, getSimilarSeries, getTrailer, imageUrl, isReleased, releaseYear } from "@/lib/tmdb";
 import { removeContinueWatching } from "@/lib/storage";
 import { buildMoodChoices } from "@/lib/moods";
 import type { ContinueWatchingItem, Movie } from "@/lib/types";
@@ -148,6 +148,35 @@ export function GenreRail({ movies }: { movies: Movie[] }) {
         href: `/movies/?genre=${genre.id}`,
       }))}
     />
+  );
+}
+
+export function MarvelStudioRail({ mediaType }: { mediaType?: "movie" | "tv" }) {
+  const [catalog, setCatalog] = useState<{ movies: Movie[]; logoUrl: string | null }>({ movies: [], logoUrl: null });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getMarvelStudioTitles(controller.signal)
+      .then((result) => { if (!controller.signal.aborted) setCatalog(result); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  const movies = catalog.movies.filter((movie) => !mediaType || (movie.media_type ?? "movie") === mediaType);
+  if (!movies.length) return null;
+
+  return (
+    <section className="content-section marvel-studios-rail">
+      <header className="section-heading marvel-studios-heading">
+        <div className="marvel-studios-brand">
+          {catalog.logoUrl ? <Image src={catalog.logoUrl} alt="Marvel Studios logo" width={220} height={110} unoptimized /> : <span className="marvel-studios-wordmark">MARVEL<br />STUDIOS</span>}
+        </div>
+        <h2>Marvel Studios</h2>
+      </header>
+      <RailScroller label="Marvel Studios movies and series" itemCount={movies.length}>
+        {movies.map((movie, index) => <MovieCard movie={movie} key={movieKey(movie, index)} />)}
+      </RailScroller>
+    </section>
   );
 }
 
