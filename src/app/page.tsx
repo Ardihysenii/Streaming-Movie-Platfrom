@@ -5,7 +5,7 @@ import { Hero } from "@/components/Hero";
 import { PageLoader } from "@/components/Loading";
 import { ContinueRail, ForYouRail, GenreRail, MarvelStudioRail, MoodRail, MovieRail, TopTenRail } from "@/components/MovieRail";
 import { readContinueWatching, readLastWatched } from "@/lib/storage";
-import { discoverAnime, discoverSeries, getComingSoon, getHomeData, getMovie, getSeries, getNetflixSeries, isReleased, OVERFLOW_ANIME_TMDB_ID } from "@/lib/tmdb";
+import { discoverAnime, discoverSeries, getComingSoon, getHomeData, getMovie, getSeries, getNetflixSeries, isReleased } from "@/lib/tmdb";
 import type { ContinueWatchingItem, HomeData } from "@/lib/types";
 
 import { selectWeeklyFeatured } from "@/lib/homeFeatured";
@@ -194,14 +194,8 @@ export default function HomePage() {
     data.airingSeries,
     data.topRatedSeries,
   );
-  const overflowAnimeItems = animeItems.filter(
-    (movie) => String(movie.tmdb_id ?? movie.id) === String(OVERFLOW_ANIME_TMDB_ID),
-  );
-  const standardAnimeItems = animeItems.filter(
-    (movie) => String(movie.tmdb_id ?? movie.id) !== String(OVERFLOW_ANIME_TMDB_ID),
-  );
   const categoryPool = homeFilter === "anime"
-    ? uniqueMovies(standardAnimeItems.filter(isReleased)).slice(0, 90)
+    ? uniqueMovies(animeItems.filter(isReleased)).slice(0, 90)
     : filterForHome(allHomeMovies, homeFilter).slice(0, 90);
   const filteredSections = {
     hero: [] as HomeData["trending"],
@@ -255,7 +249,7 @@ export default function HomePage() {
   // Anime uses its dedicated Japanese-animation feed for the hero and rails.
   // Other homepage filters keep the same weekly featured selection.
   const featuredMovies = homeFilter === "anime"
-    ? standardAnimeItems.filter(isReleased).slice(0, 10)
+    ? animeItems.filter(isReleased).slice(0, 10)
     : selectWeeklyFeatured(
         filterForHome(famousFeatured.key === dailyDate + ":" + homeFilter && famousFeatured.items.length
           ? famousFeatured.items
@@ -269,9 +263,7 @@ export default function HomePage() {
     ? filteredSections.current
     : currentSeriesPool.slice(0, 14);
   const firstEpisodes = isFilteredHome
-    ? homeFilter === "anime"
-      ? uniqueMovies([...overflowAnimeItems, ...filteredSections.firstEpisodes])
-      : filteredSections.firstEpisodes
+    ? filteredSections.firstEpisodes
     : excludeMovies(uniqueMovies(data.trendingSeries, data.airingSeries), currentUpcomingSeries).slice(0, 14);
   const crimeSeries = isFilteredHome
     ? filteredSections.crime
