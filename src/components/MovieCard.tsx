@@ -103,7 +103,6 @@ export function MovieCard({ movie, rank, progress, onRemove, priority = false, c
             <Image src={cardImageSrc} alt={movie.title + " artwork"} fill sizes="(max-width: 600px) 42vw, (max-width: 1100px) 25vw, 220px" priority={priority} onLoad={() => setLoaded(true)} />
           </span>
           <span className="poster-sheen" />
-          {movie.adult ? <span className="movie-card-adult-badge" aria-label="Adults only, 18+">18+</span> : null}
           {typeof progress === "number" ? <span className="watch-progress" aria-label={Math.round(progress) + " percent watched"}><i style={{ width: String(Math.min(100, Math.max(2, progress))) + "%" }} /></span> : null}
         </Link>
         <div className="movie-card-copy">
