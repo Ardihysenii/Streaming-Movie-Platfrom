@@ -65,6 +65,7 @@ export default function HomePage() {
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>([]);
   const [homeFilter, setHomeFilter] = useState<HomeFilter>("all");
   const [animeItems, setAnimeItems] = useState<HomeData["trending"]>([]);
+  const [animeLoading, setAnimeLoading] = useState(false);
   const [crimeSeriesItems, setCrimeSeriesItems] = useState<HomeData["trending"]>([]);
 
   useEffect(() => {
@@ -107,12 +108,17 @@ export default function HomePage() {
   useEffect(() => {
     if (homeFilter !== "anime") {
       setAnimeItems([]);
+      setAnimeLoading(false);
       return;
     }
     const controller = new AbortController();
+    setAnimeLoading(true);
     discoverAnime(1, "popularity.desc", controller.signal)
-      .then((result) => setAnimeItems(result.results.filter(isReleased)))
-      .catch(() => undefined);
+      .then((result) => setAnimeItems(result.results))
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setAnimeLoading(false);
+      });
     return () => controller.abort();
   }, [homeFilter]);
 
@@ -176,6 +182,7 @@ export default function HomePage() {
   }, [dailyDate, homeFilter]);
 
   if (!data) return <PageLoader label="Preparing tonight's selection" />;
+  if (homeFilter === "anime" && animeLoading) return <PageLoader label="Preparing anime selection" />;
 
   const isFilteredHome = homeFilter !== "all";
   const allHomeMovies = uniqueMovies(
@@ -188,7 +195,7 @@ export default function HomePage() {
     data.topRatedSeries,
   );
   const categoryPool = homeFilter === "anime"
-    ? uniqueMovies(filterForHome(allHomeMovies, "anime"), animeItems).slice(0, 90)
+    ? uniqueMovies(animeItems.filter(isReleased)).slice(0, 90)
     : filterForHome(allHomeMovies, homeFilter).slice(0, 90);
   const filteredSections = {
     hero: [] as HomeData["trending"],
@@ -239,14 +246,16 @@ export default function HomePage() {
   });
   const currentSeriesPool = uniqueMovies(data.airingSeries, recentTrendingSeries);
   const releasedHomeItems = releasedHomePool(data);
-  // Animation stays in its browsing catalog, never in the hero or Top 10.
-  // Both featured sections share the same fresh weekly selection and lead.
-  const featuredMovies = homeFilter === "anime" ? [] : selectWeeklyFeatured(
-    filterForHome(famousFeatured.key === dailyDate + ":" + homeFilter && famousFeatured.items.length
-      ? famousFeatured.items
-      : releasedHomeItems, homeFilter),
-    dailyDate,
-  );
+  // Anime uses its dedicated Japanese-animation feed for the hero and rails.
+  // Other homepage filters keep the same weekly featured selection.
+  const featuredMovies = homeFilter === "anime"
+    ? animeItems.filter(isReleased).slice(0, 10)
+    : selectWeeklyFeatured(
+        filterForHome(famousFeatured.key === dailyDate + ":" + homeFilter && famousFeatured.items.length
+          ? famousFeatured.items
+          : releasedHomeItems, homeFilter),
+        dailyDate,
+      );
   const topTenMovies = featuredMovies;
   const heroMovies = featuredMovies;
   const discoveryPool = isFilteredHome ? filteredSections.mood : allHomeMovies.slice(0, 50);
@@ -268,9 +277,20 @@ export default function HomePage() {
         [...currentUpcomingSeries, ...firstEpisodes],
       ).slice(0, 14);
   const visibleNetflixSeries = isFilteredHome ? filteredSections.netflix : netflixSeries;
+  const animeIdentities = new Set(animeItems.map(movieIdentity));
   const filteredContinue = isFilteredHome
-    ? continueWatching.filter((item) => filterForHome([item], homeFilter).length > 0)
+    ? homeFilter === "anime"
+      ? continueWatching.filter((item) => animeIdentities.has(movieIdentity(item)))
+      : continueWatching.filter((item) => filterForHome([item], homeFilter).length > 0)
     : continueWatching;
+  const visibleComingSoon = homeFilter === "anime"
+    ? comingSoon.filter((movie) => animeIdentities.has(movieIdentity(movie)))
+    : filterForHome(comingSoon, homeFilter);
+  const forYouWatched = lastWatched && isReleased(lastWatched) && (
+    homeFilter === "anime"
+      ? animeIdentities.has(movieIdentity(lastWatched))
+      : filterForHome([lastWatched], homeFilter).length > 0
+  ) ? lastWatched : null;
   const categoryLabel = homeFilter === "series" ? "TV Shows" : homeFilter === "anime" ? "Anime" : "Movies";
   return (
     <main className="home-page">
@@ -278,12 +298,12 @@ export default function HomePage() {
       <div className="home-content">
         {topTenMovies.length ? <TopTenRail movies={topTenMovies} title={isFilteredHome ? `Top 10 ${categoryLabel} on` : "Top 10 on"} /> : null}
         {filteredContinue.length ? <ContinueRail items={filteredContinue} onChange={refreshContinue} /> : null}
-        <ForYouRail watched={lastWatched && isReleased(lastWatched) && filterForHome([lastWatched], homeFilter).length ? lastWatched : null} />
-        {filterForHome(comingSoon, homeFilter).length ? (
+        <ForYouRail watched={forYouWatched} />
+        {visibleComingSoon.length ? (
           <MovieRail
             title="Coming Soon"
             eyebrow="The next big movies and shows"
-            movies={filterForHome(comingSoon, homeFilter)}
+            movies={visibleComingSoon}
             href=""
           />
         ) : null}
