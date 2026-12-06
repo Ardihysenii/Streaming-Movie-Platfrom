@@ -48,6 +48,8 @@ const CATALOG_QUALITY_OVERRIDES: Record<number, string> = {
   969681: "CAM", // Spider-Man: Brand New Day
 };
 
+export const OVERFLOW_ANIME_TMDB_ID = 95897;
+
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
 
@@ -851,7 +853,17 @@ export async function discoverAnime(
   }
   try {
     const tvSortBy = sortBy === "primary_release_date.desc" ? "first_air_date.desc" : sortBy;
-    const [movieResponse, seriesResponse] = await Promise.all([
+    const overflowRequest = page === 1
+      ? tmdbRequest<TmdbSeriesDetails>(
+          `/tv/${OVERFLOW_ANIME_TMDB_ID}`,
+          { append_to_response: "images", include_image_language: "en,null,ja" },
+          signal,
+        ).catch((error) => {
+          if (isAbortError(error)) throw error;
+          return null;
+        })
+      : Promise.resolve(null);
+    const [movieResponse, seriesResponse, overflowDetails] = await Promise.all([
       tmdbRequest<TmdbPage>(
         "/discover/movie",
         {
@@ -881,13 +893,24 @@ export async function discoverAnime(
         },
         signal,
       ),
+      overflowRequest,
     ]);
     const movies = movieResponse.results
       .filter((movie) => movie.genre_ids?.includes(16) && movie.original_language === "ja")
       .map(toMovie);
-    const series = seriesResponse.results
+    const regularSeries = seriesResponse.results
       .filter((show) => show.genre_ids?.includes(16) && show.original_language === "ja")
       .map(toSeries);
+    const overflowAnime = overflowDetails
+      && overflowDetails.poster_path
+      && overflowDetails.original_language === "ja"
+      && overflowDetails.genres?.some((genre) => genre.id === 16)
+      ? { ...toSeries({ ...overflowDetails, genre_ids: overflowDetails.genres.map((genre) => genre.id) }), adult: true }
+      : null;
+    const series = overflowAnime
+      && !regularSeries.some((show) => String(show.tmdb_id ?? show.id) === String(OVERFLOW_ANIME_TMDB_ID))
+      ? [...regularSeries, overflowAnime]
+      : regularSeries;
     const results = [...movies, ...series]
       .filter((item) => item.poster_path)
       .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0));
@@ -897,7 +920,7 @@ export async function discoverAnime(
     return {
       page: Math.max(movieResponse.page, seriesResponse.page),
       total_pages: Math.min(Math.max(movieResponse.total_pages, seriesResponse.total_pages), 500),
-      total_results: movieResponse.total_results + seriesResponse.total_results,
+      total_results: movieResponse.total_results + seriesResponse.total_results + (series.length > regularSeries.length ? 1 : 0),
       results: [...featured, ...results.slice(10)],
     };
   } catch (error) {
