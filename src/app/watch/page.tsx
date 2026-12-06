@@ -19,7 +19,7 @@ function WatchAmbient({ backdropPath }: { backdropPath: string | null }) {
   return (
     <div className="watch-film-backdrop" aria-hidden="true">
       {backdropPath ? (
-        <Image src={imageUrl(backdropPath, "w1280")} alt="" fill sizes="100vw" priority />
+        <Image src={imageUrl(backdropPath, "w780")} alt="" fill sizes="100vw" loading="lazy" />
       ) : null}
     </div>
   );
@@ -224,8 +224,9 @@ export default function WatchPage() {
       <header className="watch-header watch-cinema-header">
         <Link className="back-link watch-cinema-back" href={detailsHref} aria-label="Back to details" title="Back to details">
           <BackIcon />
+          <span className="watch-back-label">Details</span>
         </Link>
-        <div className="watch-cinema-brand"><span className="watch-cinema-brand-mark" aria-hidden="true" />NIGHTOWL <span className="watch-cinema-brand-label">Cinema</span></div>
+        <div className="watch-cinema-brand"><span className="watch-cinema-brand-mark" aria-hidden="true" /><span className="watch-cinema-brand-name">NIGHTOWL</span><span className="watch-cinema-brand-label">Cinema</span></div>
       </header>
 
       <section className="player-shell provider-player-shell">
