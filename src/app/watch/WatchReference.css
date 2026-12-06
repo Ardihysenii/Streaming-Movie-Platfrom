@@ -219,3 +219,219 @@
     width: 100%; min-width: 0; box-sizing: border-box;
   }
 }
+
+
+/* NightOwl cinema refresh: page chrome only; playback controls remain owned by the player. */
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference {
+  --watch-frame-width: 1440px;
+  padding: 24px clamp(14px, 3vw, 52px) 56px;
+  background: radial-gradient(ellipse at 50% 0%, #17151a 0%, #090a0d 50%, #07080a 100%);
+}
+.watch-page-reference .watch-film-backdrop {
+  height: min(920px, 100%);
+  background: radial-gradient(ellipse at 50% 12%, #262027 0%, #0b0c10 76%);
+}
+.watch-page-reference .watch-film-backdrop img {
+  filter: blur(22px) saturate(.78) brightness(.48);
+  transform: scale(1.05);
+  opacity: .62;
+}
+.watch-page-reference .watch-film-backdrop::after {
+  background: linear-gradient(180deg, #07080a55 0%, #07080a70 42%, #07080a 100%);
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-header {
+  min-height: 50px;
+  margin-bottom: 18px;
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-header .watch-cinema-back {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 13px;
+  gap: 9px;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  background: #121317b8;
+  color: #f0eef0;
+  transition: border-color .18s ease, background-color .18s ease, color .18s ease;
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-header .watch-cinema-back:hover {
+  border-color: rgba(var(--accent-rgb), .7);
+  background: rgba(var(--accent-rgb), .12);
+  color: #fff;
+}
+.watch-page-reference .watch-header .watch-back-label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .045em;
+}
+.watch-page-reference .watch-cinema-brand-name { color: #f4f2f3; }
+.watch-page-reference .watch-cinema-brand-label { color: #aaa8b1; }
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference > .player-shell:not(:fullscreen):not(:has(:fullscreen)):not(:has(.is-mobile-fullscreen)) {
+  overflow: hidden;
+  border: 1px solid #ffffff20;
+  border-radius: 18px;
+  background: #030405;
+  box-shadow: 0 28px 80px #00000080, 0 0 36px rgba(var(--accent-rgb), .08);
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-film-info {
+  grid-template-columns: 92px minmax(0, 1fr) minmax(240px, .56fr);
+  gap: clamp(18px, 2.2vw, 32px);
+  margin-top: 18px;
+  border: 1px solid #ffffff16;
+  border-radius: 18px;
+  padding: clamp(20px, 2.2vw, 32px);
+  background: linear-gradient(135deg, #17181dcc, #101114e8 72%);
+  box-shadow: 0 20px 60px #00000042, inset 0 1px #ffffff08;
+  backdrop-filter: none;
+}
+.watch-page-reference .watch-film-poster {
+  width: 92px;
+  border-radius: 9px;
+  box-shadow: 0 12px 28px #00000060, 0 0 0 1px #ffffff16;
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-film-info h1 {
+  font-size: clamp(23px, 2.15vw, 34px);
+  font-weight: 720;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+  text-transform: none;
+}
+.watch-page-reference .watch-film-year { color: #aaaab2; }
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-overview {
+  max-width: 68ch;
+  color: #c2c1c8;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.watch-page-reference .watch-film-genres li {
+  border-color: #ffffff1b;
+  background: #ffffff08;
+  color: #d9d7dd;
+}
+.watch-page-reference .watch-film-genres li:first-child {
+  border-color: rgba(var(--accent-rgb), .38);
+  background: rgba(var(--accent-rgb), .12);
+  color: #fff;
+}
+.watch-page-reference .watch-film-credits {
+  color: #c3c2ca;
+  line-height: 1.65;
+}
+.watch-page-reference .watch-film-credits dt { color: #858590; }
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-details,
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-source-action {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 1px solid #ffffff18;
+  border-radius: 9px;
+  background: #ffffff07;
+  color: #e1dfe6;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-details:hover,
+.watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-cinema-source-action:hover {
+  border-color: rgba(var(--accent-rgb), .42);
+  background: rgba(var(--accent-rgb), .1);
+  color: #fff;
+}
+
+/* The branded loader shields the provider iframe until it reports ready, so a tap cannot activate an ad beneath it. */
+.watch-page-reference .custom-movie-player-cinesrc .nova-source-loading {
+  inset: 0;
+  bottom: 0;
+  z-index: 12;
+  cursor: wait;
+  pointer-events: auto;
+  background: radial-gradient(ellipse at 50% 48%, #151014 0%, #08090c 46%, #030405 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::before {
+  inset: -35%;
+  background: linear-gradient(108deg, transparent 34%, rgba(var(--accent-rgb), .08) 49%, #ffffff0c 50%, transparent 66%);
+  animation: nightowl-watch-loading-sweep 3.4s ease-in-out infinite;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::after {
+  width: min(58vw, 520px);
+  height: auto;
+  aspect-ratio: 1;
+  border-color: rgba(var(--accent-rgb), .13);
+  box-shadow: inset 0 0 44px rgba(var(--accent-rgb), .035);
+  animation: nightowl-watch-loading-orbit 24s linear infinite;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-wordmark {
+  color: #f4f3f5;
+  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-size: clamp(46px, 8vw, 100px);
+  font-weight: 900;
+  letter-spacing: .045em;
+  line-height: 1;
+  text-shadow: none;
+  transform: none;
+  animation: nightowl-watch-logo-arrive .55s cubic-bezier(.2,.75,.2,1) both;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill {
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(var(--accent-rgb), .24);
+  animation: nightowl-watch-logo-fill 1.05s .12s cubic-bezier(.22,1,.36,1) both;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-glow { display: none; }
+.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection {
+  margin-top: 24px;
+  color: #a2a3ad;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  animation: none;
+}
+.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection-detail {
+  display: block;
+  margin-top: 12px;
+  color: #c4c3ca;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .02em;
+}
+@keyframes nightowl-watch-loading-sweep {
+  from { transform: translate3d(-10%, 0, 0) rotate(-7deg); }
+  to { transform: translate3d(10%, 0, 0) rotate(-7deg); }
+}
+@keyframes nightowl-watch-loading-orbit { to { transform: rotate(360deg); } }
+@keyframes nightowl-watch-logo-arrive {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes nightowl-watch-logo-fill { to { width: 100%; } }
+@media (max-width: 899px) {
+  .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-film-info {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .watch-page-reference .watch-film-poster { width: 72px; }
+}
+@media (max-width: 680px) {
+  .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference {
+    padding: 14px 12px 32px;
+  }
+  .watch-page-reference .watch-header .watch-back-label { display: none; }
+  .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-header .watch-cinema-back { width: 42px; min-width: 42px; padding: 0; }
+  .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference > .player-shell:not(:fullscreen):not(:has(:fullscreen)):not(:has(.is-mobile-fullscreen)) {
+    border-radius: 12px;
+  }
+  .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-film-info {
+    margin-top: 12px;
+    border-radius: 14px;
+    padding: 16px 14px;
+  }
+  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection { margin-top: 17px; font-size: 10px; }
+  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection-detail { max-width: 270px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::before,
+  .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::after,
+  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-wordmark,
+  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill {
+    animation: none !important;
+  }
+  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill { width: 100%; }
+}
