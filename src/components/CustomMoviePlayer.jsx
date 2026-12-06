@@ -1564,8 +1564,10 @@ export default function CustomMoviePlayer({
         className={"provider-player-frame player-fit-" + videoFit}
         style={{ filter: "brightness(" + (brightness / 100) + ")" }}
         title="NIGHTOWL video player"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+        referrerPolicy="no-referrer"
         allowFullScreen
-          allow={isVidy ? "encrypted-media; autoplay *; fullscreen *; picture-in-picture" : "autoplay; fullscreen; picture-in-picture"}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         />
         {isCineSrc && (!isReady || !introFinished) ? (
           <div className="nova-source-loading montana-player-intro" role="status" aria-live="polite">
@@ -1573,6 +1575,7 @@ export default function CustomMoviePlayer({
             <div className="nightowl-reference-intro">
               <div className="nightowl-reference-wordmark" aria-label="NIGHTOWL"><span>NIGHTOWL</span><span className="nightowl-reference-fill" aria-hidden="true">NIGHTOWL</span><span className="nightowl-reference-glow" aria-hidden="true">NIGHTOWL</span></div>
               <p className="nightowl-reference-connection">Connecting to {cineSrcServerLabel(activeServer)}<span aria-hidden="true">_</span></p>
+              {connectionSlow ? <small className="nightowl-reference-connection-detail">Taking longer than usual · try Change server below</small> : null}
             </div>
           </div>
         ) : null}
