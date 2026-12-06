@@ -12580,3 +12580,25 @@ body:has(.hero) .site-header .header-actions {
 .home-page .marvel-studios-heading::before { display: block; }
 .home-page .marvel-studios-logo { display: block; width: clamp(190px, 22vw, 270px); height: auto; max-height: 66px; object-fit: contain; image-rendering: auto; mix-blend-mode: screen; }
 @media (max-width: 480px) { .home-page .marvel-studios-logo { width: min(62vw, 180px); max-height: 46px; image-rendering: auto; } }
+
+
+/* Clearly mark the single Adults Only title admitted to Anime. */
+.movie-card-adult-badge {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  padding: 0 8px;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 5px;
+  background: rgba(128,0,30,.94);
+  box-shadow: 0 3px 12px rgba(0,0,0,.48);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+}
