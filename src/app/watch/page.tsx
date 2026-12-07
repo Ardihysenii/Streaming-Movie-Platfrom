@@ -57,9 +57,9 @@ export default function WatchPage() {
   const [movie, setMovie] = useState<MovieDetails | SeriesDetails | null>(playerSeed);
   const [detailsLoaded, setDetailsLoaded] = useState(false);
   const [missingId, setMissingId] = useState(false);
-  const [isSeries, setIsSeries] = useState(false);
-  const [seasonNumber, setSeasonNumber] = useState<number | undefined>();
-  const [episodeNumber, setEpisodeNumber] = useState<number | undefined>();
+  const [isSeries, setIsSeries] = useState(queryType === "tv");
+  const [seasonNumber, setSeasonNumber] = useState<number | undefined>(queryType === "tv" && querySeason > 0 ? querySeason : undefined);
+  const [episodeNumber, setEpisodeNumber] = useState<number | undefined>(queryType === "tv" && queryEpisode > 0 ? queryEpisode : undefined);
   const [resumeAt, setResumeAt] = useState(0);
   const [continueItem, setContinueItem] = useState<Movie | null>(null);
   const watchPageRef = useRef<HTMLElement>(null);
