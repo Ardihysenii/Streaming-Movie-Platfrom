@@ -41,6 +41,7 @@ export function readSettings(): NovaSettings {
 export function writeSettings(settings: NovaSettings) {
   if (!canUseStorage()) return;
   window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  window.dispatchEvent(new CustomEvent("nova:settings-updated"));
 }
 
 export function readContinueWatching(): ContinueWatchingItem[] {
@@ -171,5 +172,41 @@ export function removeWishlist(movie: Pick<Movie, "id" | "tmdb_id" | "media_type
 export function clearWishlist() {
   if (!canUseStorage()) return;
   window.localStorage.removeItem(WISHLIST_KEY);
+  window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));
+}
+
+
+export type AccountLibrary = {
+  continueWatching: ContinueWatchingItem[];
+  wishlist: WishlistItem[];
+  settings: NovaSettings;
+  hasLocalSettings?: boolean;
+};
+
+export function readAccountLibrary(): AccountLibrary {
+  return {
+    continueWatching: readContinueWatching(),
+    wishlist: readWishlist(),
+    settings: readSettings(),
+    hasLocalSettings: canUseStorage() && window.localStorage.getItem(SETTINGS_KEY) !== null,
+  };
+}
+
+export function writeAccountLibrary(library: Partial<AccountLibrary>) {
+  if (!canUseStorage()) return;
+  const continueWatching = (Array.isArray(library.continueWatching) ? library.continueWatching : [])
+    .filter((item) => item && (typeof item.id === "string" || typeof item.id === "number") && !isBlockedTitle(item))
+    .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))
+    .slice(0, 12);
+  const wishlist = (Array.isArray(library.wishlist) ? library.wishlist : [])
+    .filter((item) => item && (typeof item.id === "string" || typeof item.id === "number") && !isBlockedTitle(item))
+    .sort((a, b) => Number(b.addedAt) - Number(a.addedAt));
+  window.localStorage.setItem(CONTINUE_KEY, JSON.stringify(continueWatching));
+  window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
+  const lastWatched = continueWatching.find((item) => item.watchedSeconds > 0 && !String(item.id).startsWith("ia:"));
+  if (lastWatched) window.localStorage.setItem(LAST_WATCHED_KEY, JSON.stringify(lastWatched));
+  else window.localStorage.removeItem(LAST_WATCHED_KEY);
+  writeSettings({ ...DEFAULT_SETTINGS, ...(library.settings || {}) });
+  window.dispatchEvent(new CustomEvent("nova:continue-updated"));
   window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));
 }

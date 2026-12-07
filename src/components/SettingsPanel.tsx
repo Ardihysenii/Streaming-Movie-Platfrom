@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AgentIcon, ArrowRightIcon, CloseIcon } from "./Icons";
 import { NovaAgentPanel } from "./NovaAgentPanel";
+import { AccountSettings } from "./AccountSettings";
 import { useNovaSettings } from "./Providers";
 
 export function SettingsPanel() {
@@ -31,6 +32,7 @@ export function SettingsPanel() {
               <span className="settings-tool-arrow" aria-hidden="true"><ArrowRightIcon /></span>
             </Link>
           </nav>
+          <AccountSettings />
         </aside>
       </div>
       <NovaAgentPanel open={agentOpen} onClose={() => setAgentOpen(false)} />
