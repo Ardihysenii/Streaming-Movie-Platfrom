@@ -473,6 +473,7 @@
 .watch-page-reference .nightowl-next-up-caption { color: #a6a7b0; font-size: 10px; line-height: 1.35; }
 .watch-page-reference .nightowl-next-up-action {
   align-items: center;
+  cursor: pointer !important;
   align-self: center;
   background: var(--accent);
   border: 0;
