@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PlayerSettings.css";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   FullscreenIcon,
   MutedIcon,
@@ -255,10 +255,13 @@ export default function CustomMoviePlayer({
   logoUrl = "",
   logoWidth = 800,
   logoHeight = 310,
+  nextEpisodeHref = "",
+  nextEpisodeLabel = "",
 }) {
   const { settings } = useNovaSettings();
   const [isReady, setIsReady] = useState(false);
   const [introFinished, setIntroFinished] = useState(false);
+  const [episodeEnded, setEpisodeEnded] = useState(false);
   const [connectionSlow, setConnectionSlow] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -342,6 +345,7 @@ export default function CustomMoviePlayer({
   };
   const [centerFeedback, setCenterFeedback] = useState(null);
   const [seekFeedback, setSeekFeedback] = useState(null);
+  const router = useRouter();
   const searchParams = useSearchParams();
 
 
@@ -659,6 +663,7 @@ export default function CustomMoviePlayer({
     resumeAppliedRef.current = false;
     setIsReady(false);
     setConnectionSlow(false);
+    setEpisodeEnded(false);
     setDuration(0);
     setReportedQuality("");
     const timer = window.setTimeout(() => setConnectionSlow(true), 5000);
@@ -884,8 +889,11 @@ export default function CustomMoviePlayer({
           }
           break;
         case "cinesrc:pause":
+          setIsPlaying(false);
+          break;
         case "cinesrc:ended":
           setIsPlaying(false);
+          setEpisodeEnded(true);
           break;
         case "cinesrc:loadedmetadata":
           if (Number.isFinite(Number(payload?.duration))) setDuration(Number(payload.duration));
@@ -1530,6 +1538,11 @@ export default function CustomMoviePlayer({
 
 
 
+  const showNextEpisodePrompt = mediaType === "tv"
+    && Boolean(nextEpisodeHref)
+    && isReady
+    && (episodeEnded || (duration > 0 && currentTime > 0 && duration - currentTime <= 30));
+
   if (!activeId) {
     return <div className="w-full h-96 bg-zinc-950 rounded-xl" />;
   }
@@ -1602,6 +1615,21 @@ export default function CustomMoviePlayer({
 
             </div>
           ) : null}
+              {showNextEpisodePrompt ? (
+                <aside className="nightowl-next-up" aria-label="Next episode">
+                  <div className="nightowl-next-up-art" aria-hidden="true">
+                    {posterUrl ? <img src={posterUrl} alt="" /> : <span>NW</span>}
+                  </div>
+                  <div className="nightowl-next-up-copy">
+                    <span className="nightowl-next-up-kicker">UP NEXT</span>
+                    <strong>{nextEpisodeLabel || "Next episode"}</strong>
+                    <span className="nightowl-next-up-caption">Your next episode is ready</span>
+                  </div>
+                  <button type="button" className="nightowl-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => router.push(nextEpisodeHref)}>
+                    <span>Play next</span><span aria-hidden="true">→</span>
+                  </button>
+                </aside>
+              ) : null}
               <div className="player-paused-actions">
                 <button
                   className="player-cast-button"
@@ -1615,7 +1643,7 @@ export default function CustomMoviePlayer({
                   <CastIcon className="player-cast-icon" />
                 </button>
               </div>
-          <button className="player-gesture-layer" type="button" onClick={handleGestureClick} onTouchEnd={handleGestureTouchEnd} onDoubleClick={handleGestureDoubleClick} aria-label={isPlaying ? "Pause movie" : "Play movie"} />
+          <button className="player-gesture-layer" type="button" onClick={handleGestureClick} onTouchEnd={handleGestureTouchEnd} onDoubleClick={handleGestureDoubleClick} aria-label={isPlaying ? "Pause movie" : "Play movie"} aria-hidden="true" tabIndex={-1} />
           <button
             className={`player-center-play${centerFeedback ? " is-visible" : ""}${centerFeedback === "play" ? " is-play" : centerFeedback === "pause" ? " is-pause" : " is-seek"}`}
             type="button"

@@ -204,6 +204,25 @@ export default function WatchPage() {
 
   if (!movie) return <PageLoader label="Preparing the player" />;
 
+  const nextEpisode = isSeries && "seasons" in movie
+    ? (() => {
+        const seasons = movie.seasons
+          .filter((season) => season.season_number > 0 && season.episode_count > 0)
+          .sort((a, b) => a.season_number - b.season_number);
+        const currentSeason = seasons.find((season) => season.season_number === seasonNumber);
+        if (currentSeason && episodeNumber && episodeNumber < currentSeason.episode_count) {
+          return { seasonNumber, episodeNumber: episodeNumber + 1 };
+        }
+        const followingSeason = seasons.find((season) => season.season_number > (seasonNumber ?? 0));
+        return followingSeason ? { seasonNumber: followingSeason.season_number, episodeNumber: 1 } : null;
+      })()
+    : null;
+  const nextEpisodeHref = nextEpisode
+    ? `/watch/?id=${encodeURIComponent(String(movie.tmdb_id ?? movie.id))}&type=tv&season=${nextEpisode.seasonNumber}&episode=${nextEpisode.episodeNumber}`
+    : "";
+  const nextEpisodeLabel = nextEpisode
+    ? `S${nextEpisode.seasonNumber.toString().padStart(2, "0")} · E${nextEpisode.episodeNumber.toString().padStart(2, "0")}`
+    : "";
   const episodeLabel = isSeries && seasonNumber && episodeNumber
     ? `S${seasonNumber.toString().padStart(2, "0")} · E${episodeNumber.toString().padStart(2, "0")}`
     : null;
@@ -251,6 +270,8 @@ export default function WatchPage() {
           logoUrl={movie.logo_url ?? ""}
           logoWidth={movie.logo_width}
           logoHeight={movie.logo_height}
+          nextEpisodeHref={nextEpisodeHref}
+          nextEpisodeLabel={nextEpisodeLabel}
         />
       </section>
 
