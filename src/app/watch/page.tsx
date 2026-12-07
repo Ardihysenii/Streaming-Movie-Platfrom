@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./WatchSurround.css";
 import "./WatchReference.css";
 import CustomMoviePlayer from "@/components/CustomMoviePlayer";
@@ -65,6 +65,7 @@ export default function WatchPage() {
   const watchPageRef = useRef<HTMLElement>(null);
   const latestProgressRef = useRef(0);
   const lastSavedProgressRef = useRef(0);
+  const detailsRequestKeyRef = useRef("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,6 +73,9 @@ export default function WatchPage() {
     const type = queryType;
     const season = querySeason;
     const episode = queryEpisode;
+    const requestKey = `${id}:${type}:${queryImdbId}`;
+    if (detailsRequestKeyRef.current === requestKey) return () => controller.abort();
+    detailsRequestKeyRef.current = requestKey;
     setMissingId(false);
     setMovie(playerSeed);
     setDetailsLoaded(false);
@@ -176,6 +180,29 @@ export default function WatchPage() {
     };
   }, [movie, missingId]);
 
+  const handleEpisodeChange = useCallback((nextSeason: number, nextEpisode: number) => {
+    const season = Math.max(1, Math.floor(nextSeason));
+    const episode = Math.max(1, Math.floor(nextEpisode));
+    setSeasonNumber(season);
+    setEpisodeNumber(episode);
+    setResumeAt(0);
+    latestProgressRef.current = 0;
+    lastSavedProgressRef.current = 0;
+    const episodeTag = `S${season.toString().padStart(2, "0")} E${episode.toString().padStart(2, "0")}`;
+    setContinueItem((current) => current ? {
+      ...current,
+      id: `${queryImdbId || queryId}:s${season}e${episode}`,
+      season_number: season,
+      episode_number: episode,
+      title: `${movie?.title || current.title.split(" · S")[0]} · ${episodeTag}`,
+    } : current);
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set("type", "tv");
+    nextUrl.searchParams.set("season", String(season));
+    nextUrl.searchParams.set("episode", String(episode));
+    window.history.replaceState(window.history.state, "", nextUrl.toString());
+  }, [movie?.title, queryId, queryImdbId]);
+
   const handleProgress = (currentTime: number, duration: number) => {
     if (!continueItem || !Number.isFinite(currentTime) || currentTime <= 0) return;
     latestProgressRef.current = currentTime;
@@ -255,7 +282,7 @@ export default function WatchPage() {
 
       <section className="player-shell provider-player-shell">
         <CustomMoviePlayer
-          key={`${queryId}:${seasonNumber ?? ""}:${episodeNumber ?? ""}`}
+          key={queryId}
           // The watch URL ID is the authoritative TMDB ID for the provider.
           // Do not fall back to the movie/IMDb identifier when a numeric TMDB ID is present.
           tmdbId={/^\d+$/.test(queryId) ? queryId : movie.tmdb_id ?? movie.id}
@@ -265,6 +292,7 @@ export default function WatchPage() {
           episodeNumber={episodeNumber}
           resumeAt={resumeAt}
           onProgress={handleProgress}
+          onEpisodeChange={handleEpisodeChange}
           title={movie.title}
           overview={movie.overview}
           releaseYear={String(movie.release_date ?? "").slice(0, 4)}
