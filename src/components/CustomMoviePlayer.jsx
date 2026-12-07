@@ -906,7 +906,9 @@ export default function CustomMoviePlayer({
             setCurrentTime(0);
             setDuration(0);
             setIsPlaying(false);
-            setIsReady(false);
+            // Internal episode navigation keeps this iframe alive and may not
+            // send another ready event; don't leave NightOwl's loader over video.
+            setIsReady(true);
             setConnectionSlow(false);
             setEpisodeEnded(false);
             setReportedQuality("");
@@ -1658,8 +1660,8 @@ export default function CustomMoviePlayer({
                     <strong>{nextEpisodeLabel || "Next episode"}</strong>
                     <span className="nightowl-next-up-caption">Your next episode is ready</span>
                   </div>
-                  <button type="button" className="nightowl-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
-                    <span>Play next</span><span aria-hidden="true">→</span>
+                  <button type="button" className="nightowl-next-up-action" style={{ cursor: "pointer" }} aria-label={`Play next episode ${nextEpisodeLabel}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
+                    <span>Next Episode</span><span aria-hidden="true">→</span>
                   </button>
                 </aside>
               ) : null}
