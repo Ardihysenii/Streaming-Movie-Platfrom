@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import HomePage from "../page";
+import AccountExperience from "./AccountExperience";
 import { PageLoader } from "@/components/Loading";
 
 export default function AccountPage() {
@@ -39,5 +39,5 @@ export default function AccountPage() {
 
   if (!authorized) return null;
 
-  return <HomePage />;
+  return <AccountExperience />;
 }
