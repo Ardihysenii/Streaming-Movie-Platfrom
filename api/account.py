@@ -6,8 +6,7 @@ import re
 import secrets
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlparse
-from uuid import UUID
+from urllib.parse import urlparse
 
 import psycopg
 from argon2 import PasswordHasher
@@ -244,23 +243,6 @@ class handler(BaseHTTPRequestHandler):
                 if not user:
                     _send(self, 401, {"error": "Sign in to access your account."})
                     return
-                if parse_qs(urlparse(self.path).query).get("view") == ["signup-requests"]:
-                    if not user["isAdmin"]:
-                        _send(self, 403, {"error": "Admin access is required."})
-                        return
-                    rows = conn.execute(
-                        """
-                        SELECT id::text, email, requested_at
-                        FROM nightowl_account_signup_requests
-                        ORDER BY requested_at ASC
-                        """
-                    ).fetchall()
-                    requests = [
-                        {"id": row[0], "email": row[1], "requestedAt": row[2].isoformat()}
-                        for row in rows
-                    ]
-                    _send(self, 200, {"requests": requests})
-                    return
                 row = conn.execute(
                     "SELECT library FROM nightowl_account_library WHERE user_id = %s",
                     (user["id"],),
@@ -298,61 +280,6 @@ class handler(BaseHTTPRequestHandler):
             except psycopg.Error as error:
                 _log_storage_error(error)
                 _send(self, 503, {"error": "Account storage is unavailable."}, cookie=_clear_session_cookie(self))
-            return
-        if action == "approve_signup":
-            raw_request_id = body.get("requestId")
-            try:
-                request_id = str(UUID(raw_request_id))
-            except (TypeError, ValueError, AttributeError):
-                _send(self, 400, {"error": "Invalid signup request."})
-                return
-            try:
-                with _connect() as conn:
-                    user = _authenticated_user(conn, self)
-                    if not user:
-                        _send(self, 401, {"error": "Sign in to approve accounts."})
-                        return
-                    if not user["isAdmin"]:
-                        _send(self, 403, {"error": "Admin access is required."})
-                        return
-                    request = conn.execute(
-                        """
-                        SELECT email, password_hash
-                        FROM nightowl_account_signup_requests
-                        WHERE id = %s
-                        FOR UPDATE
-                        """,
-                        (request_id,),
-                    ).fetchone()
-                    if not request:
-                        _send(self, 404, {"error": "Signup request was not found."})
-                        return
-                    approved = conn.execute(
-                        """
-                        INSERT INTO nightowl_account_users (email, password_hash)
-                        VALUES (%s, %s)
-                        ON CONFLICT DO NOTHING
-                        RETURNING id::text
-                        """,
-                        (request[0], request[1]),
-                    ).fetchone()
-                    if not approved:
-                        _send(self, 409, {"error": "An account already exists for this email."})
-                        return
-                    conn.execute(
-                        "INSERT INTO nightowl_account_library (user_id, library) VALUES (%s, %s)",
-                        (approved[0], Jsonb(_DEFAULT_LIBRARY)),
-                    )
-                    conn.execute(
-                        "DELETE FROM nightowl_account_signup_requests WHERE id = %s",
-                        (request_id,),
-                    )
-                    _send(self, 200, {"ok": True})
-            except RuntimeError:
-                _send(self, 503, {"error": "Account service is not configured."})
-            except psycopg.Error as error:
-                _log_storage_error(error)
-                _send(self, 503, {"error": "Account storage is unavailable."})
             return
         if action not in ("register", "login"):
             _send(self, 400, {"error": "Unknown account action."})
@@ -395,7 +322,7 @@ class handler(BaseHTTPRequestHandler):
                         202,
                         {
                             "pendingApproval": True,
-                            "message": "If this email is eligible, the account owner will review the request. You can sign in after approval.",
+                            "message": "Your request was received. The owner will approve it in Neon; then you can sign in.",
                         },
                     )
                     return
