@@ -77,12 +77,17 @@ def _origin_allowed(handler):
         return False
     if handler.headers.get("Sec-Fetch-Site", "").lower() == "cross-site":
         return False
+
     configured = [item.strip().rstrip("/") for item in os.environ.get("APP_ORIGIN", "").split(",") if item.strip()]
     vercel_url = os.environ.get("VERCEL_URL", "").strip()
     if vercel_url:
         configured.append("https://" + vercel_url)
-    if configured:
-        return origin in configured
+    if origin in configured:
+        return True
+
+    # Trust an exact same-origin host behind Vercel's proxy as well, so a
+    # canonical domain or deployment alias does not fail when APP_ORIGIN is
+    # configured with a different valid alias.
     host = handler.headers.get("x-forwarded-host") or handler.headers.get("host", "")
     host = host.split(",")[0].strip().lower()
     parsed = urlparse(origin)
@@ -91,7 +96,6 @@ def _origin_allowed(handler):
     if os.environ.get("VERCEL") == "1":
         return parsed.scheme == "https"
     return parsed.scheme in ("http", "https")
-
 
 def _read_body(handler):
     try:
