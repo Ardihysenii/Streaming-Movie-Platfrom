@@ -183,6 +183,7 @@ export function AccountSettings() {
       }
       setNotice("");
       await loadAccount();
+      window.location.assign("/account");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign in.");
     } finally {
@@ -204,6 +205,7 @@ export function AccountSettings() {
       setSyncMessage("You are signed out. Your local browsing data remains on this device.");
       setPassword("");
       setConfirmation("");
+      window.location.assign("/");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign out.");
     } finally {
