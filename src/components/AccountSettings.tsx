@@ -9,8 +9,15 @@ import {
 import type { ContinueWatchingItem, WishlistItem } from "@/lib/types";
 import "./AccountSettings.css";
 
-type AccountUser = { id: string; email: string };
-type AccountResponse = { user?: AccountUser; library?: Partial<AccountLibrary>; error?: string };
+type AccountUser = { id: string; email: string; isAdmin: boolean };
+type SignupRequest = { id: string; email: string; requestedAt: string };
+type AccountResponse = {
+  user?: AccountUser;
+  library?: Partial<AccountLibrary>;
+  requests?: SignupRequest[];
+  message?: string;
+  error?: string;
+};
 type AuthMode = "login" | "register";
 
 const ACCOUNT_OWNER_KEY = "nova:account-owner:v1";
@@ -71,6 +78,11 @@ export function AccountSettings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [syncMessage, setSyncMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [signupRequests, setSignupRequests] = useState<SignupRequest[]>([]);
+  const [requestError, setRequestError] = useState("");
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [approvingId, setApprovingId] = useState("");
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadAccount = useCallback(async () => {
@@ -108,6 +120,25 @@ export function AccountSettings() {
     setSyncMessage("Your watch progress and My List are synced.");
     setError("");
   }, []);
+
+  useEffect(() => {
+    if (!user?.isAdmin) {
+      setSignupRequests([]);
+      setRequestError("");
+      return;
+    }
+    setRequestLoading(true);
+    fetch("/api/account?view=signup-requests", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await readError(response));
+        return response.json() as Promise<AccountResponse>;
+      })
+      .then((payload) => setSignupRequests(Array.isArray(payload.requests) ? payload.requests : []))
+      .catch((reason: unknown) => {
+        setRequestError(reason instanceof Error ? reason.message : "Could not load signup requests.");
+      })
+      .finally(() => setRequestLoading(false));
+  }, [user?.isAdmin]);
 
   useEffect(() => {
     loadAccount()
@@ -154,6 +185,7 @@ export function AccountSettings() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    setNotice("");
     if (mode === "register" && password !== confirmation) {
       setError("The passwords do not match.");
       return;
@@ -165,14 +197,39 @@ export function AccountSettings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: mode, email, password }),
       });
-      if (!response.ok) throw new Error(await readError(response));
+      const payload = (await response.json().catch(() => ({}))) as AccountResponse;
+      if (!response.ok) throw new Error(payload.error || "Account request failed.");
       setPassword("");
       setConfirmation("");
+      if (mode === "register") {
+        setMode("login");
+        setNotice(payload.message || "Your signup request was sent for owner approval.");
+        return;
+      }
+      setNotice("");
       await loadAccount();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign in.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleApproveSignup = async (requestId: string) => {
+    setApprovingId(requestId);
+    setRequestError("");
+    try {
+      const response = await fetch("/api/account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve_signup", requestId }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setSignupRequests((current) => current.filter((request) => request.id !== requestId));
+    } catch (reason) {
+      setRequestError(reason instanceof Error ? reason.message : "Could not approve this account.");
+    } finally {
+      setApprovingId("");
     }
   };
 
@@ -217,6 +274,54 @@ export function AccountSettings() {
             <div><strong>{user.email}</strong><small>Signed in</small></div>
           </div>
           <p className="settings-account-status" role="status">{syncMessage}</p>
+          {user.isAdmin ? (
+            <div className="settings-account-requests">
+              <div className="settings-account-requests-heading">
+                <div>
+                  <strong>Signup requests</strong>
+                  <span>{signupRequests.length} pending</span>
+                </div>
+                <button
+                  type="button"
+                  className="settings-account-refresh"
+                  onClick={() => {
+                    setRequestError("");
+                    setRequestLoading(true);
+                    fetch("/api/account?view=signup-requests", { cache: "no-store" })
+                      .then(async (response) => {
+                        if (!response.ok) throw new Error(await readError(response));
+                        return response.json() as Promise<AccountResponse>;
+                      })
+                      .then((payload) => setSignupRequests(Array.isArray(payload.requests) ? payload.requests : []))
+                      .catch((reason: unknown) => setRequestError(reason instanceof Error ? reason.message : "Could not load signup requests."))
+                      .finally(() => setRequestLoading(false));
+                  }}
+                  disabled={requestLoading}
+                >
+                  {requestLoading ? "Loading…" : "Refresh"}
+                </button>
+              </div>
+              {requestError ? <p className="settings-account-error" role="alert">{requestError}</p> : null}
+              {requestLoading && signupRequests.length === 0 ? <p className="settings-account-hint">Loading requests…</p> : null}
+              {!requestLoading && signupRequests.length === 0 ? <p className="settings-account-hint">No pending requests.</p> : null}
+              {signupRequests.map((request) => (
+                <div className="settings-account-request" key={request.id}>
+                  <div className="settings-account-request-copy">
+                    <strong>{request.email}</strong>
+                    <small>Requested {new Date(request.requestedAt).toLocaleDateString()}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="settings-account-button settings-account-approve"
+                    onClick={() => void handleApproveSignup(request.id)}
+                    disabled={Boolean(approvingId)}
+                  >
+                    {approvingId === request.id ? "Approving…" : "Approve"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
           <button type="button" className="settings-account-button settings-account-button-secondary" onClick={handleSignOut} disabled={busy}>
             {busy ? "Signing out…" : "Sign out"}
           </button>
@@ -242,14 +347,15 @@ export function AccountSettings() {
               </label>
             </>
           ) : null}
+          {notice ? <p className="settings-account-notice" role="status">{notice}</p> : null}
           {error ? <p className="settings-account-error" role="alert">{error}</p> : null}
           <button type="submit" className="settings-account-button" disabled={busy}>
-            {busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}
+            {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
           </button>
-          <button type="button" className="settings-account-mode" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+          <button type="button" className="settings-account-mode" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
             {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
           </button>
-          {mode === "login" ? <p className="settings-account-hint">Sign in to sync your progress and My List.</p> : null}
+          {mode === "register" ? <p className="settings-account-hint">New accounts need owner approval before sign-in is enabled.</p> : <p className="settings-account-hint">Sign in to sync your progress and My List.</p>}
         </form>
       ) : null}
 
