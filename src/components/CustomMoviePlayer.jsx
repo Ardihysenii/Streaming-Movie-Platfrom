@@ -257,6 +257,7 @@ export default function CustomMoviePlayer({
   logoHeight = 310,
   nextEpisodeHref = "",
   nextEpisodeLabel = "",
+  onEpisodeChange = () => {},
 }) {
   const { settings } = useNovaSettings();
   const [isReady, setIsReady] = useState(false);
@@ -370,9 +371,10 @@ export default function CustomMoviePlayer({
       : null,
     [currentTime, subtitleCues, subtitlesEnabled, subtitleOffset],
   );
+  const embedEpisodeRef = useRef({ seasonNumber, episodeNumber });
   const cineSrcPreferenceKey = useMemo(
-    () => getCineSrcPreferenceKey(activeId, mediaType, seasonNumber, episodeNumber),
-    [activeId, episodeNumber, mediaType, seasonNumber],
+    () => getCineSrcPreferenceKey(activeId, mediaType, embedEpisodeRef.current.seasonNumber, embedEpisodeRef.current.episodeNumber),
+    [activeId, mediaType],
   );
 
 
@@ -510,7 +512,7 @@ export default function CustomMoviePlayer({
     const cleanId = String(activeId);
     if (isVidy) {
       const vidyPath = mediaType === "tv"
-        ? `/tv/${encodeURIComponent(cleanId)}/${seasonNumber ?? 1}/${episodeNumber ?? 1}`
+        ? `/tv/${encodeURIComponent(cleanId)}/${embedEpisodeRef.current.seasonNumber ?? 1}/${embedEpisodeRef.current.episodeNumber ?? 1}`
         : `/movie/${encodeURIComponent(cleanId)}`;
       const vidyParams = new URLSearchParams({
         color: "ff003c",
@@ -522,14 +524,14 @@ export default function CustomMoviePlayer({
     const path = mediaType === "tv"
       ? isCineSrc
         ? `/embed/tv/${encodeURIComponent(cleanId)}`
-        : `/embed/tv/${encodeURIComponent(cleanId)}/${seasonNumber ?? 1}/${episodeNumber ?? 1}`
+        : `/embed/tv/${encodeURIComponent(cleanId)}/${embedEpisodeRef.current.seasonNumber ?? 1}/${embedEpisodeRef.current.episodeNumber ?? 1}`
       : `/embed/movie/${encodeURIComponent(cleanId)}`;
     const params = new URLSearchParams();
     if (mediaType === "tv" && isCineSrc) {
-      params.set("s", String(seasonNumber ?? 1));
-      params.set("e", String(episodeNumber ?? 1));
+      params.set("s", String(embedEpisodeRef.current.seasonNumber ?? 1));
+      params.set("e", String(embedEpisodeRef.current.episodeNumber ?? 1));
       params.set("prioritize", "true");
-      const season = Number(seasonNumber ?? 1);
+      const season = Number(embedEpisodeRef.current.seasonNumber ?? 1);
       const episode = Number(episodeNumber ?? 0);
       const isMobLandSurgeEpisode = cleanId === "247718" && season === 1 && episode >= 2 && episode <= 10;
       if (isMobLandSurgeEpisode) {
@@ -559,7 +561,7 @@ export default function CustomMoviePlayer({
     }
     const query = params.toString();
     return `${providerBase}${path}${query ? `?${query}` : ""}`;
-  }, [activeId, cineSrcPreferencesReady, episodeNumber, isCineSrc, isVidStuck, isVidy, mediaType, providerBase, quality, seasonNumber, selectedServer, selectedSource, settings.autoplayPlayer, sourceResumeAt, subtitleLanguage]);
+  }, [activeId, cineSrcPreferencesReady, isCineSrc, isVidStuck, isVidy, mediaType, providerBase, quality, selectedServer, selectedSource, settings.autoplayPlayer, sourceResumeAt, subtitleLanguage]);
 
 
 
@@ -891,12 +893,39 @@ export default function CustomMoviePlayer({
         case "cinesrc:pause":
           setIsPlaying(false);
           break;
-        case "cinesrc:ended":
-          setIsPlaying(false);
-          if (mediaType === "tv" && nextEpisodeHref) {
-            window.location.assign(nextEpisodeHref);
-            break;
+        case "cinesrc:nextepisode": {
+          const nextSeason = Number(payload?.season);
+          const nextEpisode = Number(payload?.episode);
+          if (!Number.isInteger(nextSeason) || nextSeason < 1 || !Number.isInteger(nextEpisode) || nextEpisode < 1) break;
+          if (payload?.internalNavigation === true) {
+            // CineSrc already advanced the existing iframe. Sync NightOwl around it
+            // without changing iframe src, so playback, controls, and captions stay live.
+            currentTimeRef.current = 0;
+            resumeAppliedRef.current = true;
+            pendingServerSeekRef.current = null;
+            setCurrentTime(0);
+            setDuration(0);
+            setIsPlaying(false);
+            setIsReady(false);
+            setConnectionSlow(false);
+            setEpisodeEnded(false);
+            setReportedQuality("");
+            setSourceResumeAt(0);
+            setSubtitleCues([]);
+            onEpisodeChange?.(nextSeason, nextEpisode);
+          } else {
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set("type", "tv");
+            nextUrl.searchParams.set("season", String(nextSeason));
+            nextUrl.searchParams.set("episode", String(nextEpisode));
+            window.location.assign(nextUrl.toString());
           }
+          break;
+        }
+        case "cinesrc:ended":
+          // Let CineSrc report its following nextepisode event if it advances
+          // internally; otherwise NightOwl presents its own Up Next action.
+          setIsPlaying(false);
           setEpisodeEnded(true);
           break;
         case "cinesrc:loadedmetadata":
@@ -971,7 +1000,7 @@ export default function CustomMoviePlayer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [activeId, isCineSrc, isVidStuck, mediaType, nextEpisodeHref, onProgress, providerOrigin, resumeAt, sendCommand, settings.autoplayPlayer]);
+  }, [activeId, isCineSrc, isVidStuck, mediaType, nextEpisodeHref, onEpisodeChange, onProgress, providerOrigin, resumeAt, sendCommand, settings.autoplayPlayer]);
 
 
 
