@@ -9,6 +9,7 @@ export type AccountGenre = {
 
 export type AccountGenreCard = AccountGenre & {
   artworkUrl: string | null;
+  previewTitle: string | null;
 };
 
 export type AccountCastMember = {
@@ -26,6 +27,7 @@ export type AccountTitle = {
   releaseDate: string;
   year: string;
   rating: number;
+  popularity: number;
   backdropUrl: string | null;
   posterUrl: string | null;
   genres: string[];
@@ -121,7 +123,7 @@ async function discoverGenre(
   const params: Record<string, string> = {
     include_adult: "false",
     sort_by: "popularity.desc",
-    vote_count_gte: "40",
+    "vote_count.gte": "40",
     with_genres: genreIds.join("|"),
     page: "1",
   };
@@ -137,7 +139,7 @@ export async function loadGenreCards(signal?: AbortSignal): Promise<AccountGenre
     try {
       const movies = await discoverGenre("movie", genre, signal);
       const preferred = movies.find((item) => item.backdrop_path) ?? movies[0];
-      return { ...genre, artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780") };
+      return { ...genre, artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780"), previewTitle: preferred ? displayTitle(preferred) : null };
     } catch (error) {
       if (signal?.aborted) throw error;
       return { ...genre, artworkUrl: null };
@@ -155,6 +157,7 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     releaseDate,
     year: releaseDate.slice(0, 4),
     rating: Number(item.vote_average) || 0,
+    popularity: Number(item.popularity) || 0,
     backdropUrl: image(item.backdrop_path, "original"),
     posterUrl: image(item.poster_path, "w500"),
     genres: [],
@@ -171,7 +174,7 @@ export async function loadGenreTitle(genre: AccountGenre, signal?: AbortSignal):
   if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
   const candidates = results
     .flatMap((result) => result.status === "fulfilled" ? result.value : [])
-    .sort((a, b) => b.rating - a.rating);
+    .sort((a, b) => b.popularity - a.popularity);
   const candidate = candidates[0];
   if (!candidate) throw new Error("No released titles were found for this genre.");
   return loadTitleDetails(candidate, signal);
@@ -196,6 +199,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     releaseDate: title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate,
     year: (title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate).slice(0, 4),
     rating: Number(details.vote_average) || title.rating,
+    popularity: Number(details.popularity) || title.popularity,
     backdropUrl: image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
     genres: (details.genres ?? []).map((entry) => entry.name),
