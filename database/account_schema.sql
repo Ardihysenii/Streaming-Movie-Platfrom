@@ -39,3 +39,23 @@ CREATE TABLE IF NOT EXISTS nightowl_account_auth_limits (
 
 CREATE INDEX IF NOT EXISTS nightowl_account_auth_limits_reset_idx
   ON nightowl_account_auth_limits (reset_at);
+
+-- Owner approval workflow for new sign-ups.
+ALTER TABLE nightowl_account_users
+  ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS nightowl_account_signup_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL,
+  password_hash text NOT NULL,
+  requested_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS nightowl_account_signup_requests_email_lower_idx
+  ON nightowl_account_signup_requests (lower(email));
+
+CREATE INDEX IF NOT EXISTS nightowl_account_signup_requests_created_idx
+  ON nightowl_account_signup_requests (requested_at DESC);
+
+-- After the owner account exists, grant owner access to that known account
+-- in Neon. Do not automatically grant admin to an arbitrary public sign-up.
