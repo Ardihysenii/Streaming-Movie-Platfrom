@@ -252,6 +252,9 @@ export default function WatchPage() {
   const nextEpisodeHref = nextEpisode
     ? `/watch/?id=${encodeURIComponent(String(movie.tmdb_id ?? movie.id))}&type=tv&season=${nextEpisode.seasonNumber}&episode=${nextEpisode.episodeNumber}`
     : "";
+  const nextEpisodeLabel = nextEpisode
+    ? `S${nextEpisode.seasonNumber.toString().padStart(2, "0")} · E${nextEpisode.episodeNumber.toString().padStart(2, "0")}`
+    : "";
   const episodeLabel = isSeries && seasonNumber && episodeNumber
     ? `S${seasonNumber.toString().padStart(2, "0")} · E${episodeNumber.toString().padStart(2, "0")}`
     : null;
@@ -301,6 +304,7 @@ export default function WatchPage() {
           logoWidth={movie.logo_width}
           logoHeight={movie.logo_height}
           nextEpisodeHref={nextEpisodeHref}
+          nextEpisodeLabel={nextEpisodeLabel}
         />
       </section>
 
