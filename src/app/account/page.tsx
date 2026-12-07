@@ -1,0 +1,43 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import HomePage from "../page";
+import { PageLoader } from "@/components/Loading";
+
+export default function AccountPage() {
+  const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch("/api/account", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          router.replace("/");
+          return;
+        }
+        if (active) setAuthorized(true);
+      })
+      .catch(() => {
+        router.replace("/");
+      })
+      .finally(() => {
+        if (active) setCheckingSession(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (checkingSession) {
+    return <PageLoader label="Opening your account" />;
+  }
+
+  if (!authorized) return null;
+
+  return <HomePage />;
+}
