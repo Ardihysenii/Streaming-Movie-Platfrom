@@ -19,6 +19,8 @@ declare module "@/components/CustomMoviePlayer" {
     logoUrl?: string;
     logoWidth?: number;
     logoHeight?: number;
+    nextEpisodeHref?: string;
+    nextEpisodeLabel?: string;
   }>;
 
   export default CustomMoviePlayer;
