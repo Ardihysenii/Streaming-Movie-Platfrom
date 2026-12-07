@@ -28,6 +28,13 @@ def _connect():
     return psycopg.connect(database_url, connect_timeout=8)
 
 
+def _log_storage_error(error):
+    # Log only non-secret diagnostics; never log the connection string or error text.
+    error_name = type(error).__name__
+    sqlstate = getattr(error, "sqlstate", None) or "unavailable"
+    print(f"NightOwl account storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
+
+
 def _hash_token(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -244,7 +251,8 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {"user": user, "library": library})
         except RuntimeError:
             _send(self, 503, {"error": "Account service is not configured."})
-        except psycopg.Error:
+        except psycopg.Error as error:
+            _log_storage_error(error)
             _send(self, 503, {"error": "Account storage is unavailable."})
 
     def do_POST(self):
@@ -269,7 +277,8 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {"ok": True}, cookie=_clear_session_cookie(self))
             except RuntimeError:
                 _send(self, 503, {"error": "Account service is not configured."}, cookie=_clear_session_cookie(self))
-            except psycopg.Error:
+            except psycopg.Error as error:
+                _log_storage_error(error)
                 _send(self, 503, {"error": "Account storage is unavailable."}, cookie=_clear_session_cookie(self))
             return
         if action not in ("register", "login"):
@@ -343,7 +352,8 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {"user": {"id": user[0], "email": user[1]}}, cookie=_set_session_cookie(self, token))
         except RuntimeError:
             _send(self, 503, {"error": "Account service is not configured."})
-        except psycopg.Error:
+        except psycopg.Error as error:
+            _log_storage_error(error)
             _send(self, 503, {"error": "Account storage is unavailable."})
 
     def do_PUT(self):
@@ -374,7 +384,8 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {"ok": True})
         except RuntimeError:
             _send(self, 503, {"error": "Account service is not configured."})
-        except psycopg.Error:
+        except psycopg.Error as error:
+            _log_storage_error(error)
             _send(self, 503, {"error": "Account storage is unavailable."})
 
     def do_DELETE(self):
