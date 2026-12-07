@@ -529,3 +529,10 @@
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls .player-server-menu {
   pointer-events: auto;
 }
+
+/* Keep a clear pointer affordance on every NightOwl-owned player action. */
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui button,
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui [role="button"],
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui input[type="range"] {
+  cursor: pointer;
+}
