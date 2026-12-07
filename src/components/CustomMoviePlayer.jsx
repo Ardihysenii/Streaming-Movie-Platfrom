@@ -256,13 +256,11 @@ export default function CustomMoviePlayer({
   logoWidth = 800,
   logoHeight = 310,
   nextEpisodeHref = "",
-  nextEpisodeLabel = "",
   onEpisodeChange = () => {},
 }) {
   const { settings } = useNovaSettings();
   const [isReady, setIsReady] = useState(false);
   const [introFinished, setIntroFinished] = useState(false);
-  const [episodeEnded, setEpisodeEnded] = useState(false);
   const [connectionSlow, setConnectionSlow] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -910,7 +908,6 @@ export default function CustomMoviePlayer({
             // send another ready event; don't leave NightOwl's loader over video.
             setIsReady(true);
             setConnectionSlow(false);
-            setEpisodeEnded(false);
             setReportedQuality("");
             setSourceResumeAt(0);
             setSubtitleCues([]);
@@ -925,10 +922,7 @@ export default function CustomMoviePlayer({
           break;
         }
         case "cinesrc:ended":
-          // Let CineSrc report its following nextepisode event if it advances
-          // internally; otherwise NightOwl presents its own Up Next action.
           setIsPlaying(false);
-          setEpisodeEnded(true);
           break;
         case "cinesrc:loadedmetadata":
           if (Number.isFinite(Number(payload?.duration))) setDuration(Number(payload.duration));
@@ -1573,11 +1567,6 @@ export default function CustomMoviePlayer({
 
 
 
-  const showNextEpisodePrompt = mediaType === "tv"
-    && Boolean(nextEpisodeHref)
-    && isReady
-    && (episodeEnded || (duration > 0 && currentTime > 0 && duration - currentTime <= 30));
-
   if (!activeId) {
     return <div className="w-full h-96 bg-zinc-950 rounded-xl" />;
   }
@@ -1650,21 +1639,6 @@ export default function CustomMoviePlayer({
 
             </div>
           ) : null}
-              {showNextEpisodePrompt ? (
-                <aside className="nightowl-next-up" aria-label="Next episode">
-                  <div className="nightowl-next-up-art" aria-hidden="true">
-                    {posterUrl ? <img src={posterUrl} alt="" /> : <span>NW</span>}
-                  </div>
-                  <div className="nightowl-next-up-copy">
-                    <span className="nightowl-next-up-kicker">UP NEXT</span>
-                    <strong>{nextEpisodeLabel || "Next episode"}</strong>
-                    <span className="nightowl-next-up-caption">Your next episode is ready</span>
-                  </div>
-                  <button type="button" className="nightowl-next-up-action" style={{ cursor: "pointer" }} aria-label={`Play next episode ${nextEpisodeLabel}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
-                    <span>Next Episode</span><span aria-hidden="true">→</span>
-                  </button>
-                </aside>
-              ) : null}
               <div className="player-paused-actions">
                 <button
                   className="player-cast-button"
