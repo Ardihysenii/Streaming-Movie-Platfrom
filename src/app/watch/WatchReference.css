@@ -517,3 +517,15 @@
   cursor: default;
   pointer-events: none;
 }
+
+/* Keep the full-width controls gradient transparent to hit testing.
+   Only NightOwl's actual control targets should intercept clicks over the iframe. */
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls {
+  pointer-events: none;
+}
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls button,
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls input,
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls .player-settings-panel,
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls .player-server-menu {
+  pointer-events: auto;
+}
