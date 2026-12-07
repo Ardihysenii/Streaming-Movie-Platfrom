@@ -20,7 +20,6 @@ declare module "@/components/CustomMoviePlayer" {
     logoWidth?: number;
     logoHeight?: number;
     nextEpisodeHref?: string;
-    nextEpisodeLabel?: string;
     onEpisodeChange?: (seasonNumber: number, episodeNumber: number) => void;
   }>;
 
