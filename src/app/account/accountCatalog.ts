@@ -1,0 +1,213 @@
+export type AccountGenre = {
+  id: string;
+  label: string;
+  eyebrow: string;
+  movieGenres: number[];
+  tvGenres: number[];
+  animeOnly?: boolean;
+};
+
+export type AccountGenreCard = AccountGenre & {
+  artworkUrl: string | null;
+};
+
+export type AccountCastMember = {
+  id: number;
+  name: string;
+  character: string;
+  imageUrl: string | null;
+};
+
+export type AccountTitle = {
+  id: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  overview: string;
+  releaseDate: string;
+  year: string;
+  rating: number;
+  backdropUrl: string | null;
+  posterUrl: string | null;
+  genres: string[];
+  gallery: string[];
+  cast: AccountCastMember[];
+};
+
+const TMDB_BASE = "https://api.themoviedb.org/3";
+const IMAGE_BASE = "https://image.tmdb.org/t/p";
+const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
+
+export const ACCOUNT_GENRES: AccountGenre[] = [
+  { id: "action", label: "Action & Adventure", eyebrow: "High stakes", movieGenres: [28, 12], tvGenres: [10759] },
+  { id: "anime", label: "Anime", eyebrow: "Worlds beyond", movieGenres: [16], tvGenres: [16], animeOnly: true },
+  { id: "thriller", label: "Thriller", eyebrow: "Keep guessing", movieGenres: [53], tvGenres: [9648] },
+  { id: "fantasy", label: "Sci-Fi & Fantasy", eyebrow: "Beyond the ordinary", movieGenres: [878, 14], tvGenres: [10765] },
+  { id: "drama", label: "Drama", eyebrow: "Stories that stay", movieGenres: [18], tvGenres: [18] },
+  { id: "crime", label: "Crime", eyebrow: "Under the surface", movieGenres: [80], tvGenres: [80] },
+  { id: "horror", label: "Horror", eyebrow: "After dark", movieGenres: [27], tvGenres: [9648] },
+  { id: "history", label: "History", eyebrow: "Across time", movieGenres: [36], tvGenres: [10768] },
+];
+
+type TmdbListItem = {
+  id: number;
+  title?: string;
+  name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  release_date?: string;
+  first_air_date?: string;
+  vote_average?: number;
+  popularity?: number;
+  genre_ids?: number[];
+  original_language?: string;
+  adult?: boolean;
+};
+
+type TmdbPage = { results?: TmdbListItem[] };
+
+type TmdbImage = {
+  file_path: string;
+  width?: number;
+  height?: number;
+  vote_average?: number;
+  iso_639_1?: string | null;
+};
+
+type TmdbDetails = TmdbListItem & {
+  genres?: Array<{ id: number; name: string }>;
+  credits?: {
+    cast?: Array<{ id: number; name: string; character?: string; profile_path?: string | null }>;
+  };
+  images?: { backdrops?: TmdbImage[] };
+};
+
+function image(path: string | null | undefined, size: string) {
+  return path ? IMAGE_BASE + "/" + size + path : null;
+}
+
+function currentDate() {
+  const now = new Date();
+  return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+}
+
+async function tmdb<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+  if (!TMDB_KEY) throw new Error("TMDB is not configured for the account experience.");
+  const url = new URL(path, TMDB_BASE);
+  url.searchParams.set("api_key", TMDB_KEY);
+  url.searchParams.set("language", "en-US");
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url.toString(), { signal, cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load this title from TMDB.");
+  return response.json() as Promise<T>;
+}
+
+function isReleased(item: TmdbListItem, mediaType: "movie" | "tv") {
+  const release = mediaType === "tv" ? item.first_air_date : item.release_date;
+  return !item.adult && Boolean(item.backdrop_path || item.poster_path) && Boolean(release) && release! <= currentDate();
+}
+
+function displayTitle(item: TmdbListItem) {
+  return item.title?.trim() || item.name?.trim() || "Untitled";
+}
+
+async function discoverGenre(
+  mediaType: "movie" | "tv",
+  genre: AccountGenre,
+  signal?: AbortSignal,
+) {
+  const genreIds = mediaType === "movie" ? genre.movieGenres : genre.tvGenres;
+  if (!genreIds.length) return [] as TmdbListItem[];
+  const params: Record<string, string> = {
+    include_adult: "false",
+    sort_by: "popularity.desc",
+    vote_count_gte: "40",
+    with_genres: genreIds.join("|"),
+    page: "1",
+  };
+  if (mediaType === "movie") params["release_date.lte"] = currentDate();
+  else params["first_air_date.lte"] = currentDate();
+  if (genre.animeOnly) params.with_original_language = "ja";
+  const result = await tmdb<TmdbPage>("/discover/" + mediaType, params, signal);
+  return (result.results ?? []).filter((item) => isReleased(item, mediaType));
+}
+
+export async function loadGenreCards(signal?: AbortSignal): Promise<AccountGenreCard[]> {
+  return Promise.all(ACCOUNT_GENRES.map(async (genre) => {
+    try {
+      const movies = await discoverGenre("movie", genre, signal);
+      const preferred = movies.find((item) => item.backdrop_path) ?? movies[0];
+      return { ...genre, artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780") };
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return { ...genre, artworkUrl: null };
+    }
+  }));
+}
+
+function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountTitle {
+  const releaseDate = mediaType === "tv" ? item.first_air_date ?? "" : item.release_date ?? "";
+  return {
+    id: item.id,
+    mediaType,
+    title: displayTitle(item),
+    overview: item.overview?.trim() || "Discover this story.",
+    releaseDate,
+    year: releaseDate.slice(0, 4),
+    rating: Number(item.vote_average) || 0,
+    backdropUrl: image(item.backdrop_path, "original"),
+    posterUrl: image(item.poster_path, "w500"),
+    genres: [],
+    gallery: [],
+    cast: [],
+  };
+}
+
+export async function loadGenreTitle(genre: AccountGenre, signal?: AbortSignal): Promise<AccountTitle> {
+  const results = await Promise.allSettled([
+    discoverGenre("movie", genre, signal).then((items) => items.map((item) => toAccountTitle(item, "movie"))),
+    discoverGenre("tv", genre, signal).then((items) => items.map((item) => toAccountTitle(item, "tv"))),
+  ]);
+  if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
+  const candidates = results
+    .flatMap((result) => result.status === "fulfilled" ? result.value : [])
+    .sort((a, b) => b.rating - a.rating);
+  const candidate = candidates[0];
+  if (!candidate) throw new Error("No released titles were found for this genre.");
+  return loadTitleDetails(candidate, signal);
+}
+
+export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal): Promise<AccountTitle> {
+  const details = await tmdb<TmdbDetails>(
+    "/" + title.mediaType + "/" + title.id,
+    { append_to_response: "credits,images", include_image_language: "en,null,ja" },
+    signal,
+  );
+  const backdrops = [...(details.images?.backdrops ?? [])]
+    .filter((entry) => entry.file_path && entry.width && entry.width >= 900)
+    .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0))
+    .slice(0, 16)
+    .map((entry) => image(entry.file_path, "w1280"))
+    .filter((entry): entry is string => Boolean(entry));
+  return {
+    ...title,
+    title: displayTitle(details),
+    overview: details.overview?.trim() || title.overview,
+    releaseDate: title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate,
+    year: (title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate).slice(0, 4),
+    rating: Number(details.vote_average) || title.rating,
+    backdropUrl: image(details.backdrop_path, "original") ?? title.backdropUrl,
+    posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
+    genres: (details.genres ?? []).map((entry) => entry.name),
+    gallery: backdrops,
+    cast: (details.credits?.cast ?? [])
+      .filter((person) => person.profile_path)
+      .slice(0, 16)
+      .map((person) => ({
+        id: person.id,
+        name: person.name,
+        character: person.character?.trim() || "Cast",
+        imageUrl: image(person.profile_path, "w342"),
+      })),
+  };
+}
