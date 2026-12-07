@@ -1,0 +1,8 @@
+:global(body[data-account-home="true"] .site-header .wordmark) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.accountHome {
+  min-height: 100vh;
+}
