@@ -21,6 +21,7 @@ declare module "@/components/CustomMoviePlayer" {
     logoHeight?: number;
     nextEpisodeHref?: string;
     nextEpisodeLabel?: string;
+    onEpisodeChange?: (seasonNumber: number, episodeNumber: number) => void;
   }>;
 
   export default CustomMoviePlayer;
