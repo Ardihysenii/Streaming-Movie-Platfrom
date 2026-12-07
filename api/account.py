@@ -11,7 +11,6 @@ from urllib.parse import urlparse
 import psycopg
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
-from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
 _hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2, hash_len=32, salt_len=16)
@@ -292,16 +291,16 @@ class handler(BaseHTTPRequestHandler):
                     return
                 if action == "register":
                     password_hash = _hasher.hash(password)
-                    try:
-                        user = conn.execute(
-                            """
-                            INSERT INTO nightowl_account_users (email, password_hash)
-                            VALUES (%s, %s)
-                            RETURNING id::text, email
-                            """,
-                            (email, password_hash),
-                        ).fetchone()
-                    except UniqueViolation:
+                    user = conn.execute(
+                        """
+                        INSERT INTO nightowl_account_users (email, password_hash)
+                        VALUES (%s, %s)
+                        ON CONFLICT DO NOTHING
+                        RETURNING id::text, email
+                        """,
+                        (email, password_hash),
+                    ).fetchone()
+                    if not user:
                         _send(self, 409, {"error": "Could not create that account. Try signing in instead."})
                         return
                     conn.execute(

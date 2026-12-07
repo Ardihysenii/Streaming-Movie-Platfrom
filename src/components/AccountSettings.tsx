@@ -47,7 +47,7 @@ function mergeLibraries(local: AccountLibrary, remote: Partial<AccountLibrary>):
   return {
     continueWatching,
     wishlist,
-    settings: local.hasLocalSettings ? local.settings : (remote.settings || local.settings),
+    settings: remote.settings && Object.keys(remote.settings).length > 0 ? remote.settings : local.settings,
     hasLocalSettings: true,
   };
 }
