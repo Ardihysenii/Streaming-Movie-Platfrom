@@ -210,7 +210,12 @@ export default function WatchPage() {
           .filter((season) => season.season_number > 0 && season.episode_count > 0)
           .sort((a, b) => a.season_number - b.season_number);
         const currentSeason = seasons.find((season) => season.season_number === seasonNumber);
-        if (currentSeason && episodeNumber && episodeNumber < currentSeason.episode_count) {
+        if (
+          currentSeason
+          && typeof seasonNumber === "number"
+          && typeof episodeNumber === "number"
+          && episodeNumber < currentSeason.episode_count
+        ) {
           return { seasonNumber, episodeNumber: episodeNumber + 1 };
         }
         const followingSeason = seasons.find((season) => season.season_number > (seasonNumber ?? 0));
