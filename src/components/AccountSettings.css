@@ -83,3 +83,69 @@
 .settings-account-identity div { display: grid; min-width: 0; gap: 3px; }
 .settings-account-identity strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .settings-account-identity small { color: #a1a1aa; font-size: 10px; }
+
+.settings-account-notice {
+  margin: 0;
+  padding: 10px 11px;
+  border: 1px solid rgba(var(--accent-rgb),.28);
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb),.08);
+  color: #f4f4f5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.settings-account-requests {
+  display: grid;
+  gap: 10px;
+  padding: 13px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 11px;
+  background: rgba(255,255,255,.025);
+}
+.settings-account-requests-heading,
+.settings-account-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.settings-account-requests-heading > div {
+  display: grid;
+  gap: 3px;
+}
+.settings-account-requests-heading strong { font-size: 13px; }
+.settings-account-requests-heading span,
+.settings-account-request small {
+  color: #a1a1aa;
+  font-size: 10px;
+}
+.settings-account-refresh {
+  padding: 5px 8px;
+  border: 1px solid #ffffff20;
+  border-radius: 7px;
+  background: #ffffff08;
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.settings-account-refresh:disabled { cursor: wait; opacity: .65; }
+.settings-account-request {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.settings-account-request-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.settings-account-request-copy strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.settings-account-approve {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+}
