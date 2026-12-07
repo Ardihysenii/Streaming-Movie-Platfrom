@@ -95,7 +95,7 @@ function currentDate() {
 
 async function tmdb<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   if (!TMDB_KEY) throw new Error("TMDB is not configured for the account experience.");
-  const url = new URL(path, TMDB_BASE);
+  const url = new URL(TMDB_BASE + path);
   url.searchParams.set("api_key", TMDB_KEY);
   url.searchParams.set("language", "en-US");
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
