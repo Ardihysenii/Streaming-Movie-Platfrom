@@ -47,8 +47,10 @@ ALTER TABLE nightowl_account_users
 CREATE TABLE IF NOT EXISTS nightowl_account_signup_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL,
-  password_hash text NOT NULL,
-  requested_at timestamptz NOT NULL DEFAULT now()
+  password_hash text,
+  approved boolean NOT NULL DEFAULT false,
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS nightowl_account_signup_requests_email_lower_idx
@@ -59,3 +61,57 @@ CREATE INDEX IF NOT EXISTS nightowl_account_signup_requests_created_idx
 
 -- After the owner account exists, grant owner access to that known account
 -- in Neon. Do not automatically grant admin to an arbitrary public sign-up.
+
+
+-- Neon Table Editor approval: set approved = true on a pending row.
+-- The trigger creates the login account and library, then clears the request's
+-- password hash so credentials are not duplicated in the request queue.
+ALTER TABLE nightowl_account_signup_requests
+  ADD COLUMN IF NOT EXISTS approved boolean NOT NULL DEFAULT false;
+ALTER TABLE nightowl_account_signup_requests
+  ALTER COLUMN password_hash DROP NOT NULL;
+ALTER TABLE nightowl_account_signup_requests
+  ADD COLUMN IF NOT EXISTS decided_at timestamptz;
+
+CREATE OR REPLACE FUNCTION nightowl_apply_signup_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  approved_user_id uuid;
+BEGIN
+  IF OLD.approved AND NOT NEW.approved THEN
+    RAISE EXCEPTION 'Signup approval is final';
+  END IF;
+
+  IF NEW.approved AND NOT OLD.approved THEN
+    IF NEW.password_hash IS NULL THEN
+      RAISE EXCEPTION 'Signup request has no password hash';
+    END IF;
+
+    INSERT INTO nightowl_account_users (email, password_hash)
+    VALUES (NEW.email, NEW.password_hash)
+    ON CONFLICT DO NOTHING
+    RETURNING id INTO approved_user_id;
+
+    IF approved_user_id IS NULL THEN
+      RAISE EXCEPTION 'An account already exists for this email';
+    END IF;
+
+    INSERT INTO nightowl_account_library (user_id, library)
+    VALUES (approved_user_id, '{"continueWatching":[],"wishlist":[],"settings":{}}'::jsonb);
+
+    NEW.password_hash := NULL;
+    NEW.decided_at := now();
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS nightowl_signup_approval_trigger
+  ON nightowl_account_signup_requests;
+CREATE TRIGGER nightowl_signup_approval_trigger
+  BEFORE UPDATE OF approved ON nightowl_account_signup_requests
+  FOR EACH ROW
+  EXECUTE FUNCTION nightowl_apply_signup_approval();
