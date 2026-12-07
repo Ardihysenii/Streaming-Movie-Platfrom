@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./PlayerSettings.css";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   FullscreenIcon,
   MutedIcon,
@@ -345,7 +345,6 @@ export default function CustomMoviePlayer({
   };
   const [centerFeedback, setCenterFeedback] = useState(null);
   const [seekFeedback, setSeekFeedback] = useState(null);
-  const router = useRouter();
   const searchParams = useSearchParams();
 
 
@@ -850,6 +849,7 @@ export default function CustomMoviePlayer({
           setIsReady(true);
         } else if (message.type === "VIDEO_ENDED") {
           setIsPlaying(false);
+          if (mediaType === "tv" && nextEpisodeHref) window.location.assign(nextEpisodeHref);
         }
         return;
       }
@@ -893,6 +893,10 @@ export default function CustomMoviePlayer({
           break;
         case "cinesrc:ended":
           setIsPlaying(false);
+          if (mediaType === "tv" && nextEpisodeHref) {
+            window.location.assign(nextEpisodeHref);
+            break;
+          }
           setEpisodeEnded(true);
           break;
         case "cinesrc:loadedmetadata":
@@ -967,7 +971,7 @@ export default function CustomMoviePlayer({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [activeId, isCineSrc, isVidStuck, onProgress, providerOrigin, resumeAt, sendCommand, settings.autoplayPlayer]);
+  }, [activeId, isCineSrc, isVidStuck, mediaType, nextEpisodeHref, onProgress, providerOrigin, resumeAt, sendCommand, settings.autoplayPlayer]);
 
 
 
@@ -1625,7 +1629,7 @@ export default function CustomMoviePlayer({
                     <strong>{nextEpisodeLabel || "Next episode"}</strong>
                     <span className="nightowl-next-up-caption">Your next episode is ready</span>
                   </div>
-                  <button type="button" className="nightowl-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => router.push(nextEpisodeHref)}>
+                  <button type="button" className="nightowl-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
                     <span>Play next</span><span aria-hidden="true">→</span>
                   </button>
                 </aside>
