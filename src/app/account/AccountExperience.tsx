@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import styles from "./AccountExperience.module.css";
 import { Hero } from "@/components/Hero";
 import { PageLoader } from "@/components/Loading";
 import { ContinueRail, ForYouRail, GenreRail, MarvelStudioRail, MoodRail, MovieRail, TopTenRail } from "@/components/MovieRail";
@@ -56,6 +57,13 @@ function releasedHomePool(data: HomeData) {
 }
 
 export default function AccountExperience() {
+  useEffect(() => {
+    document.body.dataset.accountHome = "true";
+    return () => {
+      delete document.body.dataset.accountHome;
+    };
+  }, []);
+
   const [dailyDate, setDailyDate] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Budapest", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()));
   const [data, setData] = useState<HomeData | null>(null);
   const [famousFeatured, setFamousFeatured] = useState<{ key: string; items: HomeData["trending"] }>({ key: "", items: [] });
@@ -293,7 +301,7 @@ export default function AccountExperience() {
   ) ? lastWatched : null;
   const categoryLabel = homeFilter === "series" ? "TV Shows" : homeFilter === "anime" ? "Anime" : "Movies";
   return (
-    <main className="home-page">
+    <main className={`home-page ${styles.accountHome}`}>
       {heroMovies.length ? <Hero key={`${homeFilter}:${dailyDate}:${heroMovies[0] ? movieIdentity(heroMovies[0]) : "empty"}`} movies={heroMovies} /> : null}
       <div className="home-content">
         {topTenMovies.length ? <TopTenRail movies={topTenMovies} title={isFilteredHome ? `Top 10 ${categoryLabel} on` : "Top 10 on"} /> : null}
