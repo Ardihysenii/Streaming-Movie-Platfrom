@@ -24,10 +24,6 @@ function detailsHref(title: AccountTitle) {
   return title.mediaType === "tv" ? `/series/details/?id=${id}` : `/movie/?id=${id}`;
 }
 
-function titleForGenre(genre: AccountGenre, cards: AccountGenreCard[]) {
-  return cards.find((card) => card.id === genre.id);
-}
-
 export default function AccountExperience() {
   const [genres, setGenres] = useState<AccountGenreCard[]>([]);
   const [hoveredGenre, setHoveredGenre] = useState<string | null>(null);
@@ -98,7 +94,7 @@ export default function AccountExperience() {
   };
 
   return (
-    <main className={`home-page ${styles.accountHome}`}>
+    <main className={`home-page ${styles.accountHome} ${selectedGenre ? styles.hasSelection : ""}`}>
       <section id="account-genres" className={styles.genreSection} aria-label="Browse by genre">
         <div className={styles.genreHeading}>
           <p className={styles.kicker}>NIGHTOWL • YOUR ACCOUNT</p>
@@ -113,7 +109,7 @@ export default function AccountExperience() {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoveredGenre(null);
           }}
         >
-          {(genres.length ? genres : ACCOUNT_GENRES.map((genre) => ({ ...genre, artworkUrl: null }))).map((genre) => {
+          {(genres.length ? genres : ACCOUNT_GENRES.map((genre) => ({ ...genre, artworkUrl: null, previewTitle: null }))).map((genre) => {
             const expanded = hoveredGenre === genre.id;
             const selected = selectedGenre?.id === genre.id;
             const background: CSSProperties = genre.artworkUrl
@@ -136,7 +132,7 @@ export default function AccountExperience() {
                   <span className={styles.genreCardEyebrow}>{genre.eyebrow}</span>
                   <span className={styles.genreCardTitle}>{genre.label}</span>
                   <span className={styles.genreCardHint}>
-                    {selected ? "Now exploring" : expanded ? "Open this world" : titleForGenre(genre, genres)?.label ?? "Explore"}
+                    {selected ? "Now exploring" : expanded ? (genre.previewTitle ?? "Open this world") : "Explore titles"}
                   </span>
                 </span>
                 <span className={styles.genreCardArrow} aria-hidden="true">↗</span>
