@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -57,13 +57,21 @@ export default function AccountExperience() {
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
+  const heroButtonsRef = useRef<HTMLDivElement | null>(null);
   const heroCompactRef = useRef(false);
-  const previousTitleRect = useRef<{ left: number; top: number } | null>(null);
 
   const setHeroCompact = useCallback((next: boolean) => {
     if (heroCompactRef.current === next) return;
-    const rect = titleLockupRef.current?.getBoundingClientRect();
-    if (rect) previousTitleRect.current = { left: rect.left, top: rect.top };
+    const title = titleLockupRef.current;
+    if (next && title) {
+      const titleRect = titleLockupRef.current?.getBoundingClientRect();
+      const buttonsRect = heroButtonsRef.current?.getBoundingClientRect();
+      if (titleRect && buttonsRect) {
+        title.style.setProperty("--idle-title-y", `${buttonsRect.top - titleRect.bottom - 12}px`);
+      }
+    } else if (title) {
+      title.style.removeProperty("--idle-title-y");
+    }
     heroCompactRef.current = next;
     setHeroCompactState(next);
   }, []);
@@ -91,25 +99,6 @@ export default function AccountExperience() {
     clearHeroIdleTimer();
     setHeroCompact(false);
   }, [clearHeroIdleTimer, setHeroCompact]);
-
-  useLayoutEffect(() => {
-    const start = previousTitleRect.current;
-    const title = titleLockupRef.current;
-    previousTitleRect.current = null;
-    if (!start || !title) return;
-    const end = title.getBoundingClientRect();
-    const x = start.left - end.left;
-    const y = start.top - end.top;
-    title.style.transition = "none";
-    title.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    void title.getBoundingClientRect();
-    const frame = window.requestAnimationFrame(() => {
-      if (!title.isConnected) return;
-      title.style.transition = "";
-      title.style.transform = "";
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [heroCompact]);
 
   useEffect(() => {
     document.body.dataset.accountHome = "true";
@@ -453,7 +442,7 @@ export default function AccountExperience() {
                     </div>
                     </div>
                     <div className={heroStyles.heroActionArea}>
-                    <div className={heroStyles.heroButtons}>
+                    <div className={heroStyles.heroButtons} ref={heroButtonsRef}>
                       <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
                         <span aria-hidden="true">▶</span>
                         Play

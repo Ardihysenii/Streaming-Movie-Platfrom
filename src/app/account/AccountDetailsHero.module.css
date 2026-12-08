@@ -189,7 +189,7 @@
   max-height: 12px;
   max-width: min(34vw, 470px);
   overflow: hidden;
-  transition: max-height 520ms ease, margin 520ms ease, opacity 380ms ease, transform 520ms ease;
+  transition: max-height 520ms ease, margin 520ms ease, opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
   width: 92%;
 }
 
@@ -200,7 +200,7 @@
   max-height: 320px;
   max-width: min(39vw, 590px);
   overflow: hidden;
-  transition: max-height 620ms cubic-bezier(.2,.72,.18,1), opacity 380ms ease, transform 520ms ease;
+  transition: max-height 620ms cubic-bezier(.2,.72,.18,1), opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
 }
 
 .creditLine,
@@ -336,28 +336,17 @@
 .heroActionArea { position: relative; }
 
 .compactCopy {
-  align-items: end;
-  bottom: clamp(34px, 7.5vh, 88px);
-  column-gap: clamp(22px, 4vw, 64px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  left: clamp(26px, 6.2vw, 100px);
-  max-width: min(84vw, 1160px);
-  top: auto;
-  transform: none;
-  width: min(84vw, 1160px);
+  pointer-events: auto;
 }
 
-.compactCopy .heroMain { align-self: end; }
+.compactCopy .titleLockup { transform: translateY(var(--idle-title-y)); }
 .compactCopy .titleRule,
 .compactCopy .titleCredits {
-  max-height: 0;
-  margin: 0;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(-12px);
   pointer-events: none;
 }
-.compactCopy .heroButtons { margin-top: 0; }
 
 .episodePanel {
   -webkit-backdrop-filter: blur(18px);
@@ -459,7 +448,6 @@
 
 @media (max-width: 900px) {
   .movieCopy { max-width: 45vw; }
-  .compactCopy { max-width: min(84vw, 1160px); width: min(84vw, 1160px); }
 }
 
 @media (max-width: 720px) {
@@ -491,19 +479,6 @@
     transform: none;
     bottom: max(32px, env(safe-area-inset-bottom));
   }
-
-  .compactCopy {
-    align-items: flex-start;
-    bottom: max(32px, env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    left: 7vw;
-    max-width: 86vw;
-    width: 86vw;
-  }
-
-  .compactCopy .heroActionArea { width: 100%; }
 
   .heroRating { margin-bottom: 12px; }
   .genreEyebrow { margin-bottom: 9px; }
