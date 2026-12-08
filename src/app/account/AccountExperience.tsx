@@ -65,6 +65,31 @@ export default function AccountExperience() {
   }, []);
 
   useEffect(() => {
+    const keepAccountEntry = () => {
+      window.history.pushState(
+        { ...(window.history.state ?? {}), accountExperience: true },
+        "",
+        window.location.href,
+      );
+    };
+
+    keepAccountEntry();
+    const keepSignedInRoute = () => {
+      if (!window.location.pathname.startsWith("/account")) {
+        window.history.replaceState(
+          { ...(window.history.state ?? {}), accountExperience: true },
+          "",
+          "/account/",
+        );
+      }
+      keepAccountEntry();
+    };
+
+    window.addEventListener("popstate", keepSignedInRoute);
+    return () => window.removeEventListener("popstate", keepSignedInRoute);
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     loadGenreCards(controller.signal)
       .then((cards) => {
