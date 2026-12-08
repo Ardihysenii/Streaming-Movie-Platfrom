@@ -53,6 +53,7 @@ const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
 
 export const ACCOUNT_GENRES: AccountGenre[] = [
   { id: "action", label: "Action & Adventure", eyebrow: "High stakes", movieGenres: [28, 12], tvGenres: [10759] },
+  { id: "anime", label: "Anime", eyebrow: "Worlds beyond", movieGenres: [16], tvGenres: [16], animeOnly: true },
   { id: "thriller", label: "Thriller", eyebrow: "Keep guessing", movieGenres: [53], tvGenres: [9648] },
   { id: "fantasy", label: "Sci-Fi & Fantasy", eyebrow: "Beyond the ordinary", movieGenres: [878, 14], tvGenres: [10765] },
   { id: "drama", label: "Drama", eyebrow: "Stories that stay", movieGenres: [18], tvGenres: [18] },
@@ -206,6 +207,7 @@ async function discoverBestGenre(
   };
   if (mediaType === "movie") params["release_date.lte"] = currentDate();
   else params["first_air_date.lte"] = currentDate();
+  if (genre.animeOnly) params.with_original_language = "ja";
   const result = await tmdb<TmdbPage>("/discover/" + mediaType, params, signal);
   return rankTitles(result.results ?? [], mediaType, sortMode);
 }
