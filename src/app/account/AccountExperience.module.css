@@ -228,7 +228,7 @@
   align-items: center;
   display: flex;
   gap: 5px;
-  height: min(64vh, 640px);
+  height: min(72vh, 760px);
   min-height: min(260px, 55vh);
   overflow: visible;
   position: relative;
@@ -239,7 +239,7 @@
   background-color: #17191b;
   background-position: center;
   background-size: cover;
-  border: 1px solid rgba(255,255,255,.1);
+  border: 0;
   border-radius: 0;
   color: white;
   cursor: pointer;
@@ -249,7 +249,7 @@
   overflow: hidden;
   padding: 0;
   position: relative;
-  transition: flex 620ms cubic-bezier(.19,.72,.2,1), height 420ms cubic-bezier(.19,.72,.2,1), filter 280ms ease;
+  transition: flex 620ms cubic-bezier(.19,.72,.2,1), height 420ms cubic-bezier(.19,.72,.2,1), filter 280ms ease, box-shadow 280ms ease;
 }
 
 .genreCard:nth-child(1) { flex-grow: 1.05; height: 88%; transform: translateY(-2%); }
@@ -273,14 +273,16 @@
 
 .genreCard:hover,
 .genreCard:focus-visible {
-  border-color: rgba(255,255,255,.42);
   flex: 3.5 1 0;
-  filter: brightness(1.12);
+  filter: brightness(1.14);
   height: 100%;
   outline: none;
   transform: none;
+  box-shadow: 0 22px 48px rgba(0,0,0,.42);
   z-index: 1;
 }
+
+.genreCard:focus-visible { outline: 2px solid rgba(255,255,255,.88); outline-offset: 4px; }
 
 .genreShade {
   background: linear-gradient(0deg, rgba(0,0,0,.72), transparent 56%);
@@ -360,7 +362,7 @@
 
 .titlePage {
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .movieHero {
@@ -519,47 +521,9 @@
 
 .still:hover img { transform: scale(1.04); }
 
-.castSection {
-  border-top: 1px solid rgba(255,255,255,.07);
-  margin-top: 18px;
-  padding: 20px clamp(12px, 2vw, 26px) 25px;
-}
-
-.castStrip {
-  display: grid;
-  gap: 10px;
-  grid-auto-columns: minmax(90px,1fr);
-  grid-auto-flow: column;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.25) transparent;
-}
-
-.castCard {
-  color: white;
-  min-width: 90px;
-}
-
-.castCard img {
-  aspect-ratio: 1 / 1.12;
-  background: #18191b;
-  display: block;
-  object-fit: cover;
-  width: 100%;
-}
-
-.castCard h2 {
-  font-size: .65rem;
-  font-weight: 650;
-  line-height: 1.2;
-  margin: 7px 0 0;
-}
-
-.castCard p {
-  color: rgba(255,255,255,.55);
-  font-size: .56rem;
-  line-height: 1.25;
-  margin: 3px 0 0;
+.titlePage .accountCredits {
+  margin-top: clamp(24px, 4vw, 52px);
+  padding: 0 clamp(12px, 2vw, 26px);
 }
 
 .loadingPanel {
