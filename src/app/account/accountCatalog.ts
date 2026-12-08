@@ -27,6 +27,7 @@ export type AccountTitle = {
   id: number;
   mediaType: "movie" | "tv";
   title: string;
+  tagline: string | null;
   overview: string;
   releaseDate: string;
   year: string;
@@ -90,6 +91,7 @@ type TmdbImage = {
 
 type TmdbDetails = TmdbListItem & {
   genres?: Array<{ id: number; name: string }>;
+  tagline?: string;
   production_companies?: Array<{ id: number; name: string; logo_path?: string | null }>;
   created_by?: Array<{ name: string }>;
   runtime?: number;
@@ -177,6 +179,7 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     id: item.id,
     mediaType,
     title: displayTitle(item),
+    tagline: null,
     overview: item.overview?.trim() || "Discover this story.",
     releaseDate,
     year: releaseDate.slice(0, 4),
@@ -245,6 +248,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
   return {
     ...title,
     title: displayTitle(details),
+    tagline: details.tagline?.trim() || null,
     overview: details.overview?.trim() || title.overview,
     releaseDate: title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate,
     year: (title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate).slice(0, 4),
