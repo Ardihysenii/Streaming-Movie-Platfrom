@@ -144,6 +144,18 @@
   text-transform: uppercase;
 }
 
+.movieTitleLogo {
+  align-self: center;
+  display: block;
+  filter: drop-shadow(0 5px 24px rgba(0,0,0,.65));
+  height: auto;
+  max-height: clamp(64px, 14vh, 176px);
+  max-width: min(43vw, 660px);
+  object-fit: contain;
+  object-position: center;
+  width: auto;
+}
+
 .movieMeta {
   align-items: baseline;
   color: rgba(255,255,255,.84);
@@ -341,6 +353,7 @@
   .heroRating { margin-bottom: 12px; }
   .genreEyebrow { margin-bottom: 9px; }
   .movieTitle { font-size: clamp(2.8rem, 11vw, 5.2rem); }
+  .movieTitleLogo { max-height: 13vh; max-width: 86vw; }
   .featuredStudio { margin-bottom: 6px; min-height: 20px; }
   .featuredStudio img { max-height: 23px; max-width: 112px; }
   .titleTagline { font-size: .61rem; letter-spacing: .11em; margin-top: 6px; }
