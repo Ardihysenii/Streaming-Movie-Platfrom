@@ -260,11 +260,9 @@ export default function AccountExperience() {
                     <h1 className={heroStyles.movieTitle}>{featuredTitle.title}</h1>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
                     <div className={heroStyles.titleCredits}>
-                      {featuredTitle.year ? (
-                        <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "RELEASED" : "YEAR"}</b><span>{featuredTitle.year}</span></p>
-                      ) : null}
                       {featuredTitle.studios.length ? (
                         <div className={heroStyles.studioRow} aria-label="Production studios">
+                          <b className={heroStyles.creditLabel}>STUDIO</b>
                           {featuredTitle.studios.map((studio) => (
                             <span className={heroStyles.studio} key={studio.name}>
                               {studio.logoUrl ? <img src={studio.logoUrl} alt="" loading="lazy" /> : null}
@@ -273,11 +271,14 @@ export default function AccountExperience() {
                           ))}
                         </div>
                       ) : null}
+                      {featuredTitle.cast.length ? (
+                        <p className={heroStyles.creditLine}><b>STARS</b><span>{featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span></p>
+                      ) : null}
                       {featuredTitle.director ? (
                         <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}</b><span>{featuredTitle.director}</span></p>
                       ) : null}
-                      {featuredTitle.cast.length ? (
-                        <p className={heroStyles.creditLine}><b>STARS</b><span>{featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span></p>
+                      {featuredTitle.year ? (
+                        <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "RELEASED" : "YEAR"}</b><span>{featuredTitle.year}</span></p>
                       ) : null}
                     </div>
                   </section>
