@@ -8,10 +8,11 @@ import styles from "./AccountExperience.module.css";
 import heroStyles from "./AccountDetailsHero.module.css";
 import {
   ACCOUNT_GENRES,
-  loadGenreCards,
-  loadGenreTitle,
+  loadGenreShelves,
   loadTitleDetails,
+  loadTopMovies,
   type AccountGenreCard,
+  type AccountGenreShelf,
   type AccountMediaFilter,
   type AccountSortMode,
   type AccountTitle,
@@ -26,7 +27,6 @@ function watchHref(title: AccountTitle) {
 
 export default function AccountExperience() {
   const { setSettingsOpen } = useNovaSettings();
-  const [genres, setGenres] = useState<AccountGenreCard[]>([]);
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
@@ -35,7 +35,10 @@ export default function AccountExperience() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
-  const [loadingGenres, setLoadingGenres] = useState(true);
+  const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
+  const [genreShelves, setGenreShelves] = useState<AccountGenreShelf[]>([]);
+  const [loadingTopMovies, setLoadingTopMovies] = useState(true);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [error, setError] = useState("");
   const [trailerStarted, setTrailerStarted] = useState(false);
@@ -85,21 +88,35 @@ export default function AccountExperience() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadGenreCards(controller.signal)
-      .then((cards) => {
-        setGenres(cards);
-        if (!cards.some((genre) => genre.artworkUrl)) {
-          setError("TMDB artwork did not load. Check the TMDB API key in Vercel and redeploy.");
-        }
+    loadTopMovies(controller.signal)
+      .then((titles) => {
+        if (!controller.signal.aborted) setTopMovies(titles);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError("TMDB genres could not be loaded. Check the TMDB API key in Vercel and redeploy.");
-      })
+      .catch(() => undefined)
       .finally(() => {
-        if (!controller.signal.aborted) setLoadingGenres(false);
+        if (!controller.signal.aborted) setLoadingTopMovies(false);
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadingCatalog(true);
+    setError("");
+    loadGenreShelves(mediaFilter, sortMode, controller.signal)
+      .then((shelves) => {
+        if (!controller.signal.aborted) setGenreShelves(shelves);
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) {
+          setError(reason instanceof Error ? reason.message : "Could not load the catalog from TMDB.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingCatalog(false);
+      });
+    return () => controller.abort();
+  }, [mediaFilter, sortMode]);
 
   useEffect(() => {
     fetch("/api/account", { cache: "no-store" })
@@ -120,29 +137,27 @@ export default function AccountExperience() {
     setError("");
   }, []);
 
-  const chooseGenre = useCallback(async (genre: AccountGenreCard) => {
+  const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
     const controller = new AbortController();
     featureRequest.current = controller;
-    setSelectedGenre(genre);
+    setSelectedGenre({ ...genre, artworkUrl: title.backdropUrl, previewTitle: title.title, preview: title });
     setFeaturedTitle(null);
     setLoadingTitle(true);
     setError("");
     try {
-      const title = genre.preview
-        ? await loadTitleDetails(genre.preview, controller.signal)
-        : await loadGenreTitle(genre, controller.signal, mediaFilter, sortMode);
-      if (!controller.signal.aborted) setFeaturedTitle(title);
+      const details = await loadTitleDetails(title, controller.signal);
+      if (!controller.signal.aborted) setFeaturedTitle(details);
     } catch (reason) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : "Could not load a title for this genre.");
+        setError(reason instanceof Error ? reason.message : "Could not load this title.");
       }
     } finally {
       if (!controller.signal.aborted) setLoadingTitle(false);
     }
-  }, [mediaFilter, sortMode]);
+  }, []);
 
   const handleStillPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -171,14 +186,16 @@ export default function AccountExperience() {
     setSearchOpen(false);
   };
 
-  const visibleGenres = (genres.length ? genres : ACCOUNT_GENRES.map((genre) => ({
-    ...genre,
-    artworkUrl: null,
-    previewTitle: null,
-    preview: null,
-  }))).filter((genre) => genre.label.toLowerCase().includes(searchQuery.trim().toLowerCase()));
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const visibleShelves = genreShelves
+    .map((shelf) => ({
+      ...shelf,
+      titles: shelf.titles.filter((title) => !normalizedSearch || title.title.toLowerCase().includes(normalizedSearch)),
+    }))
+    .filter((shelf) => !normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0);
 
-  const ambientImage = featuredTitle?.backdropUrl ?? genres.find((genre) => genre.artworkUrl)?.artworkUrl ?? null;
+  const cardGenre = (genre: AccountGenreCard) => genre;
+  const ambientImage = featuredTitle?.backdropUrl ?? null;
   const ambientStyle: CSSProperties = ambientImage
     ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
     : {};
@@ -196,7 +213,7 @@ export default function AccountExperience() {
             <button
               type="button"
               className={`${styles.searchToggle} ${activeSection === "search" ? styles.navActive : ""}`}
-              aria-label={searchOpen ? "Close genre search" : "Search genres"}
+              aria-label={searchOpen ? "Close catalog search" : "Search titles"}
               onClick={() => {
                 setSearchOpen((open) => !open);
                 setActiveSection(searchOpen ? "home" : "search");
@@ -211,8 +228,8 @@ export default function AccountExperience() {
                 className={styles.searchInput}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Find a genre"
-                aria-label="Find a genre"
+                placeholder="Find titles or genres"
+                aria-label="Find titles or genres"
                 autoFocus
               />
             ) : null}
@@ -352,22 +369,68 @@ export default function AccountExperience() {
             <div className={styles.loadingPanel} aria-live="polite">
               <div className={styles.loadingMark} />
               <p>{loadingTitle ? "Finding your title…" : error || "Loading your title…"}</p>
-              {!loadingTitle && error ? <button type="button" onClick={() => void chooseGenre(selectedGenre)}>Try again</button> : null}
+              {!loadingTitle && error && selectedGenre.preview ? (
+                <button type="button" onClick={() => void openCatalogTitle(selectedGenre.preview!, selectedGenre)}>Try again</button>
+              ) : null}
             </div>
           ) : (
-            <section className={styles.genreScreen} aria-label="Choose a genre">
-              <div className={styles.genreStrip}>
-                {visibleGenres.map((genre) => (
-                  <button type="button" key={genre.id} className={styles.genreCard} style={genre.artworkUrl ? { backgroundImage: `url("${genre.artworkUrl}")` } : undefined} onClick={() => void chooseGenre(genre)} aria-label={`Explore ${genre.label}`}>
-                    <span className={styles.genreShade} />
-                    <span className={styles.genreName}>{genre.label}</span>
-                    {genre.previewTitle ? <span className={styles.previewTitle}>{genre.previewTitle}</span> : null}
-                  </button>
-                ))}
-                {!visibleGenres.length ? <p className={styles.noGenres}>No genres match that search.</p> : null}
-                {!loadingGenres && error && !selectedGenre ? <p className={styles.loadError} role="alert">{error}</p> : null}
-                {loadingGenres ? <span className={styles.loadingNote}>LOADING</span> : null}
-              </div>
+            <section className={styles.catalogHome} aria-label="Browse movies and series">
+              {activeSection === "home" ? (
+                <section className={styles.topTenSection} aria-labelledby="top-ten-title">
+                  <div className={styles.catalogHeading}>
+                    <div>
+                      <p className={styles.catalogEyebrow}>THE MIDNIGHT EDIT</p>
+                      <h1 id="top-ten-title">Top 10 movies</h1>
+                      <p>Highest-rated films worth your time</p>
+                    </div>
+                    <span className={styles.catalogCount}>TMDB TOP RATED</span>
+                  </div>
+                  <div className={styles.topTenRail}>
+                    {topMovies.map((title, index) => (
+                      <button type="button" className={styles.topTenCard} key={title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
+                        <span className={styles.topTenRank}>{String(index + 1).padStart(2, "0")}</span>
+                        <span className={styles.posterFrame}>
+                          {title.posterUrl ? <img src={title.posterUrl} alt="" loading={index > 3 ? "lazy" : "eager"} /> : <span className={styles.posterFallback}>{title.title}</span>}
+                          <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
+                        </span>
+                      </button>
+                    ))}
+                    {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
+                  </div>
+                </section>
+              ) : (
+                <div className={styles.catalogPageHeading}>
+                  <p className={styles.catalogEyebrow}>{activeSection === "latest" ? "FRESHLY ADDED" : "CURATED FOR YOUR NEXT NIGHT IN"}</p>
+                  <h1>{activeSection === "tv" || (activeSection === "search" && mediaFilter === "tv") ? "Series to stay up for" : activeSection === "movies" || (activeSection === "search" && mediaFilter === "movie") ? "Films worth the evening" : activeSection === "search" ? "Find your next favorite" : "Latest releases"}</h1>
+                  <p>{activeSection === "tv" || (activeSection === "search" && mediaFilter === "tv") ? "Eight acclaimed series in every genre." : activeSection === "movies" || (activeSection === "search" && mediaFilter === "movie") ? "Eight standout films in every genre." : activeSection === "search" ? "Search across the account catalog." : "Newly released movies and series, chosen by genre."}</p>
+                </div>
+              )}
+              {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
+              {visibleShelves.map((shelf) => (
+                <section className={styles.genreShelf} key={shelf.genre.id} aria-labelledby={`genre-${shelf.genre.id}`}>
+                  <div className={styles.shelfHeading}>
+                    <div>
+                      <span>{shelf.genre.eyebrow}</span>
+                      <h2 id={`genre-${shelf.genre.id}`}>{shelf.genre.label}</h2>
+                    </div>
+                    <span className={styles.shelfNote}>{shelf.titles.length ? `${shelf.titles.length} SELECTED` : "CURATING"}</span>
+                  </div>
+                  <div className={styles.posterRail}>
+                    {shelf.titles.map((title) => (
+                      <button type="button" className={styles.posterCard} key={title.mediaType + title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...shelf.genre, artworkUrl: null, previewTitle: title.title, preview: title }))}>
+                        <span className={styles.posterFrame}>
+                          {title.posterUrl ? <img src={title.posterUrl} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                          <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
+                        </span>
+                        <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+                      </button>
+                    ))}
+                    {loadingCatalog && shelf.titles.length === 0 ? Array.from({ length: 4 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
+                    {!shelf.titles.length && !loadingCatalog ? <p className={styles.shelfEmpty}>More picks are on the way.</p> : null}
+                  </div>
+                </section>
+              ))}
+              {!visibleShelves.length && !loadingCatalog ? <p className={styles.catalogError}>No titles match that search.</p> : null}
             </section>
           )}
         </div>
