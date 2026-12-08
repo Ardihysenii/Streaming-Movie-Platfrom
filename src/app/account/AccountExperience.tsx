@@ -271,32 +271,29 @@ export default function AccountExperience() {
                     aria-hidden="true"
                   />
                 ) : null}
-                <div className={heroStyles.titleMark}>
-                  <h1 className={heroStyles.srOnly}>{featuredTitle.title}</h1>
-                  {featuredTitle.titleLogoUrl ? (
-                    <img className={heroStyles.titleLogo} src={featuredTitle.titleLogoUrl} alt="" />
-                  ) : (
-                    <span className={heroStyles.titleFallback} aria-hidden="true">{featuredTitle.title}</span>
-                  )}
-                </div>
                 <button type="button" className={heroStyles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
-                <div className={heroStyles.movieCopy}>
-                  {featuredTitle.rating > 0 ? <p className={heroStyles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
-                  <p className={heroStyles.genreEyebrow}>{(featuredTitle.genres.length ? featuredTitle.genres.slice(0, 3) : [selectedGenre.label]).join("  |  ")}</p>
-                  <div className={heroStyles.movieMeta}>
-                    {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
-                    {featuredTitle.director ? <span><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}:</b> {featuredTitle.director}</span> : null}
-                    {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
-                  </div>
-                  <p className={heroStyles.overview}>{featuredTitle.overview}</p>
-                  <div className={heroStyles.heroActions}>
-                    <Link href={watchHref(featuredTitle)} className={heroStyles.watchButton} aria-label={`Watch ${featuredTitle.title}`}>
-                      <span className={heroStyles.watchButtonIcon} aria-hidden="true">▶</span>
-                      <span>Watch now</span>
-                      {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
-                    </Link>
-                    <WishlistButton movie={toWishlistMovie(featuredTitle)} className={heroStyles.listButton} icon="plus" label="Add to My List" />
-                  </div>
+                <div className={heroStyles.heroContent}>
+                  <section className={heroStyles.movieCopy} aria-label={`${featuredTitle.title} details`}>
+                    {featuredTitle.rating > 0 ? <p className={heroStyles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
+                    <p className={heroStyles.genreEyebrow}>{(featuredTitle.genres.length ? featuredTitle.genres.slice(0, 3) : [selectedGenre.label]).join("  |  ")}</p>
+                    <h1 className={heroStyles.movieTitle}>{featuredTitle.title}</h1>
+                    <div className={heroStyles.movieMeta}>
+                      {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
+                      {featuredTitle.director ? <span><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}:</b> {featuredTitle.director}</span> : null}
+                      {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
+                    </div>
+                  </section>
+                  <aside className={heroStyles.heroSide} aria-label="Title summary and actions">
+                    <p className={heroStyles.overview}>{featuredTitle.overview}</p>
+                    <div className={heroStyles.heroActions}>
+                      <Link href={watchHref(featuredTitle)} className={heroStyles.watchButton} aria-label={`Watch ${featuredTitle.title}`}>
+                        {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
+                        <span className={heroStyles.watchButtonIcon} aria-hidden="true">▶</span>
+                        <span className={heroStyles.watchButtonText}>WATCH</span>
+                      </Link>
+                      <WishlistButton movie={toWishlistMovie(featuredTitle)} className={heroStyles.listButton} icon="plus" label="Add to My List" />
+                    </div>
+                  </aside>
                 </div>
               </div>
 
