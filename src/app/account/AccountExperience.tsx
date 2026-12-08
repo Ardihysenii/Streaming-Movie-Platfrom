@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { useNovaSettings } from "@/components/Providers";
@@ -121,6 +121,25 @@ export default function AccountExperience() {
     }
   }, [mediaFilter, sortMode]);
 
+  const handleStillPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const horizontal = (event.clientX - bounds.left - bounds.width / 2) / (bounds.width / 2);
+    const vertical = (event.clientY - bounds.top - bounds.height / 2) / (bounds.height / 2);
+    event.currentTarget.querySelectorAll<HTMLElement>("[data-gallery-depth]").forEach((tile) => {
+      const depth = Number(tile.dataset.galleryDepth) || 1;
+      tile.style.setProperty("--parallax-x", `${(-horizontal * 9 * depth).toFixed(2)}px`);
+      tile.style.setProperty("--parallax-y", `${(-vertical * 7 * depth).toFixed(2)}px`);
+    });
+  };
+
+  const handleStillPointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.querySelectorAll<HTMLElement>("[data-gallery-depth]").forEach((tile) => {
+      tile.style.setProperty("--parallax-x", "0px");
+      tile.style.setProperty("--parallax-y", "0px");
+    });
+  };
+
   const chooseMedia = (filter: AccountMediaFilter, section: string, nextSort: AccountSortMode = "popular") => {
     setMediaFilter(filter);
     setSortMode(nextSort);
@@ -215,9 +234,18 @@ export default function AccountExperience() {
               </div>
 
               {featuredTitle.gallery.length ? (
-                <div className={styles.stillGrid} aria-label={`Scenes from ${featuredTitle.title}`}>
+                <div
+                  className={styles.stillGrid}
+                  aria-label={`Scenes from ${featuredTitle.title}`}
+                  onPointerMove={handleStillPointerMove}
+                  onPointerLeave={handleStillPointerLeave}
+                >
                   {featuredTitle.gallery.slice(0, 6).map((src, index) => (
-                    <figure className={styles.still} key={src}>
+                    <figure
+                      className={styles.still}
+                      data-gallery-depth={0.5 + (index % 4) * 0.18}
+                      key={src}
+                    >
                       <img src={src} alt={`${featuredTitle.title} scene ${index + 1}`} loading="lazy" />
                     </figure>
                   ))}
