@@ -1233,3 +1233,134 @@
 @media (prefers-reduced-motion: reduce) {
   .posterFrame, .posterFrame img, .posterOverlay { transition-duration: .01ms !important; }
 }
+
+/* Account homepage genre gateway, arranged like the supplied staggered-card reference. */
+.genreShowcase { margin: 0 0 clamp(46px, 6vw, 82px); }
+.genreShowcaseHeading {
+  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 clamp(18px, 2vw, 28px);
+}
+.genreShowcaseHeading h1 {
+  color: #f4f1eb;
+  font-size: clamp(1.8rem, 3.5vw, 3.2rem);
+  font-weight: 650;
+  letter-spacing: -.055em;
+  line-height: .98;
+  margin: 0;
+}
+.genreShowcaseHeading > span {
+  color: rgba(236,234,230,.4);
+  font-size: .57rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  padding-bottom: 5px;
+}
+.genrePanelGrid {
+  align-items: center;
+  display: grid;
+  gap: clamp(9px, 1.15vw, 18px);
+  grid-auto-rows: clamp(300px, 46vw, 540px);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  width: 100%;
+}
+.genrePanel {
+  align-self: center;
+  appearance: none;
+  background-color: #19191b;
+  background-position: center;
+  background-size: cover;
+  border: 0;
+  border-radius: 1px;
+  color: #fff;
+  cursor: pointer;
+  height: 80%;
+  isolation: isolate;
+  justify-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  padding: 14px 10px;
+  position: relative;
+  transition: height 560ms cubic-bezier(.2,.72,.18,1), transform 620ms cubic-bezier(.2,.72,.18,1), filter 420ms ease, background-position 900ms ease;
+}
+.genrePanel:nth-child(1) { height: 78%; transform: translateY(-3%); }
+.genrePanel:nth-child(2) { height: 94%; transform: translateY(0); }
+.genrePanel:nth-child(3) { height: 69%; transform: translateY(8%); }
+.genrePanel:nth-child(4) { height: 84%; transform: translateY(-2%); }
+.genrePanel:nth-child(5) { height: 76%; transform: translateY(5%); }
+.genrePanel:nth-child(6) { height: 92%; transform: translateY(0); }
+.genrePanel:nth-child(7) { height: 72%; transform: translateY(7%); }
+.genrePanel:nth-child(8) { height: 83%; transform: translateY(-2%); }
+.genrePanel::before {
+  background: linear-gradient(180deg,rgba(5,6,8,.1),rgba(5,6,8,.2) 42%,rgba(5,6,8,.78));
+  content: "";
+  inset: 0;
+  position: absolute;
+  transition: background 420ms ease;
+  z-index: 0;
+}
+.genrePanelIndex {
+  color: rgba(255,255,255,.66);
+  font-size: .53rem;
+  font-weight: 700;
+  left: 12px;
+  letter-spacing: .13em;
+  opacity: 0;
+  position: absolute;
+  top: 12px;
+  transition: opacity 260ms ease;
+  z-index: 1;
+}
+.genrePanelLabel {
+  color: #fff;
+  font-size: clamp(.65rem, .9vw, .9rem);
+  font-weight: 650;
+  left: 4px;
+  line-height: 1.24;
+  padding: 0 5px;
+  position: absolute;
+  right: 4px;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0,0,0,.7);
+  top: 50%;
+  transform: translateY(-50%);
+  transition: letter-spacing 350ms ease, transform 400ms ease;
+  z-index: 1;
+}
+.genrePanel:hover, .genrePanel:focus-visible {
+  filter: brightness(1.1);
+  transform: translateY(0) scale(1.035);
+}
+.genrePanel:hover::before, .genrePanel:focus-visible::before {
+  background: linear-gradient(180deg,rgba(5,6,8,.02),rgba(5,6,8,.12) 45%,rgba(5,6,8,.72));
+}
+.genrePanel:hover .genrePanelIndex, .genrePanel:focus-visible .genrePanelIndex { opacity: 1; }
+.genrePanel:hover .genrePanelLabel, .genrePanel:focus-visible .genrePanelLabel { letter-spacing: .025em; }
+.genrePanel:focus-visible { outline: 2px solid rgba(255,255,255,.85); outline-offset: 4px; }
+
+@media (max-width: 1050px) {
+  .genrePanelGrid { grid-auto-rows: clamp(280px, 42vw, 430px); gap: 9px; }
+  .genrePanel { padding-inline: 6px; }
+  .genrePanelLabel { font-size: clamp(.56rem, 1.2vw, .76rem); }
+}
+@media (max-width: 720px) {
+  .genreShowcase { margin-left: 17px; margin-right: 0; }
+  .genreShowcaseHeading { padding-right: 17px; }
+  .genreShowcaseHeading h1 { font-size: clamp(1.65rem, 7.5vw, 2.35rem); }
+  .genreShowcaseHeading > span { font-size: .45rem; }
+  .genrePanelGrid {
+    gap: 8px;
+    grid-auto-rows: clamp(235px, 65vw, 330px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-right: 17px;
+  }
+  .genrePanel { height: 84%; padding-inline: 4px; }
+  .genrePanel:nth-child(1), .genrePanel:nth-child(5) { height: 76%; }
+  .genrePanel:nth-child(3), .genrePanel:nth-child(7) { height: 72%; }
+  .genrePanel:nth-child(2), .genrePanel:nth-child(6) { height: 92%; }
+  .genrePanelLabel { font-size: clamp(.57rem, 2.6vw, .78rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .genrePanel, .genrePanel::before, .genrePanelLabel { transition-duration: .01ms !important; }
+}
