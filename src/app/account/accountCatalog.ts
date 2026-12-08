@@ -53,7 +53,6 @@ const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
 
 export const ACCOUNT_GENRES: AccountGenre[] = [
   { id: "action", label: "Action & Adventure", eyebrow: "High stakes", movieGenres: [28, 12], tvGenres: [10759] },
-  { id: "anime", label: "Anime", eyebrow: "Worlds beyond", movieGenres: [16], tvGenres: [16], animeOnly: true },
   { id: "thriller", label: "Thriller", eyebrow: "Keep guessing", movieGenres: [53], tvGenres: [9648] },
   { id: "fantasy", label: "Sci-Fi & Fantasy", eyebrow: "Beyond the ordinary", movieGenres: [878, 14], tvGenres: [10765] },
   { id: "drama", label: "Drama", eyebrow: "Stories that stay", movieGenres: [18], tvGenres: [18] },
@@ -73,6 +72,7 @@ type TmdbListItem = {
   first_air_date?: string;
   vote_average?: number;
   popularity?: number;
+  vote_count?: number;
   genre_ids?: number[];
   original_language?: string;
   adult?: boolean;
@@ -154,6 +154,92 @@ async function discoverGenre(
   if (genre.animeOnly) params.with_original_language = "ja";
   const result = await tmdb<TmdbPage>("/discover/" + mediaType, params, signal);
   return (result.results ?? []).filter((item) => isReleased(item, mediaType));
+}
+
+export type AccountGenreShelf = {
+  genre: AccountGenre;
+  titles: AccountTitle[];
+};
+
+function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: AccountSortMode) {
+  return items
+    .filter((item) => isReleased(item, mediaType))
+    .sort((a, b) => {
+      if (sortMode === "latest") {
+        const releaseA = mediaType === "tv" ? a.first_air_date ?? "" : a.release_date ?? "";
+        const releaseB = mediaType === "tv" ? b.first_air_date ?? "" : b.release_date ?? "";
+        return releaseB.localeCompare(releaseA) || (b.vote_count ?? 0) - (a.vote_count ?? 0);
+      }
+      return (b.vote_average ?? 0) - (a.vote_average ?? 0)
+        || (b.vote_count ?? 0) - (a.vote_count ?? 0)
+        || (b.popularity ?? 0) - (a.popularity ?? 0);
+    });
+}
+
+export async function loadTopMovies(signal?: AbortSignal): Promise<AccountTitle[]> {
+  const result = await tmdb<TmdbPage>("/movie/top_rated", {
+    include_adult: "false",
+    page: "1",
+  }, signal);
+  return rankTitles(result.results ?? [], "movie", "popular")
+    .filter((item) => item.original_language !== "ja")
+    .slice(0, 10)
+    .map((item) => toAccountTitle(item, "movie"));
+}
+
+async function discoverBestGenre(
+  mediaType: "movie" | "tv",
+  genre: AccountGenre,
+  signal: AbortSignal,
+  sortMode: AccountSortMode,
+) {
+  const genreIds = mediaType === "movie" ? genre.movieGenres : genre.tvGenres;
+  if (!genreIds.length) return [] as TmdbListItem[];
+  const params: Record<string, string> = {
+    include_adult: "false",
+    sort_by: sortMode === "latest"
+      ? (mediaType === "movie" ? "primary_release_date.desc" : "first_air_date.desc")
+      : "vote_average.desc",
+    "vote_count.gte": mediaType === "movie" ? "150" : "100",
+    with_genres: genreIds.join("|"),
+    page: "1",
+  };
+  if (mediaType === "movie") params["release_date.lte"] = currentDate();
+  else params["first_air_date.lte"] = currentDate();
+  const result = await tmdb<TmdbPage>("/discover/" + mediaType, params, signal);
+  return rankTitles(result.results ?? [], mediaType, sortMode);
+}
+
+export async function loadGenreShelves(
+  mediaFilter: AccountMediaFilter,
+  sortMode: AccountSortMode,
+  signal: AbortSignal,
+): Promise<AccountGenreShelf[]> {
+  return Promise.all(ACCOUNT_GENRES.map(async (genre) => {
+    const mediaTypes: Array<"movie" | "tv"> = mediaFilter === "all"
+      ? ["movie", "tv"]
+      : [mediaFilter];
+    const lists = await Promise.all(mediaTypes.map((type) => discoverBestGenre(type, genre, signal, sortMode)));
+    const unique = new Map<string, { item: TmdbListItem; type: "movie" | "tv" }>();
+    lists.forEach((items, index) => {
+      const type = mediaTypes[index];
+      items.forEach((item) => unique.set(type + ":" + item.id, { item, type }));
+    });
+    const ranked = [...unique.values()].sort((a, b) => {
+      if (sortMode === "latest") {
+        const dateA = a.type === "tv" ? a.item.first_air_date ?? "" : a.item.release_date ?? "";
+        const dateB = b.type === "tv" ? b.item.first_air_date ?? "" : b.item.release_date ?? "";
+        return dateB.localeCompare(dateA) || (b.item.vote_count ?? 0) - (a.item.vote_count ?? 0);
+      }
+      return (b.item.vote_average ?? 0) - (a.item.vote_average ?? 0)
+        || (b.item.vote_count ?? 0) - (a.item.vote_count ?? 0)
+        || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
+    });
+    return {
+      genre,
+      titles: ranked.slice(0, 8).map(({ item, type }) => toAccountTitle(item, type)),
+    };
+  }));
 }
 
 export async function loadGenreCards(signal?: AbortSignal): Promise<AccountGenreCard[]> {
