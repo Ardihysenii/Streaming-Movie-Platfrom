@@ -32,6 +32,8 @@ export type AccountTitle = {
   year: string;
   rating: number;
   popularity: number;
+  runtimeMinutes: number | null;
+  trailerKey: string | null;
   backdropUrl: string | null;
   posterUrl: string | null;
   posterPath: string | null;
@@ -86,6 +88,9 @@ type TmdbImage = {
 type TmdbDetails = TmdbListItem & {
   genres?: Array<{ id: number; name: string }>;
   created_by?: Array<{ name: string }>;
+  runtime?: number;
+  episode_run_time?: number[];
+  videos?: { results?: Array<{ key: string; site: string; type: string; official?: boolean }> };
   credits?: {
     cast?: Array<{ id: number; name: string; character?: string; profile_path?: string | null }>;
     crew?: Array<{ name: string; job?: string }>;
@@ -173,6 +178,8 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     year: releaseDate.slice(0, 4),
     rating: Number(item.vote_average) || 0,
     popularity: Number(item.popularity) || 0,
+    runtimeMinutes: null,
+    trailerKey: null,
     backdropUrl: image(item.backdrop_path, "original"),
     posterUrl: image(item.poster_path, "w500"),
     posterPath: item.poster_path ?? null,
@@ -206,9 +213,14 @@ export async function loadGenreTitle(
 export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal): Promise<AccountTitle> {
   const details = await tmdb<TmdbDetails>(
     "/" + title.mediaType + "/" + title.id,
-    { append_to_response: "credits,images", include_image_language: "en,null,ja" },
+    { append_to_response: "credits,images,videos", include_image_language: "en,null,ja" },
     signal,
   );
+  const videos = (details.videos?.results ?? []).filter((video) => video.site === "YouTube" && (video.type === "Trailer" || video.type === "Teaser"));
+  const preferredTrailer = videos.find((video) => video.type === "Trailer" && video.official)
+    ?? videos.find((video) => video.type === "Trailer")
+    ?? videos.find((video) => video.official)
+    ?? videos[0];
   const backdrops = [...(details.images?.backdrops ?? [])]
     .filter((entry) => entry.file_path && entry.width && entry.width >= 900)
     .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0))
@@ -223,6 +235,8 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     year: (title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate).slice(0, 4),
     rating: Number(details.vote_average) || title.rating,
     popularity: Number(details.popularity) || title.popularity,
+    runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
+    trailerKey: preferredTrailer?.key ?? null,
     backdropUrl: image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
     posterPath: details.poster_path ?? title.posterPath,
