@@ -1,0 +1,62 @@
+.accountRoute {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+:global(body:has([data-account-route-shell="true"])) {
+  background: #09090a;
+  overflow-x: hidden;
+}
+
+:global(body:has([data-account-route-shell="true"]) .site-header),
+:global(body:has([data-account-route-shell="true"]) .site-footer) {
+  display: none !important;
+}
+
+.accountLoading {
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(95, 15, 27, .13), transparent 36%),
+    #09090a;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  width: 100%;
+}
+
+.loadingLogo {
+  display: block;
+  height: auto;
+  margin-bottom: 34px;
+  max-height: 38px;
+  object-fit: contain;
+  width: clamp(100px, 8vw, 124px);
+}
+
+.loadingSpinner {
+  animation: account-spin 850ms linear infinite;
+  border: 2px solid rgba(255,255,255,.16);
+  border-bottom-color: #ed1234;
+  border-radius: 50%;
+  height: 38px;
+  width: 38px;
+}
+
+.loadingText {
+  color: rgba(255,255,255,.62);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .18em;
+  margin: 19px 0 0;
+}
+
+@keyframes account-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingSpinner { animation-duration: 2.4s; }
+}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AccountExperience from "./AccountExperience";
-import { PageLoader } from "@/components/Loading";
+import styles from "./AccountRoute.module.css";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -34,7 +34,13 @@ export default function AccountPage() {
   }, [router]);
 
   if (checkingSession) {
-    return <PageLoader label="Opening your account" />;
+    return (
+      <main className={styles.accountLoading} aria-live="polite">
+        <img className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />
+        <span className={styles.loadingSpinner} aria-hidden="true" />
+        <p className={styles.loadingText}>OPENING YOUR ACCOUNT</p>
+      </main>
+    );
   }
 
   if (!authorized) return null;

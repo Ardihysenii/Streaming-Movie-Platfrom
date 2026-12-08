@@ -985,16 +985,15 @@
 }
 
 
-/* Account-only MidSnack wordmark. Screen blend drops the supplied black canvas. */
+/* Account-only transparent MidSnack wordmark, sized slightly below NIGHTOWL. */
 .brand img {
-  max-height: 40px;
-  mix-blend-mode: screen;
-  width: clamp(118px, 11vw, 164px);
+  max-height: 28px;
+  width: clamp(90px, 7vw, 112px);
 }
 
 @media (max-width: 720px) {
   .brand img {
-    max-height: 36px;
-    width: clamp(108px, 31vw, 142px);
+    max-height: 26px;
+    width: 96px;
   }
 }
