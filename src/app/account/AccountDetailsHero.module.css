@@ -14,8 +14,8 @@
 
 .hero::before {
   background:
-    linear-gradient(90deg, rgba(3,4,6,.84) 0%, rgba(3,4,6,.48) 36%, rgba(3,4,6,.08) 70%, rgba(3,4,6,.27) 100%),
-    linear-gradient(0deg, rgba(3,4,6,.88) 0%, rgba(3,4,6,.24) 34%, rgba(3,4,6,.08) 70%, rgba(3,4,6,.42) 100%);
+    linear-gradient(90deg, rgba(3,4,6,.75) 0%, rgba(3,4,6,.34) 43%, rgba(3,4,6,.08) 78%, rgba(3,4,6,.22) 100%),
+    linear-gradient(0deg, rgba(3,4,6,.93) 0%, rgba(3,4,6,.47) 31%, rgba(3,4,6,.12) 70%, rgba(3,4,6,.38) 100%);
   content: "";
   inset: 0;
   pointer-events: none;
@@ -66,25 +66,27 @@
 .titleMark {
   align-items: center;
   display: flex;
-  left: clamp(28px, 7vw, 124px);
-  max-height: 30vh;
-  max-width: min(76vw, 1060px);
-  min-height: 100px;
+  left: 50%;
+  max-height: 25vh;
+  max-width: min(76vw, 1080px);
+  min-height: 90px;
+  mix-blend-mode: screen;
+  opacity: .55;
   position: absolute;
-  top: 27%;
-  transform: translateY(-50%);
+  top: 38%;
+  transform: translate(-50%, -50%);
   z-index: 2;
 }
 
 .titleLogo {
   display: block;
-  filter: drop-shadow(0 5px 28px rgba(0,0,0,.58));
+  filter: drop-shadow(0 5px 30px rgba(0,0,0,.48));
   height: auto;
-  max-height: 28vh;
+  max-height: 23vh;
   max-width: 100%;
   object-fit: contain;
-  object-position: left center;
-  width: min(72vw, 940px);
+  object-position: center;
+  width: min(72vw, 980px);
 }
 
 .titleFallback {
@@ -110,10 +112,10 @@
 }
 
 .movieCopy {
-  bottom: clamp(42px, 7vh, 92px);
+  bottom: clamp(36px, 5.5vh, 70px);
   color: white;
   left: clamp(28px, 7vw, 124px);
-  max-width: min(46vw, 690px);
+  max-width: min(48vw, 690px);
   position: absolute;
   z-index: 3;
 }
@@ -123,7 +125,7 @@
   font-size: clamp(.68rem, .8vw, .82rem);
   font-weight: 650;
   letter-spacing: .06em;
-  margin: 0 0 20px;
+  margin: 0 0 15px;
 }
 
 .heroRating strong { color: #ffe08a; font-size: 1.1em; }
@@ -134,7 +136,7 @@
   font-size: clamp(.62rem, .76vw, .8rem);
   font-weight: 700;
   letter-spacing: .09em;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   text-transform: uppercase;
 }
 
@@ -163,101 +165,67 @@
 .overview {
   color: rgba(255,255,255,.86);
   font-size: clamp(.82rem, 1vw, 1rem);
-  line-height: 1.7;
-  margin: 17px 0 0;
+  line-height: 1.65;
+  margin: 14px 0 20px;
   max-width: 650px;
   text-shadow: 0 2px 16px rgba(0,0,0,.62);
 }
 
-.heroPlayLink,
-.wishlistPlacement {
+.heroActions {
   align-items: center;
-  color: #fff;
   display: flex;
-  flex-direction: column;
-  position: absolute;
-  text-decoration: none;
-  top: 53%;
-  transform: translate(-50%, -50%);
-  z-index: 4;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.heroPlayLink {
-  gap: 12px;
-  left: 57%;
+.watchButton,
+.listButton {
+  align-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: .82rem;
+  font-weight: 750;
+  gap: 10px;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 19px;
+  text-decoration: none;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
+
+.watchButton {
+  background: #f5f5f5;
+  border: 1px solid #f5f5f5;
+  color: #111;
+}
+
+.watchButton:hover { background: white; transform: translateY(-2px); }
+
+.watchButtonIcon { font-size: .8rem; }
 
 .runtimeLabel {
-  color: rgba(255,255,255,.94);
-  font-size: clamp(.62rem, .78vw, .82rem);
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-shadow: 0 2px 12px rgba(0,0,0,.8);
-}
-
-.heroPlayIcon {
-  align-items: center;
-  backdrop-filter: blur(12px);
-  background: rgba(255,255,255,.16);
-  border: 1px solid rgba(255,255,255,.82);
-  border-radius: 50%;
-  box-shadow: 0 12px 40px rgba(0,0,0,.32);
-  display: inline-flex;
-  font-size: clamp(1.3rem, 1.8vw, 1.8rem);
-  height: clamp(66px, 6vw, 92px);
-  justify-content: center;
-  padding-left: 6px;
-  transition: background 220ms ease, transform 220ms ease, box-shadow 220ms ease;
-  width: clamp(66px, 6vw, 92px);
-}
-
-.heroPlayLink:hover .heroPlayIcon,
-.heroPlayLink:focus-visible .heroPlayIcon {
-  background: rgba(255,255,255,.32);
-  box-shadow: 0 16px 48px rgba(0,0,0,.4);
-  transform: scale(1.08);
-}
-
-.heroPlayLink:focus-visible,
-.backButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-
-.wishlistPlacement {
-  right: clamp(34px, 8vw, 142px);
-  transform: translateY(-50%);
+  border-left: 1px solid rgba(0,0,0,.2);
+  font-size: .65rem;
+  font-weight: 750;
+  letter-spacing: .08em;
+  margin-left: 2px;
+  padding-left: 11px;
 }
 
 .listButton {
-  align-items: center;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  font-size: clamp(.62rem, .76vw, .8rem);
-  font-weight: 700;
-  gap: 12px;
-  letter-spacing: .04em;
-  text-align: center;
-  text-transform: uppercase;
+  background: rgba(14,15,17,.3);
+  border: 1px solid rgba(255,255,255,.66);
+  color: white;
+  backdrop-filter: blur(12px);
 }
 
-.listButton :global(svg) {
-  border: 1px solid rgba(255,255,255,.82);
-  border-radius: 50%;
-  height: 43px;
-  padding: 10px;
-  transition: background 200ms ease, transform 200ms ease;
-  width: 43px;
-}
-
-.listButton:hover :global(svg) {
-  background: rgba(255,255,255,.16);
-  transform: scale(1.06);
-}
+.listButton:hover { background: rgba(255,255,255,.16); transform: translateY(-2px); }
+.listButton :global(svg) { height: 17px; width: 17px; }
+.watchButton:focus-visible, .listButton:focus-visible, .backButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 
 @media (max-width: 900px) {
-  .movieCopy { max-width: min(55vw, 620px); }
-  .heroPlayLink { left: 68%; }
-  .wishlistPlacement { right: 4%; }
-  .overview { line-height: 1.55; }
+  .movieCopy { max-width: min(58vw, 620px); }
 }
 
 @media (max-width: 720px) {
@@ -269,8 +237,8 @@
 
   .hero::before {
     background:
-      linear-gradient(90deg, rgba(3,4,6,.58), rgba(3,4,6,.12)),
-      linear-gradient(0deg, rgba(3,4,6,.96) 0%, rgba(3,4,6,.76) 35%, rgba(3,4,6,.08) 75%, rgba(3,4,6,.35) 100%);
+      linear-gradient(90deg, rgba(3,4,6,.45), rgba(3,4,6,.1)),
+      linear-gradient(0deg, rgba(3,4,6,.96) 0%, rgba(3,4,6,.78) 39%, rgba(3,4,6,.12) 78%, rgba(3,4,6,.35) 100%);
   }
 
   .trailerFrame {
@@ -279,17 +247,17 @@
     width: max(100%, 177.78vh);
   }
 
-  .backButton { top: 82px; }
+  .backButton { top: 78px; }
 
   .titleMark {
-    left: 7vw;
-    max-height: 22vh;
-    max-width: 86vw;
-    min-height: 76px;
-    top: 28%;
+    max-height: 21vh;
+    max-width: 90vw;
+    min-height: 68px;
+    opacity: .52;
+    top: 29%;
   }
 
-  .titleLogo { max-height: 20vh; width: 86vw; }
+  .titleLogo { max-height: 19vh; width: 88vw; }
 
   .titleFallback {
     font-size: clamp(2.7rem, 12vw, 5rem);
@@ -297,41 +265,30 @@
   }
 
   .movieCopy {
-    bottom: max(28px, env(safe-area-inset-bottom));
+    bottom: max(26px, env(safe-area-inset-bottom));
     left: 7vw;
     max-width: 86vw;
   }
 
-  .heroRating { margin-bottom: 14px; }
-  .genreEyebrow { margin-bottom: 9px; }
+  .heroRating { margin-bottom: 11px; }
+  .genreEyebrow { margin-bottom: 8px; }
   .movieMeta { align-items: flex-start; flex-direction: column; gap: 2px; }
   .movieMeta > span + span::before { content: none; margin: 0; }
   .overview {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-    font-size: .82rem;
-    line-height: 1.55;
-    margin-top: 10px;
+    font-size: .8rem;
+    line-height: 1.5;
+    margin: 10px 0 15px;
     overflow: hidden;
   }
 
-  .heroPlayLink {
-    left: 50%;
-    top: 54%;
-  }
-
-  .wishlistPlacement {
-    right: 7vw;
-    top: 54%;
-  }
-
-  .heroPlayIcon { height: 62px; width: 62px; }
-  .listButton { font-size: .58rem; gap: 7px; }
-  .listButton :global(svg) { height: 36px; padding: 8px; width: 36px; }
+  .heroActions { gap: 9px; }
+  .watchButton, .listButton { font-size: .72rem; min-height: 43px; padding: 0 14px; }
+  .runtimeLabel { font-size: .56rem; padding-left: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trailerFrame, .heroPlayIcon, .backButton, .listButton :global(svg) { transition: none; }
+  .trailerFrame, .watchButton, .listButton, .backButton { transition: none; }
 }
-
