@@ -140,14 +140,55 @@
   letter-spacing: .045em;
 }
 
-.movieCopy::after {
+.titleRule {
   background: #ed193b;
-  content: "";
-  display: block;
+  box-shadow: 0 0 18px rgba(237,25,59,.28);
   height: 3px;
-  margin-top: 25px;
+  margin: 24px 0 18px;
   max-width: min(34vw, 470px);
   width: 92%;
+}
+
+.titleCredits {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  max-width: min(39vw, 590px);
+}
+
+.creditLine,
+.studioRow {
+  align-items: center;
+  color: rgba(255,255,255,.88);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: clamp(.64rem, .76vw, .8rem);
+  gap: 7px 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.creditLine b,
+.creditLabel {
+  color: rgba(255,255,255,.62);
+  flex: 0 0 auto;
+  font-size: .82em;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.studio {
+  align-items: center;
+  display: inline-flex;
+  gap: 7px;
+}
+
+.studio img {
+  filter: grayscale(1) brightness(0) invert(1);
+  max-height: 24px;
+  max-width: 88px;
+  object-fit: contain;
+  width: auto;
 }
 
 .heroSide {
@@ -233,33 +274,7 @@
   letter-spacing: .1em;
 }
 
-.listButton {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: white;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  font-size: .59rem;
-  font-weight: 750;
-  gap: 9px;
-  letter-spacing: .1em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.listButton :global(svg) {
-  border: 1px solid rgba(255,255,255,.76);
-  border-radius: 50%;
-  height: 42px;
-  padding: 10px;
-  transition: background 180ms ease, border-color 180ms ease;
-  width: 42px;
-}
-
-.listButton:hover :global(svg) { background: rgba(229,9,44,.3); border-color: #ed193b; }
-.watchButton:focus-visible, .listButton:focus-visible, .backButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.watchButton:focus-visible, .backButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 
 @media (max-width: 900px) {
   .movieCopy { max-width: 45vw; }
@@ -312,7 +327,10 @@
   }
 
   .movieMeta > span + span::before { content: none; margin: 0; }
-  .movieCopy::after { margin-top: 14px; max-width: 80vw; }
+  .titleRule { margin: 14px 0 12px; max-width: 80vw; }
+  .titleCredits { gap: 7px; max-width: 86vw; }
+  .creditLine, .studioRow { font-size: .65rem; gap: 5px 8px; }
+  .studio img { max-height: 19px; max-width: 68px; }
 
   .heroSide {
     bottom: max(26px, env(safe-area-inset-bottom));
@@ -340,10 +358,8 @@
   .watchButtonIcon { height: 46px; width: 46px; }
   .watchButtonText { font-size: .58rem; }
   .runtimeLabel { font-size: .56rem; }
-  .listButton { flex-direction: row; font-size: .58rem; gap: 8px; }
-  .listButton :global(svg) { height: 36px; padding: 8px; width: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trailerFrame, .watchButtonIcon, .listButton :global(svg), .backButton { transition: none; }
+  .trailerFrame, .watchButtonIcon, .backButton { transition: none; }
 }
