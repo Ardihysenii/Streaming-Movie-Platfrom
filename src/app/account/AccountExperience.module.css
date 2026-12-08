@@ -983,3 +983,18 @@
     font-size: .56rem;
   }
 }
+
+
+/* Account-only MidSnack wordmark. Screen blend drops the supplied black canvas. */
+.brand img {
+  max-height: 40px;
+  mix-blend-mode: screen;
+  width: clamp(118px, 11vw, 164px);
+}
+
+@media (max-width: 720px) {
+  .brand img {
+    max-height: 36px;
+    width: clamp(108px, 31vw, 142px);
+  }
+}
