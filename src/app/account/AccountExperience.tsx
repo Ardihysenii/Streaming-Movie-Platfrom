@@ -7,6 +7,7 @@ import { useNovaSettings } from "@/components/Providers";
 import { WishlistButton } from "@/components/MovieCard";
 import type { Movie } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
+import heroStyles from "./AccountDetailsHero.module.css";
 import {
   ACCOUNT_GENRES,
   loadGenreCards,
@@ -54,19 +55,25 @@ export default function AccountExperience() {
   const [loadingGenres, setLoadingGenres] = useState(true);
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [error, setError] = useState("");
+  const [trailerStarted, setTrailerStarted] = useState(false);
   const [trailerVisible, setTrailerVisible] = useState(false);
   const featureRequest = useRef<AbortController | null>(null);
-  const trailerRef = useRef<HTMLIFrameElement>(null);
-  const trailerSetupTimers = useRef<number[]>([]);
 
   useEffect(() => {
     document.body.dataset.accountHome = "true";
     return () => {
       delete document.body.dataset.accountHome;
       featureRequest.current?.abort();
-      trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
+
+  useEffect(() => {
+    setTrailerStarted(false);
+    setTrailerVisible(false);
+    if (!featuredTitle?.trailerKey) return;
+    const timer = window.setTimeout(() => setTrailerStarted(true), 2600);
+    return () => window.clearTimeout(timer);
+  }, [featuredTitle?.id, featuredTitle?.trailerKey]);
 
   useEffect(() => {
     const keepAccountEntry = () => {
@@ -122,8 +129,7 @@ export default function AccountExperience() {
 
   const clearFeature = useCallback(() => {
     featureRequest.current?.abort();
-    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
-    trailerSetupTimers.current = [];
+    setTrailerStarted(false);
     setTrailerVisible(false);
     setSelectedGenre(null);
     setFeaturedTitle(null);
@@ -133,8 +139,7 @@ export default function AccountExperience() {
 
   const chooseGenre = useCallback(async (genre: AccountGenreCard) => {
     featureRequest.current?.abort();
-    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
-    trailerSetupTimers.current = [];
+    setTrailerStarted(false);
     setTrailerVisible(false);
     const controller = new AbortController();
     featureRequest.current = controller;
@@ -155,27 +160,6 @@ export default function AccountExperience() {
       if (!controller.signal.aborted) setLoadingTitle(false);
     }
   }, [mediaFilter, sortMode]);
-
-  function prepareTrailer() {
-    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
-    trailerSetupTimers.current = [];
-    setTrailerVisible(false);
-
-    const configurePlayer = () => {
-      const player = trailerRef.current?.contentWindow;
-      if (!player) return;
-      player.postMessage(
-        JSON.stringify({ event: "command", func: "playVideo", args: [] }),
-        "https://www.youtube-nocookie.com",
-      );
-    };
-
-    configurePlayer();
-    [300, 900, 1700].forEach((delay) => {
-      trailerSetupTimers.current.push(window.setTimeout(configurePlayer, delay));
-    });
-    trailerSetupTimers.current.push(window.setTimeout(() => setTrailerVisible(true), 2200));
-  }
 
   const handleStillPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -273,39 +257,45 @@ export default function AccountExperience() {
           {selectedGenre && featuredTitle ? (
             <div className={styles.titlePage}>
               <div
-                className={styles.movieHero}
+                className={heroStyles.hero}
                 style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
               >
-                {featuredTitle.trailerKey ? (
+                {featuredTitle.trailerKey && trailerStarted ? (
                   <iframe
-                    ref={trailerRef}
-                    className={`${styles.trailerFrame} ${trailerVisible ? styles.trailerVisible : ""}`}
+                    className={`${heroStyles.trailerFrame} ${trailerVisible ? heroStyles.trailerVisible : ""}`}
                     src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredTitle.trailerKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(featuredTitle.trailerKey)}&playsinline=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&enablejsapi=1`}
                     title={`${featuredTitle.title} trailer`}
                     allow="autoplay; encrypted-media; picture-in-picture"
-                    onLoad={prepareTrailer}
+                    onLoad={() => setTrailerVisible(true)}
                     tabIndex={-1}
                     aria-hidden="true"
                   />
                 ) : null}
-                <button type="button" className={styles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
-                <div className={styles.movieCopy}>
-                  {featuredTitle.rating > 0 ? <p className={styles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
-                  <p className={styles.genreEyebrow}>{(featuredTitle.genres.length ? featuredTitle.genres.slice(0, 3) : [selectedGenre.label]).join("  |  ")}</p>
-                  <h1>{featuredTitle.title}</h1>
-                  <div className={styles.movieMeta}>
+                <div className={heroStyles.titleMark}>
+                  <h1 className={heroStyles.srOnly}>{featuredTitle.title}</h1>
+                  {featuredTitle.titleLogoUrl ? (
+                    <img className={heroStyles.titleLogo} src={featuredTitle.titleLogoUrl} alt="" />
+                  ) : (
+                    <span className={heroStyles.titleFallback} aria-hidden="true">{featuredTitle.title}</span>
+                  )}
+                </div>
+                <button type="button" className={heroStyles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
+                <div className={heroStyles.movieCopy}>
+                  {featuredTitle.rating > 0 ? <p className={heroStyles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
+                  <p className={heroStyles.genreEyebrow}>{(featuredTitle.genres.length ? featuredTitle.genres.slice(0, 3) : [selectedGenre.label]).join("  |  ")}</p>
+                  <div className={heroStyles.movieMeta}>
                     {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
                     {featuredTitle.director ? <span><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}:</b> {featuredTitle.director}</span> : null}
                     {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
                   </div>
-                  <p className={styles.overview}>{featuredTitle.overview}</p>
+                  <p className={heroStyles.overview}>{featuredTitle.overview}</p>
                 </div>
-                <Link href={watchHref(featuredTitle)} className={styles.heroPlayLink} aria-label={`Watch ${featuredTitle.title}`}>
-                  {runtimeLabel ? <span className={styles.runtimeLabel}>{runtimeLabel}</span> : null}
-                  <span className={styles.heroPlayIcon} aria-hidden="true">▶</span>
+                <Link href={watchHref(featuredTitle)} className={heroStyles.heroPlayLink} aria-label={`Watch ${featuredTitle.title}`}>
+                  {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
+                  <span className={heroStyles.heroPlayIcon} aria-hidden="true">▶</span>
                 </Link>
-                <div className={styles.wishlistPlacement}>
-                  <WishlistButton movie={toWishlistMovie(featuredTitle)} className={styles.listButton} icon="plus" label="Add to My List" />
+                <div className={heroStyles.wishlistPlacement}>
+                  <WishlistButton movie={toWishlistMovie(featuredTitle)} className={heroStyles.listButton} icon="plus" label="Add to My List" />
                 </div>
               </div>
 
