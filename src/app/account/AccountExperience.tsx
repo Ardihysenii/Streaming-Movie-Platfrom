@@ -257,7 +257,19 @@ export default function AccountExperience() {
                 <button type="button" className={heroStyles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
                 <div className={heroStyles.heroContent}>
                   <section className={heroStyles.movieCopy} aria-label={`${featuredTitle.title} details`}>
-                    <h1 className={heroStyles.movieTitle}>{featuredTitle.title}</h1>
+                    <div className={heroStyles.titleLockup}>
+                      {featuredTitle.studios[0] ? (
+                        <div className={heroStyles.featuredStudio} aria-label={`Studio: ${featuredTitle.studios[0].name}`}>
+                          {featuredTitle.studios[0].logoUrl ? (
+                            <img src={featuredTitle.studios[0].logoUrl} alt={featuredTitle.studios[0].name} />
+                          ) : (
+                            <span>{featuredTitle.studios[0].name}</span>
+                          )}
+                        </div>
+                      ) : null}
+                      <h1 className={heroStyles.movieTitle}>{featuredTitle.title}</h1>
+                      {featuredTitle.tagline ? <p className={heroStyles.titleTagline}>{featuredTitle.tagline}</p> : null}
+                    </div>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
                     <div className={heroStyles.titleCredits}>
                       {featuredTitle.studios.length ? (
