@@ -128,8 +128,9 @@ export default function AccountExperience() {
   }))).filter((genre) => genre.label.toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
   const selectedTypeLabel = mediaFilter === "movie" ? "MOVIES" : mediaFilter === "tv" ? "TV SHOWS" : "ALL STORIES";
-  const ambientStyle: CSSProperties = featuredTitle?.backdropUrl
-    ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` }
+  const ambientImage = featuredTitle?.backdropUrl ?? genres.find((genre) => genre.artworkUrl)?.artworkUrl ?? null;
+  const ambientStyle: CSSProperties = ambientImage
+    ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
     : {};
 
   return (
@@ -237,7 +238,7 @@ export default function AccountExperience() {
             <section className={styles.genreScreen} aria-label="Choose a genre">
               <div className={styles.genreStrip}>
                 {visibleGenres.map((genre) => (
-                  <button type="button" key={genre.id} className={styles.genreCard} onClick={() => void chooseGenre(genre)} aria-label={`Explore ${genre.label}`}>
+                  <button type="button" key={genre.id} className={styles.genreCard} style={genre.artworkUrl ? { backgroundImage: `url("${genre.artworkUrl}")` } : undefined} onClick={() => void chooseGenre(genre)} aria-label={`Explore ${genre.label}`}>
                     <span className={styles.genreShade} />
                     <span className={styles.genreName}>{genre.label}</span>
                     {genre.previewTitle ? <span className={styles.previewTitle}>{genre.previewTitle}</span> : null}
