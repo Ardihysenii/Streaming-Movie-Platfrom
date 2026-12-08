@@ -40,6 +40,7 @@ export type AccountTitle = {
   backdropPath: string | null;
   genres: string[];
   director: string | null;
+  studios: Array<{ name: string; logoUrl: string | null }>;
   gallery: string[];
   cast: AccountCastMember[];
 };
@@ -89,6 +90,7 @@ type TmdbImage = {
 
 type TmdbDetails = TmdbListItem & {
   genres?: Array<{ id: number; name: string }>;
+  production_companies?: Array<{ id: number; name: string; logo_path?: string | null }>;
   created_by?: Array<{ name: string }>;
   runtime?: number;
   episode_run_time?: number[];
@@ -188,6 +190,7 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     backdropPath: item.backdrop_path ?? null,
     genres: [],
     director: null,
+    studios: [],
     gallery: [],
     cast: [],
   };
@@ -257,6 +260,10 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     director: title.mediaType === "tv"
       ? (details.created_by ?? []).map((person) => person.name).filter(Boolean).slice(0, 1).join(", ") || null
       : (details.credits?.crew ?? []).find((person) => person.job === "Director")?.name ?? null,
+    studios: (details.production_companies ?? [])
+      .filter((company) => company.name.trim())
+      .slice(0, 2)
+      .map((company) => ({ name: company.name, logoUrl: image(company.logo_path, "w185") })),
     gallery: galleryBackdrops,
     cast: (details.credits?.cast ?? [])
       .filter((person) => person.profile_path)
