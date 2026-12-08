@@ -376,7 +376,36 @@ export default function AccountExperience() {
           ) : (
             <section className={styles.catalogHome} aria-label="Browse movies and series">
               {activeSection === "home" ? (
-                <section className={styles.topTenSection} aria-labelledby="top-ten-title">
+                <>
+                  <section className={styles.genreShowcase} aria-label="Explore genres">
+                    <div className={styles.genreShowcaseHeading}>
+                      <div>
+                        <p className={styles.catalogEyebrow}>FIND YOUR NEXT WORLD</p>
+                        <h1>Explore by genre</h1>
+                      </div>
+                      <span>8 WORLDS · ONE SCREEN</span>
+                    </div>
+                    <div className={styles.genrePanelGrid}>
+                      {ACCOUNT_GENRES.map((genre, index) => {
+                        const matchingTitle = genreShelves.find((shelf) => shelf.genre.id === genre.id)?.titles[0];
+                        const cover = matchingTitle?.backdropUrl ?? matchingTitle?.posterUrl ?? null;
+                        return (
+                          <button
+                            type="button"
+                            className={styles.genrePanel}
+                            key={genre.id}
+                            style={cover ? { backgroundImage: `linear-gradient(0deg,rgba(5,6,8,.84),rgba(5,6,8,.1) 70%),url("${cover}")` } : undefined}
+                            onClick={() => document.getElementById(`genre-${genre.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                            aria-label={`Explore ${genre.label}`}
+                          >
+                            <span className={styles.genrePanelIndex}>{String(index + 1).padStart(2, "0")}</span>
+                            <span className={styles.genrePanelLabel}>{genre.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                  <section className={styles.topTenSection} aria-labelledby="top-ten-title">
                   <div className={styles.catalogHeading}>
                     <div>
                       <p className={styles.catalogEyebrow}>THE MIDNIGHT EDIT</p>
@@ -397,7 +426,8 @@ export default function AccountExperience() {
                     ))}
                     {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
                   </div>
-                </section>
+                  </section>
+                </>
               ) : (
                 <div className={styles.catalogPageHeading}>
                   <p className={styles.catalogEyebrow}>{activeSection === "latest" ? "FRESHLY ADDED" : "CURATED FOR YOUR NEXT NIGHT IN"}</p>
