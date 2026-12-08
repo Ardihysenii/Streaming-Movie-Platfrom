@@ -35,6 +35,7 @@ export type AccountTitle = {
   popularity: number;
   runtimeMinutes: number | null;
   trailerKey: string | null;
+  titleLogoUrl: string | null;
   backdropUrl: string | null;
   posterUrl: string | null;
   posterPath: string | null;
@@ -101,7 +102,7 @@ type TmdbDetails = TmdbListItem & {
     cast?: Array<{ id: number; name: string; character?: string; profile_path?: string | null }>;
     crew?: Array<{ name: string; job?: string }>;
   };
-  images?: { backdrops?: TmdbImage[] };
+  images?: { backdrops?: TmdbImage[]; logos?: TmdbImage[] };
 };
 
 function image(path: string | null | undefined, size: string) {
@@ -187,6 +188,7 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     popularity: Number(item.popularity) || 0,
     runtimeMinutes: null,
     trailerKey: null,
+    titleLogoUrl: null,
     backdropUrl: image(item.backdrop_path, "original"),
     posterUrl: image(item.poster_path, "w500"),
     posterPath: item.poster_path ?? null,
@@ -229,6 +231,16 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     ?? videos.find((video) => video.type === "Trailer")
     ?? videos.find((video) => video.official)
     ?? videos[0];
+  const logos = [...(details.images?.logos ?? [])]
+    .filter((entry) => entry.file_path && (!entry.iso_639_1 || entry.iso_639_1 === "en"))
+    .sort((a, b) => {
+      const languageRank = (language: string | null | undefined) => language === "en" ? 0 : 1;
+      return languageRank(a.iso_639_1) - languageRank(b.iso_639_1)
+        || (b.vote_average ?? 0) - (a.vote_average ?? 0)
+        || (b.vote_count ?? 0) - (a.vote_count ?? 0)
+        || (b.width ?? 0) - (a.width ?? 0);
+    });
+  const preferredLogo = logos[0];
   const backdrops = [...(details.images?.backdrops ?? [])]
     .filter((entry) =>
       entry.file_path
@@ -256,6 +268,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     popularity: Number(details.popularity) || title.popularity,
     runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
     trailerKey: preferredTrailer?.key ?? null,
+    titleLogoUrl: image(preferredLogo?.file_path, "w780"),
     backdropUrl: image(heroBackdrop?.file_path, "original") ?? image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
     posterPath: details.poster_path ?? title.posterPath,
