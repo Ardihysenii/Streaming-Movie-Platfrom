@@ -23,6 +23,22 @@ export type AccountCastMember = {
   imageUrl: string | null;
 };
 
+export type AccountSeason = {
+  id: number;
+  seasonNumber: number;
+  name: string;
+  episodeCount: number;
+};
+
+export type AccountEpisode = {
+  id: number;
+  episodeNumber: number;
+  name: string;
+  overview: string;
+  airDate: string;
+  stillUrl: string | null;
+};
+
 export type AccountTitle = {
   id: number;
   mediaType: "movie" | "tv";
@@ -43,6 +59,7 @@ export type AccountTitle = {
   genres: string[];
   director: string | null;
   studios: Array<{ name: string; logoUrl: string | null }>;
+  seasons?: AccountSeason[];
   gallery: string[];
   cast: AccountCastMember[];
 };
@@ -109,12 +126,24 @@ type TmdbDetails = TmdbListItem & {
   created_by?: Array<{ name: string }>;
   runtime?: number;
   episode_run_time?: number[];
+  seasons?: Array<{ id: number; season_number: number; name?: string; episode_count?: number }>;
   videos?: { results?: Array<{ key: string; site: string; type: string; official?: boolean }> };
   credits?: {
     cast?: Array<{ id: number; name: string; character?: string; profile_path?: string | null }>;
     crew?: Array<{ name: string; job?: string }>;
   };
   images?: { backdrops?: TmdbImage[]; logos?: TmdbImage[] };
+};
+
+type TmdbSeasonDetails = {
+  episodes?: Array<{
+    id: number;
+    episode_number: number;
+    name?: string;
+    overview?: string;
+    air_date?: string;
+    still_path?: string | null;
+  }>;
 };
 
 function image(path: string | null | undefined, size: string) {
@@ -433,6 +462,16 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
       .filter((company) => company.name.trim())
       .slice(0, 2)
       .map((company) => ({ name: company.name, logoUrl: image(company.logo_path, "w185") })),
+    seasons: title.mediaType === "tv"
+      ? (details.seasons ?? [])
+        .filter((season) => season.season_number > 0 && (season.episode_count ?? 0) > 0)
+        .map((season) => ({
+          id: season.id,
+          seasonNumber: season.season_number,
+          name: season.name?.trim() || `Season ${season.season_number}`,
+          episodeCount: season.episode_count ?? 0,
+        }))
+      : undefined,
     gallery: galleryBackdrops,
     cast: (details.credits?.cast ?? [])
       .filter((person) => person.profile_path)
@@ -444,4 +483,20 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
         imageUrl: image(person.profile_path, "w342"),
       })),
   };
+}
+
+export async function loadSeriesEpisodes(
+  seriesId: number,
+  seasonNumber: number,
+  signal?: AbortSignal,
+): Promise<AccountEpisode[]> {
+  const season = await tmdb<TmdbSeasonDetails>(`/tv/${seriesId}/season/${seasonNumber}`, {}, signal);
+  return (season.episodes ?? []).map((episode) => ({
+    id: episode.id,
+    episodeNumber: episode.episode_number,
+    name: episode.name?.trim() || `Episode ${episode.episode_number}`,
+    overview: episode.overview?.trim() || "",
+    airDate: episode.air_date ?? "",
+    stillUrl: image(episode.still_path, "w300"),
+  }));
 }

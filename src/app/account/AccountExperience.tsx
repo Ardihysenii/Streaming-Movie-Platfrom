@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -11,19 +11,21 @@ import heroStyles from "./AccountDetailsHero.module.css";
 import {
   ACCOUNT_GENRES,
   loadGenreShelves,
+  loadSeriesEpisodes,
   loadTitleDetails,
   loadTopMovies,
   type AccountGenreCard,
   type AccountGenreShelf,
+  type AccountEpisode,
   type AccountMediaFilter,
   type AccountSortMode,
   type AccountTitle,
 } from "./accountCatalog";
 
-function watchHref(title: AccountTitle) {
+function watchHref(title: AccountTitle, seasonNumber = 1, episodeNumber = 1) {
   const id = encodeURIComponent(String(title.id));
   return title.mediaType === "tv"
-    ? `/watch/?id=${id}&type=tv&season=1&episode=1`
+    ? `/watch/?id=${id}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`
     : `/watch/?id=${id}`;
 }
 
@@ -45,15 +47,121 @@ export default function AccountExperience() {
   const [error, setError] = useState("");
   const [trailerStarted, setTrailerStarted] = useState(false);
   const [trailerVisible, setTrailerVisible] = useState(false);
+  const [heroCompact, setHeroCompactState] = useState(false);
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+  const [episodeSeason, setEpisodeSeason] = useState<number | null>(null);
+  const [episodes, setEpisodes] = useState<AccountEpisode[]>([]);
+  const [loadingEpisodes, setLoadingEpisodes] = useState(false);
+  const [episodeError, setEpisodeError] = useState("");
   const featureRequest = useRef<AbortController | null>(null);
+  const episodeRequest = useRef<AbortController | null>(null);
+  const heroIdleTimer = useRef<number | null>(null);
+  const titleLockupRef = useRef<HTMLDivElement | null>(null);
+  const heroCompactRef = useRef(false);
+  const previousTitleRect = useRef<{ left: number; top: number } | null>(null);
+
+  const setHeroCompact = useCallback((next: boolean) => {
+    if (heroCompactRef.current === next) return;
+    const rect = titleLockupRef.current?.getBoundingClientRect();
+    if (rect) previousTitleRect.current = { left: rect.left, top: rect.top };
+    heroCompactRef.current = next;
+    setHeroCompactState(next);
+  }, []);
+
+  const clearHeroIdleTimer = useCallback(() => {
+    if (heroIdleTimer.current !== null) {
+      window.clearTimeout(heroIdleTimer.current);
+      heroIdleTimer.current = null;
+    }
+  }, []);
+
+  const scheduleHeroIdleTimer = useCallback(() => {
+    clearHeroIdleTimer();
+    if (!featuredTitle || episodesOpen || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 2000);
+  }, [clearHeroIdleTimer, episodesOpen, featuredTitle, setHeroCompact]);
+
+  const handleHeroPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    setHeroCompact(false);
+    scheduleHeroIdleTimer();
+  }, [scheduleHeroIdleTimer, setHeroCompact]);
+
+  const handleHeroFocus = useCallback(() => {
+    clearHeroIdleTimer();
+    setHeroCompact(false);
+  }, [clearHeroIdleTimer, setHeroCompact]);
+
+  useLayoutEffect(() => {
+    const start = previousTitleRect.current;
+    const title = titleLockupRef.current;
+    previousTitleRect.current = null;
+    if (!start || !title) return;
+    const end = title.getBoundingClientRect();
+    const x = start.left - end.left;
+    const y = start.top - end.top;
+    title.style.transition = "none";
+    title.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    void title.getBoundingClientRect();
+    const frame = window.requestAnimationFrame(() => {
+      if (!title.isConnected) return;
+      title.style.transition = "";
+      title.style.transform = "";
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [heroCompact]);
 
   useEffect(() => {
     document.body.dataset.accountHome = "true";
     return () => {
       delete document.body.dataset.accountHome;
       featureRequest.current?.abort();
+      episodeRequest.current?.abort();
+      clearHeroIdleTimer();
     };
-  }, []);
+  }, [clearHeroIdleTimer]);
+
+  useEffect(() => {
+    setEpisodesOpen(false);
+    setEpisodes([]);
+    setEpisodeError("");
+    setEpisodeSeason(featuredTitle?.seasons?.[0]?.seasonNumber ?? null);
+    setHeroCompact(false);
+  }, [featuredTitle?.id, setHeroCompact]);
+
+  useEffect(() => {
+    if (!featuredTitle || episodesOpen || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      clearHeroIdleTimer();
+      return;
+    }
+    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 2000);
+    return clearHeroIdleTimer;
+  }, [clearHeroIdleTimer, episodesOpen, featuredTitle?.id, setHeroCompact]);
+
+  useEffect(() => {
+    if (!episodesOpen || !featuredTitle || featuredTitle.mediaType !== "tv" || episodeSeason === null) {
+      setEpisodes([]);
+      setLoadingEpisodes(false);
+      setEpisodeError("");
+      return;
+    }
+    const controller = new AbortController();
+    episodeRequest.current?.abort();
+    episodeRequest.current = controller;
+    setLoadingEpisodes(true);
+    setEpisodeError("");
+    loadSeriesEpisodes(featuredTitle.id, episodeSeason, controller.signal)
+      .then((nextEpisodes) => {
+        if (!controller.signal.aborted) setEpisodes(nextEpisodes);
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setEpisodeError(reason instanceof Error ? reason.message : "Could not load episodes.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingEpisodes(false);
+      });
+    return () => controller.abort();
+  }, [episodeSeason, episodesOpen, featuredTitle?.id, featuredTitle?.mediaType]);
 
   useEffect(() => {
     setTrailerStarted(false);
@@ -287,6 +395,11 @@ export default function AccountExperience() {
               <div
                 className={heroStyles.hero}
                 style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
+                onPointerMove={handleHeroPointerMove}
+                onFocusCapture={handleHeroFocus}
+                onBlurCapture={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleHeroIdleTimer();
+                }}
               >
                 {featuredTitle.trailerKey && trailerStarted ? (
                   <iframe
@@ -300,8 +413,9 @@ export default function AccountExperience() {
                   />
                 ) : null}
                 <div className={heroStyles.heroContent}>
-                  <section className={heroStyles.movieCopy} aria-label={`${featuredTitle.title} details`}>
-                    <div className={heroStyles.titleLockup}>
+                  <section className={`${heroStyles.movieCopy} ${heroCompact ? heroStyles.compactCopy : ""}`} aria-label={`${featuredTitle.title} details`}>
+                    <div className={heroStyles.heroMain}>
+                    <div className={heroStyles.titleLockup} ref={titleLockupRef}>
                       {featuredTitle.studios[0] ? (
                         <div className={heroStyles.featuredStudio} aria-label={`Studio: ${featuredTitle.studios[0].name}`}>
                           {featuredTitle.studios[0].logoUrl ? (
@@ -337,6 +451,8 @@ export default function AccountExperience() {
                         <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "RELEASED" : "YEAR"}</b><span>{featuredTitle.year}</span></p>
                       ) : null}
                     </div>
+                    </div>
+                    <div className={heroStyles.heroActionArea}>
                     <div className={heroStyles.heroButtons}>
                       <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
                         <span aria-hidden="true">▶</span>
@@ -350,6 +466,78 @@ export default function AccountExperience() {
                           label="My List"
                         />
                       ) : null}
+                      {featuredTitle.mediaType === "tv" ? (
+                        <button
+                          type="button"
+                          className={heroStyles.episodesButton}
+                          aria-expanded={episodesOpen}
+                          aria-controls="account-episode-picker"
+                          onClick={() => {
+                            clearHeroIdleTimer();
+                            setHeroCompact(false);
+                            setEpisodesOpen((open) => !open);
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14M2 5h.01M2 12h.01M2 19h.01" /></svg>
+                          <span>Episodes</span>
+                        </button>
+                      ) : null}
+                    </div>
+                    {episodesOpen && featuredTitle.mediaType === "tv" ? (
+                      <div
+                        id="account-episode-picker"
+                        className={heroStyles.episodePanel}
+                        role="region"
+                        aria-label={`${featuredTitle.title} episodes`}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") setEpisodesOpen(false);
+                        }}
+                      >
+                        <div className={heroStyles.episodePanelHeader}>
+                          <div>
+                            <strong>Choose an episode</strong>
+                            <span>{featuredTitle.title}</span>
+                          </div>
+                          <button type="button" className={heroStyles.episodeClose} onClick={() => setEpisodesOpen(false)} aria-label="Close episode selector">×</button>
+                        </div>
+                        {featuredTitle.seasons?.length ? (
+                          <label className={heroStyles.episodeSeasonLabel}>
+                            <span>Season</span>
+                            <select
+                              className={heroStyles.episodeSeasonSelect}
+                              aria-label="Choose season"
+                              value={episodeSeason ?? featuredTitle.seasons[0].seasonNumber}
+                              onChange={(event) => setEpisodeSeason(Number(event.target.value))}
+                            >
+                              {featuredTitle.seasons.map((season) => (
+                                <option value={season.seasonNumber} key={season.id}>{season.name}</option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : null}
+                        <div className={heroStyles.episodeList} aria-live="polite">
+                          {loadingEpisodes ? <p className={heroStyles.episodeMessage}>Loading episodes…</p> : null}
+                          {!loadingEpisodes && episodeError ? <p className={heroStyles.episodeMessage}>{episodeError}</p> : null}
+                          {!loadingEpisodes && !episodeError && episodes.length === 0 ? <p className={heroStyles.episodeMessage}>No episodes are available for this season.</p> : null}
+                          {!loadingEpisodes && !episodeError ? episodes.map((episode) => (
+                            <Link
+                              className={heroStyles.episodeItem}
+                              href={watchHref(featuredTitle, episodeSeason ?? 1, episode.episodeNumber)}
+                              key={episode.id}
+                              aria-label={`Play season ${episodeSeason ?? 1}, episode ${episode.episodeNumber}: ${episode.name}`}
+                            >
+                              {episode.stillUrl ? <img src={episode.stillUrl} alt="" loading="lazy" /> : <span className={heroStyles.episodeNumber}>E{String(episode.episodeNumber).padStart(2, "0")}</span>}
+                              <span className={heroStyles.episodeItemCopy}>
+                                <b>S{String(episodeSeason ?? 1).padStart(2, "0")} · E{String(episode.episodeNumber).padStart(2, "0")}</b>
+                                <strong>{episode.name}</strong>
+                                {episode.airDate ? <small>{episode.airDate}</small> : null}
+                              </span>
+                              <span className={heroStyles.episodePlay} aria-hidden="true">▶</span>
+                            </Link>
+                          )) : null}
+                        </div>
+                      </div>
+                    ) : null}
                     </div>
                   </section>
                 </div>
