@@ -1368,7 +1368,7 @@
 /* The account sidebar belongs to the opening hero and never reserves a catalog column. */
 .appFrameHome:not(.appFrameSelected) {
   --catalog-top-gap: clamp(26px, 4vw, 58px);
-  --genre-panel-row-height: clamp(300px, 46vw, 540px);
+  --genre-panel-row-height: clamp(360px, 62svh, 760px);
   --genre-showcase-gap: clamp(46px, 6vw, 82px);
 }
 .appFrame:not(.appFrameSelected) {
@@ -1398,15 +1398,19 @@
   z-index: 12;
 }
 .appFrameHome:not(.appFrameSelected) > .sidebar {
-  height: calc(66px + var(--catalog-top-gap) + var(--genre-panel-row-height) + var(--genre-showcase-gap));
+  height: 100dvh;
 }
 .appFrame:not(.appFrameSelected) .catalogHome {
   --catalog-gutter: clamp(18px, 4.2vw, 68px);
   padding: var(--catalog-top-gap, clamp(26px, 4vw, 58px)) var(--catalog-gutter) 88px;
 }
 .appFrameHome:not(.appFrameSelected) .genreShowcase {
+  align-items: center;
+  display: flex;
   margin-left: var(--sidebar-width);
   margin-bottom: var(--genre-showcase-gap);
+  min-height: calc(100vh - 66px - var(--catalog-top-gap));
+  min-height: calc(100svh - 66px - var(--catalog-top-gap));
 }
 .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
   grid-auto-rows: var(--genre-panel-row-height);
@@ -1468,13 +1472,14 @@
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
     flex: 1 1 0;
-    transition: flex-grow 1100ms cubic-bezier(.22,.75,.2,1), height 900ms cubic-bezier(.22,.72,.18,1), filter 520ms ease, background-position 1100ms ease;
+    transition: flex-grow 900ms cubic-bezier(.2,.75,.18,1), height 760ms cubic-bezier(.2,.72,.18,1);
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
   .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible {
     flex-grow: 2.2;
     height: 100%;
+    filter: none;
     transform: none;
   }
 }
