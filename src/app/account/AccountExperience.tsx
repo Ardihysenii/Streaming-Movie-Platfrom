@@ -228,9 +228,15 @@ export default function AccountExperience() {
 
         <div className={styles.appMain}>
           <header className={styles.topbar}>
-            <div className={styles.brand} aria-label="MidSnack">
-              <img src="/account/midsnack-logo.png" alt="MidSnack" />
-            </div>
+            {selectedGenre ? (
+              <Link href="/account/" className={styles.brand} aria-label="MidSnack home">
+                <img src="/account/midsnack-logo.png" alt="MidSnack" />
+              </Link>
+            ) : (
+              <div className={styles.brand} aria-label="MidSnack">
+                <img src="/account/midsnack-logo.png" alt="MidSnack" />
+              </div>
+            )}
             <button type="button" className={styles.profileButton} onClick={() => setSettingsOpen(true)} aria-label="Open account settings">
               <span className={styles.avatar}>{email ? email.slice(0, 1).toUpperCase() : "N"}</span>
               <span className={styles.profileName}>{email || "My Account"}</span>
@@ -254,7 +260,6 @@ export default function AccountExperience() {
                     aria-hidden="true"
                   />
                 ) : null}
-                <button type="button" className={heroStyles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
                 <div className={heroStyles.heroContent}>
                   <section className={heroStyles.movieCopy} aria-label={`${featuredTitle.title} details`}>
                     <div className={heroStyles.titleLockup}>
