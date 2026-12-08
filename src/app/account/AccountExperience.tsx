@@ -272,7 +272,8 @@ export default function AccountExperience() {
                           )}
                         </div>
                       ) : null}
-                      <h1 className={heroStyles.movieTitle}>{featuredTitle.title}</h1>
+                      <h1 className={featuredTitle.titleLogoUrl ? heroStyles.srOnly : heroStyles.movieTitle}>{featuredTitle.title}</h1>
+                      {featuredTitle.titleLogoUrl ? <img className={heroStyles.movieTitleLogo} src={featuredTitle.titleLogoUrl} alt="" /> : null}
                       {featuredTitle.tagline ? <p className={heroStyles.titleTagline}>{featuredTitle.tagline}</p> : null}
                     </div>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
