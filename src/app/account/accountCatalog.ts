@@ -231,8 +231,14 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
   const preferredLogo = logos[0];
   const backdrops = [...(details.images?.backdrops ?? [])]
     .filter((entry) => entry.file_path && entry.width && entry.width >= 900)
-    .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0))
-    .slice(0, 16)
+    .sort((a, b) => {
+      const languageRank = (language: string | null | undefined) => language === "en" ? 0 : language === null || !language ? 1 : 2;
+      return languageRank(a.iso_639_1) - languageRank(b.iso_639_1)
+        || (b.vote_average ?? 0) - (a.vote_average ?? 0)
+        || (b.width ?? 0) - (a.width ?? 0);
+    });
+  const heroBackdrop = backdrops[0];
+  const galleryBackdrops = backdrops.slice(0, 16)
     .map((entry) => image(entry.file_path, "w1280"))
     .filter((entry): entry is string => Boolean(entry));
   return {
@@ -246,7 +252,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
     trailerKey: preferredTrailer?.key ?? null,
     titleLogoUrl: image(preferredLogo?.file_path, "w780") ?? title.titleLogoUrl,
-    backdropUrl: image(details.backdrop_path, "original") ?? title.backdropUrl,
+    backdropUrl: image(heroBackdrop?.file_path, "original") ?? image(details.backdrop_path, "original") ?? title.backdropUrl ?? image(details.poster_path, "w1280"),
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
     posterPath: details.poster_path ?? title.posterPath,
     backdropPath: details.backdrop_path ?? title.backdropPath,
@@ -254,7 +260,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     director: title.mediaType === "tv"
       ? (details.created_by ?? []).map((person) => person.name).filter(Boolean).slice(0, 1).join(", ") || null
       : (details.credits?.crew ?? []).find((person) => person.job === "Director")?.name ?? null,
-    gallery: backdrops,
+    gallery: galleryBackdrops,
     cast: (details.credits?.cast ?? [])
       .filter((person) => person.profile_path)
       .slice(0, 16)
