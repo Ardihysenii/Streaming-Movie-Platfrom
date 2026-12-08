@@ -54,13 +54,17 @@ export default function AccountExperience() {
   const [loadingGenres, setLoadingGenres] = useState(true);
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [error, setError] = useState("");
+  const [trailerVisible, setTrailerVisible] = useState(false);
   const featureRequest = useRef<AbortController | null>(null);
+  const trailerRef = useRef<HTMLIFrameElement>(null);
+  const trailerSetupTimers = useRef<number[]>([]);
 
   useEffect(() => {
     document.body.dataset.accountHome = "true";
     return () => {
       delete document.body.dataset.accountHome;
       featureRequest.current?.abort();
+      trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
 
@@ -118,6 +122,9 @@ export default function AccountExperience() {
 
   const clearFeature = useCallback(() => {
     featureRequest.current?.abort();
+    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
+    trailerSetupTimers.current = [];
+    setTrailerVisible(false);
     setSelectedGenre(null);
     setFeaturedTitle(null);
     setLoadingTitle(false);
@@ -126,6 +133,9 @@ export default function AccountExperience() {
 
   const chooseGenre = useCallback(async (genre: AccountGenreCard) => {
     featureRequest.current?.abort();
+    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
+    trailerSetupTimers.current = [];
+    setTrailerVisible(false);
     const controller = new AbortController();
     featureRequest.current = controller;
     setSelectedGenre(genre);
@@ -145,6 +155,27 @@ export default function AccountExperience() {
       if (!controller.signal.aborted) setLoadingTitle(false);
     }
   }, [mediaFilter, sortMode]);
+
+  function prepareTrailer() {
+    trailerSetupTimers.current.forEach((timer) => window.clearTimeout(timer));
+    trailerSetupTimers.current = [];
+    setTrailerVisible(false);
+
+    const configurePlayer = () => {
+      const player = trailerRef.current?.contentWindow;
+      if (!player) return;
+      player.postMessage(
+        JSON.stringify({ event: "command", func: "playVideo", args: [] }),
+        "https://www.youtube-nocookie.com",
+      );
+    };
+
+    configurePlayer();
+    [300, 900, 1700].forEach((delay) => {
+      trailerSetupTimers.current.push(window.setTimeout(configurePlayer, delay));
+    });
+    trailerSetupTimers.current.push(window.setTimeout(() => setTrailerVisible(true), 2200));
+  }
 
   const handleStillPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -184,6 +215,11 @@ export default function AccountExperience() {
   const ambientStyle: CSSProperties = ambientImage
     ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
     : {};
+  const runtimeLabel = featuredTitle?.runtimeMinutes
+    ? featuredTitle.runtimeMinutes >= 60
+      ? `${Math.floor(featuredTitle.runtimeMinutes / 60)}H ${featuredTitle.runtimeMinutes % 60}MIN`
+      : `${featuredTitle.runtimeMinutes} MIN`
+    : null;
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
@@ -240,6 +276,18 @@ export default function AccountExperience() {
                 className={styles.movieHero}
                 style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
               >
+                {featuredTitle.trailerKey ? (
+                  <iframe
+                    ref={trailerRef}
+                    className={`${styles.trailerFrame} ${trailerVisible ? styles.trailerVisible : ""}`}
+                    src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredTitle.trailerKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(featuredTitle.trailerKey)}&playsinline=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&enablejsapi=1`}
+                    title={`${featuredTitle.title} trailer`}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    onLoad={prepareTrailer}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                  />
+                ) : null}
                 <button type="button" className={styles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
                 <div className={styles.movieCopy}>
                   {featuredTitle.rating > 0 ? <p className={styles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
@@ -251,10 +299,13 @@ export default function AccountExperience() {
                     {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
                   </div>
                   <p className={styles.overview}>{featuredTitle.overview}</p>
-                  <div className={styles.movieActions}>
-                    <Link href={watchHref(featuredTitle)} className={styles.watchButton}>▶ <span>Watch</span></Link>
-                    <WishlistButton movie={toWishlistMovie(featuredTitle)} className={styles.listButton} icon="plus" label="Add to My List" />
-                  </div>
+                </div>
+                <Link href={watchHref(featuredTitle)} className={styles.heroPlayLink} aria-label={`Watch ${featuredTitle.title}`}>
+                  {runtimeLabel ? <span className={styles.runtimeLabel}>{runtimeLabel}</span> : null}
+                  <span className={styles.heroPlayIcon} aria-hidden="true">▶</span>
+                </Link>
+                <div className={styles.wishlistPlacement}>
+                  <WishlistButton movie={toWishlistMovie(featuredTitle)} className={styles.listButton} icon="plus" label="Add to My List" />
                 </div>
               </div>
 
