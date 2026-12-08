@@ -13,6 +13,7 @@ export type AccountSortMode = "popular" | "latest";
 export type AccountGenreCard = AccountGenre & {
   artworkUrl: string | null;
   previewTitle: string | null;
+  preview: AccountTitle | null;
 };
 
 export type AccountCastMember = {
@@ -145,10 +146,15 @@ export async function loadGenreCards(signal?: AbortSignal): Promise<AccountGenre
     try {
       const movies = await discoverGenre("movie", genre, signal);
       const preferred = movies.find((item) => item.backdrop_path) ?? movies[0];
-      return { ...genre, artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780"), previewTitle: preferred ? displayTitle(preferred) : null };
+      return {
+        ...genre,
+        artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780"),
+        previewTitle: preferred ? displayTitle(preferred) : null,
+        preview: preferred ? toAccountTitle(preferred, "movie") : null,
+      };
     } catch (error) {
       if (signal?.aborted) throw error;
-      return { ...genre, artworkUrl: null, previewTitle: null };
+      return { ...genre, artworkUrl: null, previewTitle: null, preview: null };
     }
   }));
 }
