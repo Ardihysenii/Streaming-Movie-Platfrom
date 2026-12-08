@@ -7,6 +7,9 @@ export type AccountGenre = {
   animeOnly?: boolean;
 };
 
+export type AccountMediaFilter = "all" | "movie" | "tv";
+export type AccountSortMode = "popular" | "latest";
+
 export type AccountGenreCard = AccountGenre & {
   artworkUrl: string | null;
   previewTitle: string | null;
@@ -30,6 +33,8 @@ export type AccountTitle = {
   popularity: number;
   backdropUrl: string | null;
   posterUrl: string | null;
+  posterPath: string | null;
+  backdropPath: string | null;
   genres: string[];
   gallery: string[];
   cast: AccountCastMember[];
@@ -117,12 +122,13 @@ async function discoverGenre(
   mediaType: "movie" | "tv",
   genre: AccountGenre,
   signal?: AbortSignal,
+  sortMode: AccountSortMode = "popular",
 ) {
   const genreIds = mediaType === "movie" ? genre.movieGenres : genre.tvGenres;
   if (!genreIds.length) return [] as TmdbListItem[];
   const params: Record<string, string> = {
     include_adult: "false",
-    sort_by: "popularity.desc",
+    sort_by: sortMode === "latest" ? (mediaType === "movie" ? "primary_release_date.desc" : "first_air_date.desc") : "popularity.desc",
     "vote_count.gte": "40",
     with_genres: genreIds.join("|"),
     page: "1",
@@ -142,7 +148,7 @@ export async function loadGenreCards(signal?: AbortSignal): Promise<AccountGenre
       return { ...genre, artworkUrl: image(preferred?.backdrop_path ?? preferred?.poster_path, "w780"), previewTitle: preferred ? displayTitle(preferred) : null };
     } catch (error) {
       if (signal?.aborted) throw error;
-      return { ...genre, artworkUrl: null };
+      return { ...genre, artworkUrl: null, previewTitle: null };
     }
   }));
 }
@@ -160,17 +166,24 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     popularity: Number(item.popularity) || 0,
     backdropUrl: image(item.backdrop_path, "original"),
     posterUrl: image(item.poster_path, "w500"),
+    posterPath: item.poster_path ?? null,
+    backdropPath: item.backdrop_path ?? null,
     genres: [],
     gallery: [],
     cast: [],
   };
 }
 
-export async function loadGenreTitle(genre: AccountGenre, signal?: AbortSignal): Promise<AccountTitle> {
-  const results = await Promise.allSettled([
-    discoverGenre("movie", genre, signal).then((items) => items.map((item) => toAccountTitle(item, "movie"))),
-    discoverGenre("tv", genre, signal).then((items) => items.map((item) => toAccountTitle(item, "tv"))),
-  ]);
+export async function loadGenreTitle(
+  genre: AccountGenre,
+  signal?: AbortSignal,
+  mediaFilter: AccountMediaFilter = "all",
+  sortMode: AccountSortMode = "popular",
+): Promise<AccountTitle> {
+  const requests: Array<Promise<AccountTitle[]>> = [];
+  if (mediaFilter !== "tv") requests.push(discoverGenre("movie", genre, signal, sortMode).then((items) => items.map((item) => toAccountTitle(item, "movie"))));
+  if (mediaFilter !== "movie") requests.push(discoverGenre("tv", genre, signal, sortMode).then((items) => items.map((item) => toAccountTitle(item, "tv"))));
+  const results = await Promise.allSettled(requests);
   if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
   const candidates = results
     .flatMap((result) => result.status === "fulfilled" ? result.value : [])
@@ -202,6 +215,8 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     popularity: Number(details.popularity) || title.popularity,
     backdropUrl: image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
+    posterPath: details.poster_path ?? title.posterPath,
+    backdropPath: details.backdrop_path ?? title.backdropPath,
     genres: (details.genres ?? []).map((entry) => entry.name),
     gallery: backdrops,
     cast: (details.credits?.cast ?? [])
