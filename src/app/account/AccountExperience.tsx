@@ -180,7 +180,6 @@ export default function AccountExperience() {
     preview: null,
   }))).filter((genre) => genre.label.toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
-  const selectedTypeLabel = mediaFilter === "movie" ? "MOVIES" : mediaFilter === "tv" ? "TV SHOWS" : "ALL STORIES";
   const ambientImage = featuredTitle?.backdropUrl ?? genres.find((genre) => genre.artworkUrl)?.artworkUrl ?? null;
   const ambientStyle: CSSProperties = ambientImage
     ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
