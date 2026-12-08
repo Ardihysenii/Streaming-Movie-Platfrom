@@ -9,7 +9,7 @@
 }
 
 .accountBackdrop {
-  align-items: flex-start;
+  align-items: stretch;
   background-color: #171310;
   background-image:
     radial-gradient(ellipse at 70% 42%, rgba(108, 81, 60, .2), transparent 58%),
@@ -17,9 +17,10 @@
   background-position: center;
   background-size: cover;
   display: flex;
-  justify-content: center;
+  justify-content: stretch;
   min-height: 100vh;
-  padding: clamp(72px, 20.6vh, 190px) 0 42px;
+  min-height: 100dvh;
+  padding: 0;
   position: relative;
   isolation: isolate;
 }
@@ -43,15 +44,18 @@
 }
 
 .appFrame {
-  --sidebar-width: clamp(96px, 13.524vw, 232px);
+  --sidebar-width: clamp(160px, 16.1vw, 308px);
   background: #090a0b;
-  border: 1px solid rgba(255,255,255,.07);
-  box-shadow: 0 34px 90px rgba(0,0,0,.45);
+  border: 0;
+  box-shadow: none;
   display: grid;
   grid-template-columns: minmax(96px, var(--sidebar-width)) minmax(0,1fr);
-  min-height: 71vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
-  width: min(84vw, 1440px);
+  width: 100%;
   z-index: 1;
 }
 
@@ -143,11 +147,11 @@
   display: grid;
   grid-column: 2;
   grid-row: 1;
-  grid-template-rows: 66px minmax(275px,1fr);
+  grid-template-rows: 66px minmax(0,1fr);
   min-width: 0;
 }
 
-.appFrameSelected { min-height: 71vh; }
+.appFrameSelected { height: auto; min-height: 100vh; min-height: 100dvh; }
 .appFrameSelected .appMain { grid-template-rows: 66px auto; }
 
 .topbar {
@@ -161,7 +165,7 @@
 }
 
 .brand {
-  left: calc(50% - clamp(48px, 6.762vw, 116px));
+  left: calc(50% - clamp(80px, 8.05vw, 154px));
   pointer-events: none;
   position: absolute;
   top: 50%;
@@ -211,18 +215,17 @@
 .genreScreen {
   align-items: center;
   display: flex;
-  min-height: 275px;
+  min-height: 0;
   overflow: hidden;
-  padding: 13px 10px;
+  padding: 13px clamp(14px, 3vw, 40px);
 }
 
 .genreStrip {
   align-items: stretch;
   display: flex;
   gap: 5px;
-  height: min(59vh, 410px);
-  max-height: 245px;
-  min-height: 186px;
+  height: min(64vh, 640px);
+  min-height: min(260px, 55vh);
   overflow: visible;
   position: relative;
   width: 100%;
@@ -352,7 +355,7 @@
     linear-gradient(0deg, rgba(7,8,10,.5), transparent 48%);
   background-position: center;
   background-size: cover;
-  min-height: 275px;
+  min-height: min(70vh, 720px);
   overflow: hidden;
   position: relative;
 }
@@ -552,7 +555,7 @@
   flex-direction: column;
   gap: 12px;
   justify-content: center;
-  min-height: 275px;
+  min-height: min(70vh, 720px);
 }
 
 .loadingPanel p { font-size: .72rem; margin: 0; }
@@ -585,21 +588,66 @@
 }
 
 @media (max-width: 720px) {
-  .accountBackdrop { padding: 0; }
-  .appFrame { border: 0; display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
-  .sidebar { border-bottom: 1px solid rgba(255,255,255,.1); border-right: 0; min-height: 0; order: 1; padding: 0; }
-  .sidebarSearch { display: none; }
-  .sideNav { flex-direction: row; gap: 0; justify-content: space-around; margin: 0; padding: 9px 6px; }
-  .sideNav button, .sideLink { font-size: .58rem; }
-  .appMain { display: flex; flex-direction: column; min-height: 0; order: 2; }
-  .topbar { min-height: 58px; order: 0; }
+  .accountBackdrop { min-height: 100vh; min-height: 100dvh; padding: 0; }
+  .appFrame {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+  }
+  .appFrameSelected { height: auto; }
+  .appMain { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; order: 1; }
+  .topbar { min-height: 62px; order: 0; padding: 0 14px; }
   .brand { left: 50%; }
-  .brand img { width: 96px; }
+  .brand img { width: 100px; }
+  .profileButton { max-width: 42%; }
   .profileName { max-width: 100px; }
-  .genreScreen { min-height: calc(100vh - 104px); }
-  .genreStrip { height: 45vh; max-height: 330px; min-height: 230px; }
-  .movieHero { min-height: 64vh; }
-  .movieCopy { max-width: 88%; }
+  .sidebar {
+    align-items: center;
+    border-bottom: 0;
+    border-right: 0;
+    display: flex;
+    flex: 0 0 auto;
+    min-height: 48px;
+    order: 2;
+    overflow: hidden;
+    padding: 0 10px env(safe-area-inset-bottom);
+  }
+  .sidebarSearch { border: 0; display: flex; flex: 0 0 42px; min-height: 0; padding: 0; }
+  .searchToggle { gap: 0; padding: 10px; }
+  .searchToggle span { display: none; }
+  .searchInput { bottom: calc(100% + 8px); left: 10px; position: absolute; width: min(220px, 70vw); z-index: 5; }
+  .sideNav {
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: 18px;
+    margin: 0;
+    overflow-x: auto;
+    padding: 10px 6px;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .sideNav::-webkit-scrollbar { display: none; }
+  .sideNav button, .sideLink { flex: 0 0 auto; font-size: .62rem; }
+  .genreScreen { flex: 1 0 auto; min-height: calc(100dvh - 110px); padding: 12px 0; }
+  .genreStrip {
+    height: min(62vh, 580px);
+    max-height: none;
+    min-height: 260px;
+    overflow-x: auto;
+    padding: 0 14px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .genreStrip::-webkit-scrollbar { display: none; }
+  .genreCard { flex: 0 0 clamp(122px, 34vw, 190px); min-width: 122px; scroll-snap-align: center; }
+  .genreCard:hover { flex: 0 0 clamp(150px, 42vw, 210px); }
+  .movieHero { min-height: 70vh; }
+  .movieCopy { bottom: max(26px, env(safe-area-inset-bottom)); left: 20px; max-width: 88%; }
+  .movieCopy h1 { font-size: clamp(1.65rem, 8vw, 2.5rem); }
+  .movieActions { margin-top: 24px; }
   .stillGrid { grid-auto-rows: 84px; grid-template-columns: repeat(6,minmax(0,1fr)); }
   .still:first-child, .still:nth-child(2), .still:nth-child(4) { grid-column: span 3; grid-row: span 2; }
   .still:nth-child(3), .still:nth-child(5), .still:nth-child(6) { grid-column: span 3; }
