@@ -236,10 +236,11 @@ export default function AccountExperience() {
               {featuredTitle.gallery.length ? (
                 <div
                   className={styles.stillGrid}
-                  aria-label={`Scenes from ${featuredTitle.title}`}
+                  aria-label={`Gallery of scenes from ${featuredTitle.title}`}
                   onPointerMove={handleStillPointerMove}
                   onPointerLeave={handleStillPointerLeave}
                 >
+                  <h2 className={styles.galleryTitle}>Gallery</h2>
                   {featuredTitle.gallery.slice(0, 6).map((src, index) => (
                     <figure
                       className={styles.still}
