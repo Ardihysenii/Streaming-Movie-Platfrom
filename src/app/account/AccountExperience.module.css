@@ -1004,3 +1004,14 @@
     width: 96px;
   }
 }
+
+/* Only the details-view wordmark acts as the account-home link. */
+.appFrameSelected .brand {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.appFrameSelected .brand:focus-visible {
+  outline: 2px solid rgba(255,255,255,.85);
+  outline-offset: 6px;
+}
