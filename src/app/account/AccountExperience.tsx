@@ -289,13 +289,14 @@ export default function AccountExperience() {
                     {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
                   </div>
                   <p className={heroStyles.overview}>{featuredTitle.overview}</p>
-                </div>
-                <Link href={watchHref(featuredTitle)} className={heroStyles.heroPlayLink} aria-label={`Watch ${featuredTitle.title}`}>
-                  {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
-                  <span className={heroStyles.heroPlayIcon} aria-hidden="true">▶</span>
-                </Link>
-                <div className={heroStyles.wishlistPlacement}>
-                  <WishlistButton movie={toWishlistMovie(featuredTitle)} className={heroStyles.listButton} icon="plus" label="Add to My List" />
+                  <div className={heroStyles.heroActions}>
+                    <Link href={watchHref(featuredTitle)} className={heroStyles.watchButton} aria-label={`Watch ${featuredTitle.title}`}>
+                      <span className={heroStyles.watchButtonIcon} aria-hidden="true">▶</span>
+                      <span>Watch now</span>
+                      {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
+                    </Link>
+                    <WishlistButton movie={toWishlistMovie(featuredTitle)} className={heroStyles.listButton} icon="plus" label="Add to My List" />
+                  </div>
                 </div>
               </div>
 
