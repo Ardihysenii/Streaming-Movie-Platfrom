@@ -239,16 +239,17 @@ export default function AccountExperience() {
             <div className={styles.titlePage}>
               <div
                 className={styles.movieHero}
-                style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(7,8,10,.74),rgba(7,8,10,.08) 80%),linear-gradient(0deg,rgba(7,8,10,.5),transparent 48%),url("${featuredTitle.backdropUrl}")` } : undefined}
+                style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
               >
                 <button type="button" className={styles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
                 <div className={styles.movieCopy}>
-                  <p className={styles.genreEyebrow}>{selectedGenre.label} <span>·</span> {selectedTypeLabel}</p>
+                  {featuredTitle.rating > 0 ? <p className={styles.heroRating}>RATING <strong>{featuredTitle.rating.toFixed(1)}</strong> <span>/ 10</span></p> : null}
+                  <p className={styles.genreEyebrow}>{(featuredTitle.genres.length ? featuredTitle.genres.slice(0, 3) : [selectedGenre.label]).join("  |  ")}</p>
                   <h1>{featuredTitle.title}</h1>
                   <div className={styles.movieMeta}>
                     {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
-                    {featuredTitle.rating > 0 ? <span className={styles.rating}>★ {featuredTitle.rating.toFixed(1)}</span> : null}
-                    {featuredTitle.genres.slice(0, 3).map((name) => <span key={name}>{name}</span>)}
+                    {featuredTitle.director ? <span><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}:</b> {featuredTitle.director}</span> : null}
+                    {featuredTitle.cast.length ? <span><b>STARS:</b> {featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span> : null}
                   </div>
                   <p className={styles.overview}>{featuredTitle.overview}</p>
                   <div className={styles.movieActions}>
