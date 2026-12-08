@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { useNovaSettings } from "@/components/Providers";
+import { WishlistButton } from "@/components/MovieCard";
+import type { Movie } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
 import {
   ACCOUNT_GENRES,
@@ -9,6 +12,8 @@ import {
   loadGenreTitle,
   type AccountGenre,
   type AccountGenreCard,
+  type AccountMediaFilter,
+  type AccountSortMode,
   type AccountTitle,
 } from "./accountCatalog";
 
@@ -19,16 +24,32 @@ function watchHref(title: AccountTitle) {
     : `/watch/?id=${id}`;
 }
 
-function detailsHref(title: AccountTitle) {
-  const id = encodeURIComponent(String(title.id));
-  return title.mediaType === "tv" ? `/series/details/?id=${id}` : `/movie/?id=${id}`;
+function toWishlistMovie(title: AccountTitle): Movie {
+  return {
+    id: title.id,
+    tmdb_id: title.id,
+    media_type: title.mediaType,
+    title: title.title,
+    overview: title.overview,
+    poster_path: title.posterPath,
+    backdrop_path: title.backdropPath,
+    release_date: title.releaseDate,
+    vote_average: title.rating,
+    genre_ids: [],
+  };
 }
 
 export default function AccountExperience() {
+  const { setSettingsOpen } = useNovaSettings();
   const [genres, setGenres] = useState<AccountGenreCard[]>([]);
-  const [hoveredGenre, setHoveredGenre] = useState<string | null>(null);
   const [selectedGenre, setSelectedGenre] = useState<AccountGenre | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
+  const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
+  const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
+  const [activeSection, setActiveSection] = useState("home");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [email, setEmail] = useState("");
   const [loadingGenres, setLoadingGenres] = useState(true);
   const [loadingTitle, setLoadingTitle] = useState(false);
   const [error, setError] = useState("");
@@ -56,11 +77,21 @@ export default function AccountExperience() {
   }, []);
 
   useEffect(() => {
-    if (!selectedGenre) return;
-    window.requestAnimationFrame(() => {
-      document.getElementById("account-feature")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }, [selectedGenre]);
+    fetch("/api/account", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (typeof payload?.user?.email === "string") setEmail(payload.user.email);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const clearFeature = useCallback(() => {
+    featureRequest.current?.abort();
+    setSelectedGenre(null);
+    setFeaturedTitle(null);
+    setLoadingTitle(false);
+    setError("");
+  }, []);
 
   const chooseGenre = useCallback(async (genre: AccountGenre) => {
     featureRequest.current?.abort();
@@ -71,7 +102,7 @@ export default function AccountExperience() {
     setLoadingTitle(true);
     setError("");
     try {
-      const title = await loadGenreTitle(genre, controller.signal);
+      const title = await loadGenreTitle(genre, controller.signal, mediaFilter, sortMode);
       if (!controller.signal.aborted) setFeaturedTitle(title);
     } catch (reason) {
       if (!controller.signal.aborted) {
@@ -80,121 +111,103 @@ export default function AccountExperience() {
     } finally {
       if (!controller.signal.aborted) setLoadingTitle(false);
     }
-  }, []);
+  }, [mediaFilter, sortMode]);
 
-  const returnToGenres = () => {
-    featureRequest.current?.abort();
-    setSelectedGenre(null);
-    setFeaturedTitle(null);
-    setLoadingTitle(false);
-    setError("");
-    window.requestAnimationFrame(() => {
-      document.getElementById("account-genres")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+  const chooseMedia = (filter: AccountMediaFilter, section: string, nextSort: AccountSortMode = "popular") => {
+    setMediaFilter(filter);
+    setSortMode(nextSort);
+    setActiveSection(section);
+    clearFeature();
+    setSearchOpen(false);
   };
 
+  const visibleGenres = (genres.length ? genres : ACCOUNT_GENRES.map((genre) => ({
+    ...genre,
+    artworkUrl: null,
+    previewTitle: null,
+  }))).filter((genre) => genre.label.toLowerCase().includes(searchQuery.trim().toLowerCase()));
+
+  const selectedTypeLabel = mediaFilter === "movie" ? "MOVIES" : mediaFilter === "tv" ? "TV SHOWS" : "ALL STORIES";
+  const ambientStyle: CSSProperties = featuredTitle?.backdropUrl
+    ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` }
+    : {};
+
   return (
-    <main className={`home-page ${styles.accountHome} ${selectedGenre ? styles.hasSelection : ""}`}>
-      <section id="account-genres" className={styles.genreSection} aria-label="Browse by genre">
-        <div className={styles.genreHeading}>
-          <p className={styles.kicker}>NIGHTOWL • YOUR ACCOUNT</p>
-          <h1>Choose your world.</h1>
-          <p>Explore a genre. Find the story that pulls you in.</p>
-        </div>
+    <main className={styles.accountBackdrop} style={ambientStyle}>
+      <div className={`${styles.appFrame} ${selectedGenre ? styles.appFrameSelected : ""}`}>
+        <aside className={styles.sidebar} aria-label="Account navigation">
+          <div className={styles.sidebarSearch}>
+            <button
+              type="button"
+              className={`${styles.searchToggle} ${activeSection === "search" ? styles.navActive : ""}`}
+              aria-label={searchOpen ? "Close genre search" : "Search genres"}
+              onClick={() => {
+                setSearchOpen((open) => !open);
+                setActiveSection(searchOpen ? "home" : "search");
+                clearFeature();
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+              <span>Search</span>
+            </button>
+            {searchOpen ? (
+              <input
+                className={styles.searchInput}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Find a genre"
+                aria-label="Find a genre"
+                autoFocus
+              />
+            ) : null}
+          </div>
+          <nav className={styles.sideNav} aria-label="Browse">
+            <button type="button" className={activeSection === "home" ? styles.navActive : ""} onClick={() => { chooseMedia("all", "home"); setSearchQuery(""); }}>HOME</button>
+            <button type="button" className={activeSection === "tv" ? styles.navActive : ""} onClick={() => chooseMedia("tv", "tv")}>TV SHOWS</button>
+            <button type="button" className={activeSection === "movies" ? styles.navActive : ""} onClick={() => chooseMedia("movie", "movies")}>MOVIES</button>
+            <button type="button" className={activeSection === "latest" ? styles.navActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>LATEST</button>
+            <Link href="/wishlist/" className={styles.sideLink}>MY LIST</Link>
+          </nav>
+        </aside>
 
-        <div
-          className={styles.genreStrip}
-          onMouseLeave={() => setHoveredGenre(null)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoveredGenre(null);
-          }}
-        >
-          {(genres.length ? genres : ACCOUNT_GENRES.map((genre) => ({ ...genre, artworkUrl: null, previewTitle: null }))).map((genre) => {
-            const expanded = hoveredGenre === genre.id;
-            const selected = selectedGenre?.id === genre.id;
-            const background: CSSProperties = genre.artworkUrl
-              ? { backgroundImage: `linear-gradient(180deg, rgba(7, 8, 10, .08), rgba(7, 8, 10, .88)), url("${genre.artworkUrl}")` }
-              : {};
-            return (
-              <button
-                type="button"
-                key={genre.id}
-                className={`${styles.genreCard} ${expanded ? styles.genreCardExpanded : ""} ${selected ? styles.genreCardSelected : ""}`}
-                style={background}
-                aria-pressed={selected}
-                aria-label={`Explore ${genre.label}`}
-                onMouseEnter={() => setHoveredGenre(genre.id)}
-                onFocus={() => setHoveredGenre(genre.id)}
-                onClick={() => void chooseGenre(genre)}
-              >
-                <span className={styles.genreCardShade} />
-                <span className={styles.genreCardCopy}>
-                  <span className={styles.genreCardEyebrow}>{genre.eyebrow}</span>
-                  <span className={styles.genreCardTitle}>{genre.label}</span>
-                  <span className={styles.genreCardHint}>
-                    {selected ? "Now exploring" : expanded ? (genre.previewTitle ?? "Open this world") : "Explore titles"}
-                  </span>
-                </span>
-                <span className={styles.genreCardArrow} aria-hidden="true">↗</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {loadingGenres ? <p className={styles.loadingNote}>Finding your genres…</p> : null}
-      </section>
-
-      {selectedGenre ? (
-        <section id="account-feature" className={styles.featureSection} aria-live="polite">
-          <button type="button" className={styles.backButton} onClick={returnToGenres}>
-            <span aria-hidden="true">←</span> All genres
-          </button>
-
-          {loadingTitle ? (
-            <div className={`${styles.featureVisual} ${styles.featureLoading}`}>
-              <span className={styles.loadingPulse} />
-              <p>Finding a story in {selectedGenre.label}…</p>
+        <div className={styles.appMain}>
+          <header className={styles.topbar}>
+            <div className={styles.brand} aria-label="NIGHTOWL">
+              <img src="/nightowl-logo.png" alt="NIGHTOWL" />
             </div>
-          ) : null}
+            <button type="button" className={styles.profileButton} onClick={() => setSettingsOpen(true)} aria-label="Open account settings">
+              <span className={styles.avatar}>{email ? email.slice(0, 1).toUpperCase() : "N"}</span>
+              <span className={styles.profileName}>{email || "My Account"}</span>
+            </button>
+          </header>
 
-          {!loadingTitle && error ? (
-            <div className={styles.featureEmpty}>
-              <p className={styles.kicker}>{selectedGenre.label}</p>
-              <h2>That story couldn’t load.</h2>
-              <p>{error}</p>
-              <button type="button" className={styles.secondaryAction} onClick={() => void chooseGenre(selectedGenre)}>Try again</button>
-            </div>
-          ) : null}
-
-          {!loadingTitle && featuredTitle ? (
-            <>
+          {selectedGenre && featuredTitle ? (
+            <div className={styles.titlePage}>
               <div
-                className={styles.featureVisual}
-                style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg, rgba(4,5,7,.92) 0%, rgba(4,5,7,.62) 42%, rgba(4,5,7,.12) 100%), linear-gradient(0deg, rgba(4,5,7,.86), transparent 46%), url("${featuredTitle.backdropUrl}")` } : undefined}
+                className={styles.movieHero}
+                style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(7,8,10,.74),rgba(7,8,10,.08) 80%),linear-gradient(0deg,rgba(7,8,10,.5),transparent 48%),url("${featuredTitle.backdropUrl}")` } : undefined}
               >
-                <div className={styles.featureCopy}>
-                  <p className={styles.kicker}>{selectedGenre.eyebrow} <span>·</span> {selectedGenre.label}</p>
-                  <h2>{featuredTitle.title}</h2>
-                  <div className={styles.featureMeta}>
+                <button type="button" className={styles.backButton} onClick={clearFeature} aria-label="Back to genres">←</button>
+                <div className={styles.movieCopy}>
+                  <p className={styles.genreEyebrow}>{selectedGenre.label} <span>·</span> {selectedTypeLabel}</p>
+                  <h1>{featuredTitle.title}</h1>
+                  <div className={styles.movieMeta}>
                     {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
-                    <span>{featuredTitle.mediaType === "tv" ? "Series" : "Movie"}</span>
                     {featuredTitle.rating > 0 ? <span className={styles.rating}>★ {featuredTitle.rating.toFixed(1)}</span> : null}
                     {featuredTitle.genres.slice(0, 3).map((name) => <span key={name}>{name}</span>)}
                   </div>
                   <p className={styles.overview}>{featuredTitle.overview}</p>
-                  <div className={styles.featureActions}>
-                    <Link className={styles.primaryAction} href={watchHref(featuredTitle)}>▶ <span>Watch now</span></Link>
-                    <Link className={styles.secondaryAction} href={detailsHref(featuredTitle)}>Explore title</Link>
+                  <div className={styles.movieActions}>
+                    <Link href={watchHref(featuredTitle)} className={styles.watchButton}>▶ <span>Watch</span></Link>
+                    <WishlistButton movie={toWishlistMovie(featuredTitle)} className={styles.listButton} icon="plus" label="Add to My List" />
                   </div>
                 </div>
-                <span className={styles.featureScrim} />
               </div>
 
               {featuredTitle.gallery.length ? (
                 <div className={styles.stillGrid} aria-label={`Scenes from ${featuredTitle.title}`}>
-                  {featuredTitle.gallery.slice(0, 8).map((src, index) => (
+                  {featuredTitle.gallery.slice(0, 6).map((src, index) => (
                     <figure className={styles.still} key={src}>
-                      {/* TMDB scene still */}
                       <img src={src} alt={`${featuredTitle.title} scene ${index + 1}`} loading="lazy" />
                     </figure>
                   ))}
@@ -202,28 +215,41 @@ export default function AccountExperience() {
               ) : null}
 
               {featuredTitle.cast.length ? (
-                <section className={styles.castSection} aria-labelledby="account-cast-title">
-                  <div className={styles.castHeading}>
-                    <p className={styles.kicker}>THE PEOPLE BEHIND IT</p>
-                    <h2 id="account-cast-title">Cast</h2>
-                  </div>
+                <section className={styles.castSection} aria-label="Cast">
                   <div className={styles.castStrip}>
-                    {featuredTitle.cast.map((person) => (
+                    {featuredTitle.cast.slice(0, 8).map((person) => (
                       <article className={styles.castCard} key={person.id}>
                         <img src={person.imageUrl ?? ""} alt={person.name} loading="lazy" />
-                        <div>
-                          <h3>{person.name}</h3>
-                          <p>{person.character}</p>
-                        </div>
+                        <div><h2>{person.name}</h2><p>{person.character}</p></div>
                       </article>
                     ))}
                   </div>
                 </section>
               ) : null}
-            </>
-          ) : null}
-        </section>
-      ) : null}
+            </div>
+          ) : selectedGenre ? (
+            <div className={styles.loadingPanel} aria-live="polite">
+              <div className={styles.loadingMark} />
+              <p>{loadingTitle ? "Finding your title…" : error || "Loading your title…"}</p>
+              {!loadingTitle && error ? <button type="button" onClick={() => void chooseGenre(selectedGenre)}>Try again</button> : null}
+            </div>
+          ) : (
+            <section className={styles.genreScreen} aria-label="Choose a genre">
+              <div className={styles.genreStrip}>
+                {visibleGenres.map((genre) => (
+                  <button type="button" key={genre.id} className={styles.genreCard} onClick={() => void chooseGenre(genre)} aria-label={`Explore ${genre.label}`}>
+                    <span className={styles.genreShade} />
+                    <span className={styles.genreName}>{genre.label}</span>
+                    {genre.previewTitle ? <span className={styles.previewTitle}>{genre.previewTitle}</span> : null}
+                  </button>
+                ))}
+                {!visibleGenres.length ? <p className={styles.noGenres}>No genres match that search.</p> : null}
+                {loadingGenres ? <span className={styles.loadingNote}>LOADING</span> : null}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
