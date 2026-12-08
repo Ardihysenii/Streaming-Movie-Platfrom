@@ -229,7 +229,7 @@ export default function AccountExperience() {
         <div className={styles.appMain}>
           <header className={styles.topbar}>
             {selectedGenre ? (
-              <Link href="/account/" className={styles.brand} aria-label="MidSnack home">
+              <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
                 <img src="/account/midsnack-logo.png" alt="MidSnack" />
               </Link>
             ) : (
