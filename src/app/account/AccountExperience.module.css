@@ -505,7 +505,7 @@
 }
 
 .still {
-  animation: arrive 620ms cubic-bezier(.2,.72,.2,1) both;
+  animation: scene-arrive 620ms cubic-bezier(.2,.72,.2,1) both;
   margin: 0;
   min-height: 0;
   overflow: hidden;
@@ -581,7 +581,7 @@
 }
 
 @keyframes pulse { to { opacity: .35; transform: scaleX(.7); } }
-@keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes scene-arrive { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   .genreCard, .genreName, .previewTitle, .still, .still img, .loadingMark {
