@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { Credits } from "@/components/Credits";
 import { useNovaSettings } from "@/components/Providers";
 import { WishlistButton } from "@/components/MovieCard";
 import type { Movie } from "@/lib/types";
@@ -10,7 +11,7 @@ import {
   ACCOUNT_GENRES,
   loadGenreCards,
   loadGenreTitle,
-  type AccountGenre,
+  loadTitleDetails,
   type AccountGenreCard,
   type AccountMediaFilter,
   type AccountSortMode,
@@ -42,7 +43,7 @@ function toWishlistMovie(title: AccountTitle): Movie {
 export default function AccountExperience() {
   const { setSettingsOpen } = useNovaSettings();
   const [genres, setGenres] = useState<AccountGenreCard[]>([]);
-  const [selectedGenre, setSelectedGenre] = useState<AccountGenre | null>(null);
+  const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
@@ -98,7 +99,7 @@ export default function AccountExperience() {
     setError("");
   }, []);
 
-  const chooseGenre = useCallback(async (genre: AccountGenre) => {
+  const chooseGenre = useCallback(async (genre: AccountGenreCard) => {
     featureRequest.current?.abort();
     const controller = new AbortController();
     featureRequest.current = controller;
@@ -107,7 +108,9 @@ export default function AccountExperience() {
     setLoadingTitle(true);
     setError("");
     try {
-      const title = await loadGenreTitle(genre, controller.signal, mediaFilter, sortMode);
+      const title = genre.preview
+        ? await loadTitleDetails(genre.preview, controller.signal)
+        : await loadGenreTitle(genre, controller.signal, mediaFilter, sortMode);
       if (!controller.signal.aborted) setFeaturedTitle(title);
     } catch (reason) {
       if (!controller.signal.aborted) {
@@ -130,6 +133,7 @@ export default function AccountExperience() {
     ...genre,
     artworkUrl: null,
     previewTitle: null,
+    preview: null,
   }))).filter((genre) => genre.label.toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
   const selectedTypeLabel = mediaFilter === "movie" ? "MOVIES" : mediaFilter === "tv" ? "TV SHOWS" : "ALL STORIES";
@@ -221,16 +225,19 @@ export default function AccountExperience() {
               ) : null}
 
               {featuredTitle.cast.length ? (
-                <section className={styles.castSection} aria-label="Cast">
-                  <div className={styles.castStrip}>
-                    {featuredTitle.cast.slice(0, 8).map((person) => (
-                      <article className={styles.castCard} key={person.id}>
-                        <img src={person.imageUrl ?? ""} alt={person.name} loading="lazy" />
-                        <div><h2>{person.name}</h2><p>{person.character}</p></div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
+                <div className={`inner-page-content ${styles.accountCredits}`}>
+                  <Credits
+                    cast={featuredTitle.cast.map((person) => ({
+                      id: person.id,
+                      name: person.name,
+                      profile_path: null,
+                      profile_url: person.imageUrl,
+                      character: person.character,
+                    }))}
+                    directors={[]}
+                    variant="shahflix"
+                  />
+                </div>
               ) : null}
             </div>
           ) : selectedGenre ? (
