@@ -262,7 +262,7 @@ export default function AccountExperience() {
         <div className={styles.appMain}>
           <header className={styles.topbar}>
             <div className={styles.brand} aria-label="MidSnack">
-              <img src="/account/midsnack-logo.webp" alt="MidSnack" />
+              <img src="/account/midsnack-logo.png" alt="MidSnack" />
             </div>
             <button type="button" className={styles.profileButton} onClick={() => setSettingsOpen(true)} aria-label="Open account settings">
               <span className={styles.avatar}>{email ? email.slice(0, 1).toUpperCase() : "N"}</span>
