@@ -844,7 +844,7 @@
   left: 0;
   min-height: 76px;
   padding: 0;
-  pointer-events: none;
+  pointer-events: auto;
   position: absolute;
   right: 0;
   top: 0;
