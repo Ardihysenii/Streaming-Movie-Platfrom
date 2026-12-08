@@ -41,28 +41,6 @@
 
 .trailerVisible { opacity: 1; }
 
-.backButton {
-  align-items: center;
-  backdrop-filter: blur(14px);
-  background: rgba(10,11,13,.3);
-  border: 1px solid rgba(255,255,255,.48);
-  border-radius: 50%;
-  color: white;
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 1.25rem;
-  height: 44px;
-  justify-content: center;
-  left: clamp(22px, 4vw, 64px);
-  position: absolute;
-  top: clamp(82px, 11vh, 116px);
-  transition: background 180ms ease, transform 180ms ease;
-  width: 44px;
-  z-index: 5;
-}
-
-.backButton:hover { background: rgba(255,255,255,.2); transform: translateX(-2px); }
-
 .heroContent {
   inset: 0;
   pointer-events: none;
@@ -323,7 +301,7 @@
   letter-spacing: .1em;
 }
 
-.watchButton:focus-visible, .backButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.watchButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 
 @media (max-width: 900px) {
   .movieCopy { max-width: 45vw; }
@@ -349,7 +327,6 @@
     width: max(100%, 177.78vh);
   }
 
-  .backButton { top: 76px; }
 
   .heroContent { inset: 0; }
 
@@ -410,5 +387,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trailerFrame, .watchButtonIcon, .backButton { transition: none; }
+  .trailerFrame, .watchButtonIcon { transition: none; }
 }
