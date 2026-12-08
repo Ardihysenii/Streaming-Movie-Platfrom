@@ -34,7 +34,6 @@ export type AccountTitle = {
   popularity: number;
   runtimeMinutes: number | null;
   trailerKey: string | null;
-  titleLogoUrl: string | null;
   backdropUrl: string | null;
   posterUrl: string | null;
   posterPath: string | null;
@@ -83,6 +82,8 @@ type TmdbImage = {
   width?: number;
   height?: number;
   vote_average?: number;
+  vote_count?: number;
+  aspect_ratio?: number;
   iso_639_1?: string | null;
 };
 
@@ -96,7 +97,7 @@ type TmdbDetails = TmdbListItem & {
     cast?: Array<{ id: number; name: string; character?: string; profile_path?: string | null }>;
     crew?: Array<{ name: string; job?: string }>;
   };
-  images?: { backdrops?: TmdbImage[]; logos?: TmdbImage[] };
+  images?: { backdrops?: TmdbImage[] };
 };
 
 function image(path: string | null | undefined, size: string) {
@@ -181,7 +182,6 @@ function toAccountTitle(item: TmdbListItem, mediaType: "movie" | "tv"): AccountT
     popularity: Number(item.popularity) || 0,
     runtimeMinutes: null,
     trailerKey: null,
-    titleLogoUrl: null,
     backdropUrl: image(item.backdrop_path, "original"),
     posterUrl: image(item.poster_path, "w500"),
     posterPath: item.poster_path ?? null,
@@ -223,20 +223,18 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     ?? videos.find((video) => video.type === "Trailer")
     ?? videos.find((video) => video.official)
     ?? videos[0];
-  const logos = [...(details.images?.logos ?? [])].filter((entry) => entry.file_path);
-  const logoLanguageRank = (language: string | null | undefined) => language === "en" ? 0 : language === null || !language ? 1 : 2;
-  logos.sort((a, b) => logoLanguageRank(a.iso_639_1) - logoLanguageRank(b.iso_639_1)
-    || (b.vote_average ?? 0) - (a.vote_average ?? 0)
-    || (b.width ?? 0) - (a.width ?? 0));
-  const preferredLogo = logos[0];
   const backdrops = [...(details.images?.backdrops ?? [])]
-    .filter((entry) => entry.file_path && entry.width && entry.width >= 900)
-    .sort((a, b) => {
-      const languageRank = (language: string | null | undefined) => language === "en" ? 0 : language === null || !language ? 1 : 2;
-      return languageRank(a.iso_639_1) - languageRank(b.iso_639_1)
-        || (b.vote_average ?? 0) - (a.vote_average ?? 0)
-        || (b.width ?? 0) - (a.width ?? 0);
-    });
+    .filter((entry) =>
+      entry.file_path
+      && (entry.width ?? 0) >= 1200
+      && (entry.aspect_ratio ?? ((entry.width ?? 0) / Math.max(entry.height ?? 1, 1))) >= 1.6
+      && !entry.iso_639_1,
+    )
+    .sort((a, b) =>
+      (b.vote_average ?? 0) - (a.vote_average ?? 0)
+      || (b.vote_count ?? 0) - (a.vote_count ?? 0)
+      || (b.width ?? 0) - (a.width ?? 0),
+    );
   const heroBackdrop = backdrops[0];
   const galleryBackdrops = backdrops.slice(0, 16)
     .map((entry) => image(entry.file_path, "w1280"))
@@ -251,8 +249,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     popularity: Number(details.popularity) || title.popularity,
     runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
     trailerKey: preferredTrailer?.key ?? null,
-    titleLogoUrl: image(preferredLogo?.file_path, "w780") ?? title.titleLogoUrl,
-    backdropUrl: image(heroBackdrop?.file_path, "original") ?? image(details.backdrop_path, "original") ?? title.backdropUrl ?? image(details.poster_path, "w1280"),
+    backdropUrl: image(heroBackdrop?.file_path, "original") ?? image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,
     posterPath: details.poster_path ?? title.posterPath,
     backdropPath: details.backdrop_path ?? title.backdropPath,
