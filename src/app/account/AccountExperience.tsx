@@ -66,9 +66,14 @@ export default function AccountExperience() {
   useEffect(() => {
     const controller = new AbortController();
     loadGenreCards(controller.signal)
-      .then(setGenres)
+      .then((cards) => {
+        setGenres(cards);
+        if (!cards.some((genre) => genre.artworkUrl)) {
+          setError("TMDB artwork did not load. Check the TMDB API key in Vercel and redeploy.");
+        }
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setError("Genres could not be loaded right now.");
+        if (!controller.signal.aborted) setError("TMDB genres could not be loaded. Check the TMDB API key in Vercel and redeploy.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoadingGenres(false);
@@ -245,6 +250,7 @@ export default function AccountExperience() {
                   </button>
                 ))}
                 {!visibleGenres.length ? <p className={styles.noGenres}>No genres match that search.</p> : null}
+                {!loadingGenres && error && !selectedGenre ? <p className={styles.loadError} role="alert">{error}</p> : null}
                 {loadingGenres ? <span className={styles.loadingNote}>LOADING</span> : null}
               </div>
             </section>
