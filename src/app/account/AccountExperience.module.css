@@ -1456,3 +1456,24 @@
     grid-auto-rows: clamp(235px, 65vw, 330px);
   }
 }
+
+
+/* Restore the desktop genre-card hover spread without changing its resting layout. */
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
+    align-items: center;
+    display: flex;
+    height: var(--genre-panel-row-height);
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel {
+    flex: 1 1 0;
+    transition: flex-grow 760ms cubic-bezier(.2,.75,.18,1), height 560ms cubic-bezier(.2,.72,.18,1), filter 420ms ease, background-position 900ms ease;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible {
+    flex-grow: 1.8;
+    transform: none;
+  }
+}
