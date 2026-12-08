@@ -62,6 +62,17 @@ export const ACCOUNT_GENRES: AccountGenre[] = [
   { id: "history", label: "History", eyebrow: "Across time", movieGenres: [36], tvGenres: [10768] },
 ];
 
+const ACCOUNT_GENRE_SPOTLIGHT_IDS: Record<string, number> = {
+  action: 76341, // Mad Max: Fury Road
+  anime: 129, // Spirited Away
+  thriller: 210577, // Gone Girl
+  fantasy: 157336, // Interstellar
+  drama: 244786, // Whiplash
+  crime: 238, // The Godfather
+  horror: 694, // The Shining
+  history: 424, // Schindler's List
+};
+
 type TmdbListItem = {
   id: number;
   title?: string;
@@ -160,6 +171,7 @@ async function discoverGenre(
 export type AccountGenreShelf = {
   genre: AccountGenre;
   titles: AccountTitle[];
+  spotlight: AccountTitle | null;
 };
 
 function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: AccountSortMode) {
@@ -222,6 +234,17 @@ export async function loadGenreShelves(
       ? ["movie", "tv"]
       : [mediaFilter];
     const lists = await Promise.all(mediaTypes.map((type) => discoverBestGenre(type, genre, signal, sortMode)));
+    const movieItems = mediaTypes.includes("movie") ? lists[mediaTypes.indexOf("movie")] ?? [] : [];
+    const spotlightId = ACCOUNT_GENRE_SPOTLIGHT_IDS[genre.id];
+    let spotlightItem: TmdbListItem | null | undefined = movieItems.find((item) => item.id === spotlightId);
+    if (!spotlightItem && mediaTypes.includes("movie")) {
+      try {
+        spotlightItem = await tmdb<TmdbDetails>("/movie/" + spotlightId, {}, signal);
+      } catch (error) {
+        if (signal.aborted) throw error;
+      }
+    }
+    spotlightItem ??= movieItems.find((item) => item.poster_path || item.backdrop_path) ?? null;
     const unique = new Map<string, { item: TmdbListItem; type: "movie" | "tv" }>();
     lists.forEach((items, index) => {
       const type = mediaTypes[index];
@@ -240,6 +263,7 @@ export async function loadGenreShelves(
     return {
       genre,
       titles: ranked.slice(0, 8).map(({ item, type }) => toAccountTitle(item, type)),
+      spotlight: spotlightItem ? toAccountTitle(spotlightItem, "movie") : null,
     };
   }));
 }

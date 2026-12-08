@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { useNovaSettings } from "@/components/Providers";
@@ -194,6 +194,19 @@ export default function AccountExperience() {
     }))
     .filter((shelf) => !normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0);
 
+  const genreSpotlights = useMemo(() => {
+    const usedMovieIds = new Set<number>();
+    return ACCOUNT_GENRES.map((genre) => {
+      const shelf = genreShelves.find((candidate) => candidate.genre.id === genre.id);
+      let title = shelf?.spotlight ?? null;
+      if (!title || usedMovieIds.has(title.id)) {
+        title = shelf?.titles.find((candidate) => candidate.mediaType === "movie" && !usedMovieIds.has(candidate.id)) ?? null;
+      }
+      if (title) usedMovieIds.add(title.id);
+      return { genre, title };
+    });
+  }, [genreShelves]);
+
   const cardGenre = (genre: AccountGenreCard) => genre;
   const ambientImage = featuredTitle?.backdropUrl ?? null;
   const ambientStyle: CSSProperties = ambientImage
@@ -379,17 +392,23 @@ export default function AccountExperience() {
                 <>
                   <section className={styles.genreShowcase} aria-label="Genre categories">
                     <div className={styles.genrePanelGrid}>
-                      {ACCOUNT_GENRES.map((genre, index) => {
-                        const matchingTitle = genreShelves.find((shelf) => shelf.genre.id === genre.id)?.titles[0];
-                        const cover = matchingTitle?.backdropUrl ?? matchingTitle?.posterUrl ?? null;
+                      {genreSpotlights.map(({ genre, title: matchingTitle }, index) => {
+                        const cover = matchingTitle?.posterUrl ?? matchingTitle?.backdropUrl ?? null;
+                        const card = matchingTitle ? {
+                          ...genre,
+                          artworkUrl: matchingTitle.backdropUrl ?? matchingTitle.posterUrl,
+                          previewTitle: matchingTitle.title,
+                          preview: matchingTitle,
+                        } : null;
                         return (
                           <button
                             type="button"
                             className={styles.genrePanel}
                             key={genre.id}
+                            disabled={!matchingTitle}
                             style={cover ? { backgroundImage: `linear-gradient(0deg,rgba(5,6,8,.84),rgba(5,6,8,.1) 70%),url("${cover}")` } : undefined}
-                            onClick={() => document.getElementById(`genre-${genre.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                            aria-label={`Explore ${genre.label}`}
+                            onClick={() => card && matchingTitle && void openCatalogTitle(matchingTitle, card)}
+                            aria-label={matchingTitle ? `Open ${matchingTitle.title} from ${genre.label}` : `Loading ${genre.label} pick`}
                           >
                             <span className={styles.genrePanelIndex}>{String(index + 1).padStart(2, "0")}</span>
                             <span className={styles.genrePanelLabel}>{genre.label}</span>

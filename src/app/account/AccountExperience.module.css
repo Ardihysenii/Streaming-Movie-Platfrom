@@ -1284,6 +1284,7 @@
   position: relative;
   transition: height 560ms cubic-bezier(.2,.72,.18,1), transform 620ms cubic-bezier(.2,.72,.18,1), filter 420ms ease, background-position 900ms ease;
 }
+.genrePanel:disabled { cursor: wait; }
 .genrePanel:nth-child(1) { height: 78%; transform: translateY(-3%); }
 .genrePanel:nth-child(2) { height: 94%; transform: translateY(0); }
 .genrePanel:nth-child(3) { height: 69%; transform: translateY(8%); }
