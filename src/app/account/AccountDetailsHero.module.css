@@ -102,6 +102,55 @@
   text-transform: uppercase;
 }
 
+.titleLockup {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  width: fit-content;
+}
+
+.featuredStudio {
+  align-items: center;
+  align-self: center;
+  color: rgba(255,255,255,.92);
+  display: flex;
+  justify-content: center;
+  margin: 0 0 7px;
+  max-width: 60%;
+  min-height: 24px;
+}
+
+.featuredStudio img {
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,.55));
+  max-height: 30px;
+  max-width: 148px;
+  object-fit: contain;
+  width: auto;
+}
+
+.featuredStudio span {
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.titleTagline {
+  align-self: center;
+  color: rgba(245,237,213,.88);
+  font-size: clamp(.68rem, .86vw, .9rem);
+  font-weight: 600;
+  letter-spacing: .15em;
+  line-height: 1.4;
+  margin: 8px 0 0;
+  max-width: 100%;
+  text-align: center;
+  text-shadow: 0 3px 18px rgba(0,0,0,.72);
+  text-transform: uppercase;
+}
+
 .movieTitle {
   color: #f5edd5;
   font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
@@ -110,7 +159,7 @@
   font-weight: 900;
   letter-spacing: -.025em;
   line-height: .88;
-  margin: 0 0 21px;
+  margin: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
   text-shadow: 0 6px 36px rgba(0,0,0,.56);
@@ -314,10 +363,10 @@
 
   .heroRating { margin-bottom: 12px; }
   .genreEyebrow { margin-bottom: 9px; }
-  .movieTitle {
-    font-size: clamp(2.8rem, 11vw, 5.2rem);
-    margin-bottom: 14px;
-  }
+  .movieTitle { font-size: clamp(2.8rem, 11vw, 5.2rem); }
+  .featuredStudio { margin-bottom: 6px; min-height: 20px; }
+  .featuredStudio img { max-height: 23px; max-width: 112px; }
+  .titleTagline { font-size: .61rem; letter-spacing: .11em; margin-top: 6px; }
 
   .movieMeta {
     align-items: flex-start;
