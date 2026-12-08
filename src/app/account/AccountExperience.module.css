@@ -76,13 +76,13 @@
 }
 
 .sidebarSearch {
-  align-items: center;
+  align-items: stretch;
   border-bottom: 1px solid rgba(255,255,255,.05);
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 66px;
-  padding: 0 8px;
+  padding: 0 clamp(10px, 1.6vw, 24px);
 }
 
 .searchToggle {
@@ -93,8 +93,9 @@
   display: flex;
   font-size: clamp(.48rem, .7vw, .72rem);
   gap: 10px;
-  justify-content: center;
-  padding: 10px 4px;
+  justify-content: flex-start;
+  padding: 10px 0;
+  text-align: left;
   text-transform: none;
   width: 100%;
 }
@@ -263,17 +264,23 @@
   overflow: hidden;
   padding: 0;
   position: relative;
-  transition: flex 620ms cubic-bezier(.19,.72,.2,1), height 420ms cubic-bezier(.19,.72,.2,1), filter 280ms ease, box-shadow 280ms ease;
+  transition:
+    flex 820ms cubic-bezier(.22,.75,.2,1),
+    height 820ms cubic-bezier(.22,.75,.2,1),
+    transform 820ms cubic-bezier(.22,.75,.2,1),
+    filter 420ms ease,
+    box-shadow 520ms ease;
+  will-change: flex, height, transform;
 }
 
-.genreCard:nth-child(1) { flex-grow: 1.05; height: 88%; transform: translateY(-2%); }
-.genreCard:nth-child(2) { flex-grow: .88; height: 82%; transform: translateY(-1%); }
-.genreCard:nth-child(3) { flex-grow: .94; height: 76%; transform: translateY(2%); }
-.genreCard:nth-child(4) { flex-grow: 1; height: 82%; transform: translateY(-1%); }
-.genreCard:nth-child(5) { flex-grow: 1.15; height: 88%; transform: translateY(-2%); }
-.genreCard:nth-child(6) { flex-grow: 1; height: 80%; transform: translateY(2%); }
-.genreCard:nth-child(7) { flex-grow: .92; height: 76%; transform: translateY(1%); }
-.genreCard:nth-child(8) { flex-grow: 1.06; height: 86%; transform: translateY(-2%); }
+.genreCard:nth-child(1) { flex-grow: 1.05; height: 82%; transform: translateY(-5%); }
+.genreCard:nth-child(2) { flex-grow: .88; height: 96%; transform: translateY(0); }
+.genreCard:nth-child(3) { flex-grow: .94; height: 70%; transform: translateY(10%); }
+.genreCard:nth-child(4) { flex-grow: 1; height: 87%; transform: translateY(-3%); }
+.genreCard:nth-child(5) { flex-grow: 1.15; height: 78%; transform: translateY(6%); }
+.genreCard:nth-child(6) { flex-grow: 1; height: 92%; transform: translateY(-1%); }
+.genreCard:nth-child(7) { flex-grow: .92; height: 72%; transform: translateY(9%); }
+.genreCard:nth-child(8) { flex-grow: 1.06; height: 85%; transform: translateY(-4%); }
 
 .genreCard::before {
   background:
@@ -291,7 +298,7 @@
   filter: brightness(1.14);
   height: 100%;
   outline: none;
-  transform: none;
+  transform: translateY(0) scale(1.015);
   box-shadow: 0 22px 48px rgba(0,0,0,.42);
   z-index: 1;
 }
@@ -315,7 +322,7 @@
   right: 5px;
   text-align: center;
   text-shadow: 0 1px 5px #000;
-  transition: font-size 250ms ease, text-align 250ms ease, left 300ms ease, right 300ms ease;
+  transition: font-size 420ms cubic-bezier(.22,.75,.2,1), text-align 420ms ease, left 520ms ease, right 520ms ease;
 }
 
 .genreCard:hover .genreName,
