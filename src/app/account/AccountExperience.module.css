@@ -1372,6 +1372,17 @@
   --genre-panel-row-height: clamp(360px, 62svh, 760px);
   --genre-showcase-gap: clamp(46px, 6vw, 82px);
 }
+.appFrameHome:not(.appFrameSelected)::before {
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--sidebar-width) - .5px), rgba(255,255,255,.09) calc(var(--sidebar-width) - .5px), rgba(255,255,255,.09) calc(var(--sidebar-width) + .5px), transparent calc(var(--sidebar-width) + .5px)),
+    linear-gradient(90deg, transparent calc(50% - .5px), rgba(255,255,255,.07) calc(50% - .5px), rgba(255,255,255,.07) calc(50% + .5px), transparent calc(50% + .5px)),
+    linear-gradient(90deg, transparent calc(100% - var(--sidebar-width) - .5px), rgba(255,255,255,.07) calc(100% - var(--sidebar-width) - .5px), rgba(255,255,255,.07) calc(100% - var(--sidebar-width) + .5px), transparent calc(100% - var(--sidebar-width) + .5px));
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
 .appFrame:not(.appFrameSelected) {
   display: block;
   height: auto;
@@ -1400,6 +1411,13 @@
 }
 .appFrameHome:not(.appFrameSelected) > .sidebar {
   height: 100dvh;
+  border-right: 0;
+}
+.appFrameHome:not(.appFrameSelected) .sideNav {
+  padding-left: calc(clamp(10px, 1.6vw, 24px) + 23px);
+}
+.appFrameHome:not(.appFrameSelected) .topbar {
+  border-bottom: 0;
 }
 .appFrame:not(.appFrameSelected) .catalogHome {
   --catalog-gutter: clamp(18px, 4.2vw, 68px);
@@ -1416,12 +1434,21 @@
 .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
   grid-auto-rows: var(--genre-panel-row-height);
 }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(1) { height: 87%; transform: translateY(-6%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(2) { height: 88%; transform: translateY(-3%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(3) { height: 92%; transform: translateY(1%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(4) { height: 89%; transform: translateY(-3%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(5) { height: 91%; transform: translateY(-2%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(6) { height: 80%; transform: translateY(3%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(7) { height: 86%; transform: translateY(-1%); }
+.appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(8) { height: 87%; transform: translateY(-6%); }
 @media (max-width: 1050px) {
   .appFrameHome:not(.appFrameSelected) {
     --genre-panel-row-height: clamp(280px, 42vw, 430px);
   }
 }
 @media (max-width: 720px) {
+  .appFrameHome:not(.appFrameSelected)::before { display: none; }
   .appFrame:not(.appFrameSelected) {
     display: block;
     height: auto;
@@ -1460,6 +1487,7 @@
   .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
     grid-auto-rows: clamp(235px, 65vw, 330px);
   }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(n) { height: 84%; transform: none; }
 }
 
 

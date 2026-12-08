@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
+import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
+import type { Movie } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
 import heroStyles from "./AccountDetailsHero.module.css";
 import {
@@ -212,11 +214,18 @@ export default function AccountExperience() {
   const ambientStyle: CSSProperties = ambientImage
     ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
     : {};
-  const runtimeLabel = featuredTitle?.runtimeMinutes
-    ? featuredTitle.runtimeMinutes >= 60
-      ? `${Math.floor(featuredTitle.runtimeMinutes / 60)}H ${featuredTitle.runtimeMinutes % 60}MIN`
-      : `${featuredTitle.runtimeMinutes} MIN`
-    : null;
+  const wishlistMovie = useMemo<Movie | null>(() => featuredTitle ? ({
+    id: featuredTitle.id,
+    tmdb_id: featuredTitle.id,
+    media_type: featuredTitle.mediaType,
+    title: featuredTitle.title,
+    overview: featuredTitle.overview,
+    poster_path: featuredTitle.posterPath,
+    backdrop_path: featuredTitle.backdropPath,
+    release_date: featuredTitle.releaseDate,
+    vote_average: featuredTitle.rating,
+    genre_ids: [],
+  }) : null, [featuredTitle]);
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
@@ -328,17 +337,21 @@ export default function AccountExperience() {
                         <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "RELEASED" : "YEAR"}</b><span>{featuredTitle.year}</span></p>
                       ) : null}
                     </div>
-                  </section>
-                  <aside className={heroStyles.heroSide} aria-label="Title summary and watch action">
-                    <p className={heroStyles.overview}>{featuredTitle.overview}</p>
-                    <div className={heroStyles.heroActions}>
-                      <Link href={watchHref(featuredTitle)} className={heroStyles.watchButton} aria-label={`Watch ${featuredTitle.title}`}>
-                        {runtimeLabel ? <span className={heroStyles.runtimeLabel}>{runtimeLabel}</span> : null}
-                        <span className={heroStyles.watchButtonIcon} aria-hidden="true">▶</span>
-                        <span className={heroStyles.watchButtonText}>WATCH</span>
+                    <div className={heroStyles.heroButtons}>
+                      <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
+                        <span aria-hidden="true">▶</span>
+                        Play
                       </Link>
+                      {wishlistMovie ? (
+                        <WishlistButton
+                          movie={wishlistMovie}
+                          className={heroStyles.myListButton}
+                          icon="plus"
+                          label="My List"
+                        />
+                      ) : null}
                     </div>
-                  </aside>
+                  </section>
                 </div>
               </div>
 
@@ -393,7 +406,7 @@ export default function AccountExperience() {
                   <section className={styles.genreShowcase} aria-label="Genre categories">
                     <div className={styles.genrePanelGrid}>
                       {genreSpotlights.map(({ genre, title: matchingTitle }, index) => {
-                        const cover = matchingTitle?.posterUrl ?? matchingTitle?.backdropUrl ?? null;
+                        const cover = matchingTitle?.backdropUrl ?? matchingTitle?.posterUrl ?? null;
                         const card = matchingTitle ? {
                           ...genre,
                           artworkUrl: matchingTitle.backdropUrl ?? matchingTitle.posterUrl,
