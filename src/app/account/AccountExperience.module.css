@@ -161,8 +161,16 @@
   min-width: 0;
 }
 
-.appFrameSelected { height: auto; min-height: 100vh; min-height: 100dvh; }
-.appFrameSelected .appMain { grid-template-rows: 66px auto; }
+.appFrameSelected {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.appFrameSelected .sidebar { display: none; }
+.appFrameSelected .appMain { grid-column: 1; grid-row: 1; grid-template-rows: 66px auto; }
+.appFrameSelected .brand { left: 50%; }
 
 .topbar {
   align-items: center;
@@ -515,12 +523,12 @@
   will-change: transform;
 }
 
-.still:nth-child(1) { height: 17%; left: 0%; top: 10%; width: 11%; }
-.still:nth-child(2) { height: 50%; left: 13%; top: 36%; width: 20%; }
-.still:nth-child(3) { height: 28%; left: 63%; top: 19%; width: 25%; }
-.still:nth-child(4) { height: 15%; left: 12%; top: 78%; width: 12%; }
-.still:nth-child(5) { height: 22%; left: 48%; top: 73%; width: 18%; }
-.still:nth-child(6) { height: 18%; left: 92%; top: 50%; width: 8%; }
+.still:nth-of-type(1) { height: 17%; left: 0%; top: 10%; width: 11%; }
+.still:nth-of-type(2) { height: 50%; left: 13%; top: 36%; width: 20%; }
+.still:nth-of-type(3) { height: 28%; left: 63%; top: 19%; width: 25%; }
+.still:nth-of-type(4) { height: 15%; left: 12%; top: 78%; width: 12%; }
+.still:nth-of-type(5) { height: 22%; left: 48%; top: 73%; width: 18%; }
+.still:nth-of-type(6) { height: 18%; left: 92%; top: 50%; width: 8%; }
 
 .galleryTitle {
   color: #fff;
@@ -675,12 +683,12 @@
   .movieActions { margin-top: 24px; }
   .sidebar { position: fixed; }
   .stillGrid { height: clamp(420px, 130vw, 600px); }
-  .still:nth-child(1) { height: 17%; left: 3%; top: 8%; width: 25%; }
-  .still:nth-child(2) { height: 38%; left: 22%; top: 30%; width: 45%; }
-  .still:nth-child(3) { height: 21%; left: 64%; top: 10%; width: 31%; }
-  .still:nth-child(4) { height: 14%; left: 9%; top: 76%; width: 22%; }
-  .still:nth-child(5) { height: 20%; left: 46%; top: 74%; width: 34%; }
-  .still:nth-child(6) { height: 16%; left: 84%; top: 51%; width: 14%; }
+  .still:nth-of-type(1) { height: 17%; left: 3%; top: 8%; width: 25%; }
+  .still:nth-of-type(2) { height: 38%; left: 22%; top: 30%; width: 45%; }
+  .still:nth-of-type(3) { height: 21%; left: 64%; top: 10%; width: 31%; }
+  .still:nth-of-type(4) { height: 14%; left: 9%; top: 76%; width: 22%; }
+  .still:nth-of-type(5) { height: 20%; left: 46%; top: 74%; width: 34%; }
+  .still:nth-of-type(6) { height: 16%; left: 84%; top: 51%; width: 14%; }
   .galleryTitle { font-size: clamp(1.05rem, 5vw, 1.5rem); left: 42%; top: 47%; }
   .castStrip { grid-auto-columns: 94px; }
 }
