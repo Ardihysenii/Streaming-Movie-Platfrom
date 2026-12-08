@@ -1364,3 +1364,95 @@
 @media (prefers-reduced-motion: reduce) {
   .genrePanel, .genrePanel::before, .genrePanelLabel { transition-duration: .01ms !important; }
 }
+
+/* The account sidebar belongs to the opening hero and never reserves a catalog column. */
+.appFrameHome:not(.appFrameSelected) {
+  --catalog-top-gap: clamp(26px, 4vw, 58px);
+  --genre-panel-row-height: clamp(300px, 46vw, 540px);
+  --genre-showcase-gap: clamp(46px, 6vw, 82px);
+}
+.appFrame:not(.appFrameSelected) {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+}
+.appFrame:not(.appFrameSelected) > .appMain {
+  display: block;
+  grid-column: auto;
+  grid-row: auto;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+}
+.appFrame:not(.appFrameSelected) .brand { left: 50%; }
+.appFrame:not(.appFrameSelected) > .sidebar {
+  height: 100dvh;
+  left: 0;
+  min-height: 0;
+  position: absolute;
+  top: 0;
+  width: var(--sidebar-width);
+  z-index: 12;
+}
+.appFrameHome:not(.appFrameSelected) > .sidebar {
+  height: calc(66px + var(--catalog-top-gap) + var(--genre-panel-row-height) + var(--genre-showcase-gap));
+}
+.appFrame:not(.appFrameSelected) .catalogHome {
+  --catalog-gutter: clamp(18px, 4.2vw, 68px);
+  padding: var(--catalog-top-gap, clamp(26px, 4vw, 58px)) var(--catalog-gutter) 88px;
+}
+.appFrameHome:not(.appFrameSelected) .genreShowcase {
+  margin-left: var(--sidebar-width);
+  margin-bottom: var(--genre-showcase-gap);
+}
+.appFrameHome:not(.appFrameSelected) .genrePanelGrid {
+  grid-auto-rows: var(--genre-panel-row-height);
+}
+@media (max-width: 1050px) {
+  .appFrameHome:not(.appFrameSelected) {
+    --genre-panel-row-height: clamp(280px, 42vw, 430px);
+  }
+}
+@media (max-width: 720px) {
+  .appFrame:not(.appFrameSelected) {
+    display: block;
+    height: auto;
+  }
+  .appFrame:not(.appFrameSelected) > .appMain {
+    display: block;
+    margin: 0;
+    min-height: 100dvh;
+    width: 100%;
+  }
+  .appFrame:not(.appFrameSelected) .topbar {
+    position: sticky;
+    top: 0;
+  }
+  .appFrame:not(.appFrameSelected) .catalogHome {
+    padding: 90px 0 86px;
+  }
+  .appFrame:not(.appFrameSelected) > .sidebar {
+    align-items: center;
+    bottom: auto;
+    height: 48px;
+    left: 0;
+    min-height: 48px;
+    padding: 0 10px;
+    position: absolute;
+    right: 0;
+    top: 62px;
+    width: 100%;
+    z-index: 12;
+  }
+  .appFrameHome:not(.appFrameSelected) .genreShowcase {
+    --genre-panel-row-height: calc(2 * clamp(235px, 65vw, 330px) + 8px);
+    --genre-showcase-gap: 34px;
+    margin-left: 17px;
+  }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
+    grid-auto-rows: clamp(235px, 65vw, 330px);
+  }
+}

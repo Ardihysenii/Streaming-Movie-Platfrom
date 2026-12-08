@@ -207,7 +207,7 @@ export default function AccountExperience() {
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
-      <div className={`${styles.appFrame} ${selectedGenre ? styles.appFrameSelected : ""}`}>
+      <div className={`${styles.appFrame} ${activeSection === "home" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
             <button
@@ -377,14 +377,7 @@ export default function AccountExperience() {
             <section className={styles.catalogHome} aria-label="Browse movies and series">
               {activeSection === "home" ? (
                 <>
-                  <section className={styles.genreShowcase} aria-label="Explore genres">
-                    <div className={styles.genreShowcaseHeading}>
-                      <div>
-                        <p className={styles.catalogEyebrow}>FIND YOUR NEXT WORLD</p>
-                        <h1>Explore by genre</h1>
-                      </div>
-                      <span>8 WORLDS · ONE SCREEN</span>
-                    </div>
+                  <section className={styles.genreShowcase} aria-label="Genre categories">
                     <div className={styles.genrePanelGrid}>
                       {ACCOUNT_GENRES.map((genre, index) => {
                         const matchingTitle = genreShelves.find((shelf) => shelf.genre.id === genre.id)?.titles[0];
