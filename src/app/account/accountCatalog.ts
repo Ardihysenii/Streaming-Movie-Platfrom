@@ -121,6 +121,21 @@ function image(path: string | null | undefined, size: string) {
   return path ? IMAGE_BASE + "/" + size + path : null;
 }
 
+function cleanBackdropPath(details: TmdbDetails) {
+  return [...(details.images?.backdrops ?? [])]
+    .filter((entry) =>
+      entry.file_path
+      && !entry.iso_639_1
+      && (entry.width ?? 0) >= 780
+      && (entry.aspect_ratio ?? ((entry.width ?? 0) / Math.max(entry.height ?? 1, 1))) >= 1.6,
+    )
+    .sort((a, b) =>
+      (b.vote_average ?? 0) - (a.vote_average ?? 0)
+      || (b.vote_count ?? 0) - (a.vote_count ?? 0)
+      || (b.width ?? 0) - (a.width ?? 0),
+    )[0]?.file_path ?? details.backdrop_path ?? null;
+}
+
 function currentDate() {
   const now = new Date();
   return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
@@ -233,20 +248,23 @@ export async function loadGenreShelves(
     const mediaTypes: Array<"movie" | "tv"> = mediaFilter === "all"
       ? ["movie", "tv"]
       : [mediaFilter];
-    const lists = await Promise.all(mediaTypes.map((type) => discoverBestGenre(type, genre, signal, sortMode)));
-    const movieItems = mediaTypes.includes("movie") ? lists[mediaTypes.indexOf("movie")] ?? [] : [];
     const spotlight = ACCOUNT_GENRE_SPOTLIGHTS[genre.id];
+    const spotlightRequest = spotlight
+      ? tmdb<TmdbDetails>(`/${spotlight.mediaType}/${spotlight.id}`, { append_to_response: "images" }, signal)
+        .catch((error) => {
+          if (signal.aborted) throw error;
+          return null;
+        })
+      : Promise.resolve(null);
+    const [lists, spotlightDetails] = await Promise.all([
+      Promise.all(mediaTypes.map((type) => discoverBestGenre(type, genre, signal, sortMode))),
+      spotlightRequest,
+    ]);
+    const movieItems = mediaTypes.includes("movie") ? lists[mediaTypes.indexOf("movie")] ?? [] : [];
     const spotlightItems = spotlight?.mediaType === "tv"
       ? (mediaTypes.includes("tv") ? lists[mediaTypes.indexOf("tv")] ?? [] : [])
       : movieItems;
-    let spotlightItem: TmdbListItem | null | undefined = spotlightItems.find((item) => item.id === spotlight?.id);
-    if (!spotlightItem && spotlight) {
-      try {
-        spotlightItem = await tmdb<TmdbDetails>(`/${spotlight.mediaType}/${spotlight.id}`, {}, signal);
-      } catch (error) {
-        if (signal.aborted) throw error;
-      }
-    }
+    let spotlightItem: TmdbListItem | null | undefined = spotlightDetails ?? spotlightItems.find((item) => item.id === spotlight?.id);
     const fallbackItems = spotlight?.mediaType === "tv" && mediaTypes.includes("tv")
       ? lists[mediaTypes.indexOf("tv")] ?? []
       : movieItems;
@@ -266,10 +284,26 @@ export async function loadGenreShelves(
         || (b.item.vote_count ?? 0) - (a.item.vote_count ?? 0)
         || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
     });
+    let spotlightTitle = spotlightItem
+      ? toAccountTitle(spotlightItem, spotlight?.mediaType ?? "movie")
+      : null;
+    if (spotlightTitle && spotlightItem && "images" in spotlightItem && spotlightItem.images) {
+      const backdropPath = cleanBackdropPath(spotlightItem as TmdbDetails);
+      spotlightTitle = {
+        ...spotlightTitle,
+        backdropPath,
+        backdropUrl: image(backdropPath, "w780") ?? spotlightTitle.backdropUrl,
+      };
+    } else if (spotlightTitle?.backdropPath) {
+      spotlightTitle = {
+        ...spotlightTitle,
+        backdropUrl: image(spotlightTitle.backdropPath, "w780") ?? spotlightTitle.backdropUrl,
+      };
+    }
     return {
       genre,
       titles: ranked.slice(0, 8).map(({ item, type }) => toAccountTitle(item, type)),
-      spotlight: spotlightItem ? toAccountTitle(spotlightItem, spotlight?.mediaType ?? "movie") : null,
+      spotlight: spotlightTitle,
     };
   }));
 }

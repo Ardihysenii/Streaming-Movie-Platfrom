@@ -406,7 +406,7 @@ export default function AccountExperience() {
                   <section className={styles.genreShowcase} aria-label="Genre categories">
                     <div className={styles.genrePanelGrid}>
                       {genreSpotlights.map(({ genre, title: matchingTitle }, index) => {
-                        const cover = matchingTitle?.backdropUrl ?? matchingTitle?.posterUrl ?? null;
+                        const cover = matchingTitle?.backdropUrl ?? null;
                         const card = matchingTitle ? {
                           ...genre,
                           artworkUrl: matchingTitle.backdropUrl ?? matchingTitle.posterUrl,
@@ -419,10 +419,19 @@ export default function AccountExperience() {
                             className={styles.genrePanel}
                             key={genre.id}
                             disabled={!matchingTitle}
-                            style={cover ? { backgroundImage: `linear-gradient(0deg,rgba(5,6,8,.84),rgba(5,6,8,.1) 70%),url("${cover}")` } : undefined}
                             onClick={() => card && matchingTitle && void openCatalogTitle(matchingTitle, card)}
                             aria-label={matchingTitle ? `Open ${matchingTitle.title} from ${genre.label}` : `Loading ${genre.label} pick`}
                           >
+                            {cover ? (
+                              <img
+                                className={styles.genrePanelImage}
+                                src={cover}
+                                alt=""
+                                loading="eager"
+                                decoding="async"
+                                fetchPriority={index < 2 ? "high" : "auto"}
+                              />
+                            ) : null}
                             <span className={styles.genrePanelIndex}>{String(index + 1).padStart(2, "0")}</span>
                             <span className={styles.genrePanelLabel}>{genre.label}</span>
                           </button>
