@@ -283,7 +283,7 @@ export default function AccountExperience() {
   const scheduleHeroIdleTimer = useCallback(() => {
     clearHeroIdleTimer();
     if (!featuredTitle || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 2000);
+    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 3000);
   }, [clearHeroIdleTimer, featuredTitle, setHeroCompact]);
 
   const handleHeroPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
@@ -312,6 +312,9 @@ export default function AccountExperience() {
     setEpisodeError("");
     setEpisodeSeason(featuredTitle?.seasons?.[0]?.seasonNumber ?? (featuredTitle?.mediaType === "tv" ? 1 : null));
     setHeroCompact(false);
+    if (featuredTitle) {
+      heroViewportRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+    }
   }, [featuredTitle?.id, setHeroCompact]);
 
   useEffect(() => {
@@ -319,7 +322,7 @@ export default function AccountExperience() {
       clearHeroIdleTimer();
       return;
     }
-    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 2000);
+    heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 3000);
     return clearHeroIdleTimer;
   }, [clearHeroIdleTimer, featuredTitle?.id, setHeroCompact]);
 
