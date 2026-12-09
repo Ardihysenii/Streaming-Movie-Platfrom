@@ -986,7 +986,7 @@ export default function AccountExperience() {
               )}
               {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
               {visibleShelves.map((shelf) => (
-                <section className={styles.genreShelf} key={shelf.genre.id} aria-labelledby={`genre-${shelf.genre.id}`}>
+                <section className={activeSection === "search" ? styles.genreShelf : `${styles.genreShelf} ${styles.homeGenreShelf}`} key={shelf.genre.id} aria-labelledby={`genre-${shelf.genre.id}`}>
                   <div className={styles.shelfHeading}>
                     <div>
                       <span>{shelf.genre.eyebrow}</span>
