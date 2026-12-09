@@ -630,9 +630,7 @@
 }
 
 .episodesList {
-  contain: layout paint;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 12px;
   margin: 0 auto;
   max-height: 790px;
@@ -643,8 +641,6 @@
   scrollbar-color: rgba(229,9,50,.72) rgba(255,255,255,.045);
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-  overflow-anchor: none;
   width: 100%;
 }
 
@@ -668,7 +664,6 @@
   text-decoration: none;
   transition: background 180ms ease, border-color 180ms ease;
   width: 100%;
-  contain: layout paint;
 }
 
 .episodeCard:hover,
@@ -1701,7 +1696,7 @@
   .genrePanelLabel { font-size: clamp(.57rem, 2.6vw, .78rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .genrePanel, .genrePanel::before, .genrePanelLabel { transition-duration: .01ms !important; }
+  .genrePanel, .genrePanel::before, .genrePanel::after, .genrePanelLabel { transition-duration: .01ms !important; }
 }
 
 /* The account sidebar belongs to the opening hero and never reserves a catalog column. */
@@ -1838,7 +1833,27 @@
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
     flex: 1 1 0;
-    transition: flex-grow 900ms cubic-bezier(.2,.75,.18,1), height 760ms cubic-bezier(.2,.72,.18,1);
+    transition: flex-grow 760ms cubic-bezier(.2,.75,.18,1), height 560ms cubic-bezier(.2,.72,.18,1), transform 480ms cubic-bezier(.2,.72,.18,1), filter 220ms ease;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanelImage {
+    transition-duration: 520ms;
+    will-change: transform;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel::before {
+    transition: opacity 360ms ease;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel::after {
+    background: linear-gradient(180deg,rgba(5,6,8,.02),rgba(5,6,8,.12) 45%,rgba(5,6,8,.72));
+    content: "";
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    transition: opacity 360ms ease;
+    z-index: 0;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
@@ -1848,6 +1863,12 @@
     filter: none;
     transform: none;
   }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::before,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::before { opacity: 0; }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::after,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::after { opacity: 1; }
 }
 
 /* Mobile Account homepage header and genre layout; desktop rules stay unchanged. */

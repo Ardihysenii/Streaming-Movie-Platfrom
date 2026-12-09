@@ -243,16 +243,27 @@ export default function AccountExperience() {
     const hero = heroViewportRef.current;
     const trailer = trailerFrameRef.current;
     if (!hero || !trailer || !trailerStarted || !featuredTitle?.trailerKey) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      const command = entry.intersectionRatio >= 0.15 ? "playVideo" : "pauseVideo";
+    const episodeSection = episodeSectionRef.current;
+    let heroIsProminent = true;
+    let episodesAreVisible = false;
+    const syncTrailerPlayback = () => {
+      const command = heroIsProminent && !episodesAreVisible ? "playVideo" : "pauseVideo";
       trailer.contentWindow?.postMessage(
         JSON.stringify({ event: "command", func: command, args: [] }),
         "https://www.youtube-nocookie.com",
       );
-    }, { threshold: 0.15 });
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === hero) heroIsProminent = entry.intersectionRatio >= 0.55;
+        if (entry.target === episodeSection) episodesAreVisible = entry.isIntersecting && entry.intersectionRatio >= 0.03;
+      }
+      syncTrailerPlayback();
+    }, { threshold: [0, 0.03, 0.55] });
 
     observer.observe(hero);
+    if (episodeSection) observer.observe(episodeSection);
     return () => observer.disconnect();
   }, [featuredTitle?.id, featuredTitle?.trailerKey, trailerStarted]);
 
@@ -682,7 +693,7 @@ export default function AccountExperience() {
                       >
                         <span className={styles.episodeNumber}>{episode.episodeNumber}.</span>
                         {episode.stillUrl ? (
-                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" fetchPriority="low" />
+                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className={styles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>
                         )}
