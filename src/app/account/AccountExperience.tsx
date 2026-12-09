@@ -144,6 +144,7 @@ export default function AccountExperience() {
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
   const [activeSection, setActiveSection] = useState("home");
+  const [mobileNavOpen, setMobileNavOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
@@ -167,6 +168,8 @@ export default function AccountExperience() {
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
   const heroButtonsRef = useRef<HTMLDivElement | null>(null);
+  const heroViewportRef = useRef<HTMLDivElement | null>(null);
+  const trailerFrameRef = useRef<HTMLIFrameElement | null>(null);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
@@ -235,6 +238,23 @@ export default function AccountExperience() {
     heroIdleTimer.current = window.setTimeout(() => setHeroCompact(true), 2000);
     return clearHeroIdleTimer;
   }, [clearHeroIdleTimer, featuredTitle?.id, setHeroCompact]);
+
+  useEffect(() => {
+    const hero = heroViewportRef.current;
+    const trailer = trailerFrameRef.current;
+    if (!hero || !trailer || !trailerStarted || !featuredTitle?.trailerKey) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      const command = entry.intersectionRatio >= 0.15 ? "playVideo" : "pauseVideo";
+      trailer.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func: command, args: [] }),
+        "https://www.youtube-nocookie.com",
+      );
+    }, { threshold: 0.15 });
+
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [featuredTitle?.id, featuredTitle?.trailerKey, trailerStarted]);
 
   useEffect(() => {
     if (!featuredTitle || featuredTitle.mediaType !== "tv" || episodeSeason === null) {
@@ -482,6 +502,18 @@ export default function AccountExperience() {
 
         <div className={styles.appMain}>
           <header className={styles.topbar}>
+            {!selectedGenre ? (
+              <button
+                type="button"
+                className={styles.mobileMenuButton}
+                aria-label={mobileNavOpen ? "Hide navigation" : "Show navigation"}
+                aria-expanded={mobileNavOpen}
+                aria-controls="account-mobile-navigation"
+                onClick={() => setMobileNavOpen((open) => !open)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+              </button>
+            ) : null}
             {selectedGenre ? (
               <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
                 <img src="/account/midsnack-logo.png" alt="MidSnack" />
@@ -497,10 +529,21 @@ export default function AccountExperience() {
             </button>
           </header>
 
+          {!selectedGenre ? (
+            <nav id="account-mobile-navigation" className={`${styles.mobileNav} ${mobileNavOpen ? styles.mobileNavOpen : ""}`} aria-label="Account sections">
+              <button type="button" className={activeSection === "home" ? styles.mobileNavActive : ""} onClick={() => { chooseMedia("all", "home"); setSearchQuery(""); }}>HOME</button>
+              <button type="button" className={activeSection === "tv" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("tv", "tv")}>TV SHOWS</button>
+              <button type="button" className={activeSection === "movies" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>MOVIES</button>
+              <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>LATEST</button>
+              <Link href="/wishlist/" className={styles.mobileNavLink}>MY LIST</Link>
+            </nav>
+          ) : null}
+
           {selectedGenre && featuredTitle ? (
             <div className={styles.titlePage}>
               <div
                 className={heroStyles.hero}
+                ref={heroViewportRef}
                 style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
                 onPointerMove={handleHeroPointerMove}
                 onFocusCapture={handleHeroFocus}
@@ -510,6 +553,7 @@ export default function AccountExperience() {
               >
                 {featuredTitle.trailerKey && trailerStarted ? (
                   <iframe
+                    ref={trailerFrameRef}
                     className={`${heroStyles.trailerFrame} ${trailerVisible ? heroStyles.trailerVisible : ""}`}
                     src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredTitle.trailerKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(featuredTitle.trailerKey)}&playsinline=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&enablejsapi=1`}
                     title={`${featuredTitle.title} trailer`}
@@ -638,7 +682,7 @@ export default function AccountExperience() {
                       >
                         <span className={styles.episodeNumber}>{episode.episodeNumber}.</span>
                         {episode.stillUrl ? (
-                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" />
+                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
                         ) : (
                           <span className={styles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>
                         )}

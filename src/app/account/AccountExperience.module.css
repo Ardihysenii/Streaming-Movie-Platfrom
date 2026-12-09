@@ -640,6 +640,7 @@
   padding-right: 8px;
   scrollbar-color: rgba(229,9,50,.72) rgba(255,255,255,.045);
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
   width: 100%;
 }
 
@@ -661,8 +662,10 @@
   overflow: hidden;
   padding: 10px clamp(12px, 1.5vw, 20px);
   text-decoration: none;
-  transition: background 220ms ease, border-color 220ms ease, transform 220ms ease;
+  transition: background 180ms ease, border-color 180ms ease;
   width: 100%;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 118px;
 }
 
 .episodeCard:hover,
@@ -670,7 +673,6 @@
   background: #2b2c2d;
   border-color: rgba(255,255,255,.11);
   outline: none;
-  transform: translateY(-2px);
 }
 
 .episodeNumber {
@@ -863,7 +865,7 @@
   .episodesSeasonMenu button { font-size: .7rem; padding: 8px 9px; }
   .episodesList { max-height: 550px; padding-right: 6px; }
   .episodesList::-webkit-scrollbar { width: 5px; }
-  .episodeCard { gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
+  .episodeCard { contain-intrinsic-size: auto 84px; gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
   .episodeNumber { font-size: .78rem; }
   .episodeDetails strong { font-size: .82rem; }
   .episodeOverview { font-size: .64rem; line-height: 1.45; -webkit-line-clamp: 2; }
@@ -1868,4 +1870,111 @@
     filter: none;
     transform: none;
   }
+}
+
+/* Mobile Account homepage header and genre layout; desktop rules stay unchanged. */
+.mobileMenuButton,
+.mobileNav { display: none; }
+
+@media (max-width: 720px) {
+  .appFrame:not(.appFrameSelected) .topbar {
+    justify-content: center;
+  }
+
+  .appFrame:not(.appFrameSelected) .mobileMenuButton {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: #f4f4f4;
+    cursor: pointer;
+    display: inline-flex;
+    height: 42px;
+    justify-content: center;
+    left: 18px;
+    padding: 7px;
+    position: absolute;
+    width: 42px;
+  }
+
+  .mobileMenuButton svg {
+    fill: none;
+    height: 25px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+    width: 25px;
+  }
+
+  .appFrame:not(.appFrameSelected) .profileButton {
+    position: absolute;
+    right: 18px;
+  }
+
+  .appFrame:not(.appFrameSelected) .mobileNav {
+    align-items: center;
+    background: #090a0b;
+    display: flex;
+    gap: clamp(18px, 4vw, 30px);
+    min-height: 54px;
+    overflow-x: auto;
+    padding: 0 22px;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .appFrame:not(.appFrameSelected) .mobileNav::-webkit-scrollbar { display: none; }
+  .appFrame:not(.appFrameSelected) .mobileNav:not(.mobileNavOpen) { display: none; }
+
+  .mobileNav button,
+  .mobileNavLink {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 24px;
+    color: rgba(255,255,255,.62);
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 650;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 2px;
+    text-decoration: none;
+  }
+
+  .mobileNav .mobileNavActive {
+    background: #242629;
+    color: #fff;
+    padding: 0 16px;
+  }
+
+  .appFrame:not(.appFrameSelected) > .sidebar { display: none; }
+  .appFrameHome:not(.appFrameSelected) .catalogHome { padding: 50px 0 86px; }
+  .appFrameHome:not(.appFrameSelected) .genreShowcase {
+    align-items: initial;
+    display: block;
+    margin: 0 0 clamp(32px, 8vw, 52px);
+    min-height: 0;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
+    align-items: center;
+    gap: clamp(28px, 10vw, 62px) clamp(7px, 2vw, 14px);
+    grid-auto-rows: clamp(230px, 64vw, 430px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 14px;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel { height: 92%; }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(1) { height: 92%; transform: translateY(-4%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(2) { height: 94%; transform: translateY(1%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(3) { height: 90%; transform: translateY(4%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(4) { height: 93%; transform: translateY(-2%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(5) { height: 92%; transform: translateY(2%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(6) { height: 94%; transform: translateY(-2%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(7) { height: 90%; transform: translateY(4%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:nth-child(8) { height: 93%; transform: translateY(-3%); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelLabel { font-size: clamp(.62rem, 3vw, .9rem); }
 }
