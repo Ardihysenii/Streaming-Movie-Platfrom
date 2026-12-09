@@ -887,9 +887,9 @@ export default function AccountExperience() {
                 </>
               ) : (
                 <div className={styles.catalogPageHeading}>
-                  <p className={styles.catalogEyebrow}>{activeSection === "latest" ? "FRESHLY ADDED" : "CURATED FOR YOUR NEXT NIGHT IN"}</p>
-                  <h1>{activeSection === "tv" || (activeSection === "search" && mediaFilter === "tv") ? "Series to stay up for" : activeSection === "movies" || (activeSection === "search" && mediaFilter === "movie") ? "Films worth the evening" : activeSection === "search" ? "Find your next favorite" : "Latest releases"}</h1>
-                  <p>{activeSection === "tv" || (activeSection === "search" && mediaFilter === "tv") ? "Eight acclaimed series in every genre." : activeSection === "movies" || (activeSection === "search" && mediaFilter === "movie") ? "Eight standout films in every genre." : activeSection === "search" ? "Search across the account catalog." : "Newly released movies and series, chosen by genre."}</p>
+                  <p className={styles.catalogEyebrow}>FIND YOUR NEXT FAVORITE</p>
+                  <h1>{mediaFilter === "tv" ? "Series to stay up for" : mediaFilter === "movie" ? "Films worth the evening" : "Find your next favorite"}</h1>
+                  <p>{mediaFilter === "tv" ? "Search acclaimed series by genre." : mediaFilter === "movie" ? "Search standout films by genre." : "Search across the account catalog."}</p>
                 </div>
               )}
               {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
