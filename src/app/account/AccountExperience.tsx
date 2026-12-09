@@ -312,9 +312,6 @@ export default function AccountExperience() {
     setEpisodeError("");
     setEpisodeSeason(featuredTitle?.seasons?.[0]?.seasonNumber ?? (featuredTitle?.mediaType === "tv" ? 1 : null));
     setHeroCompact(false);
-    if (featuredTitle) {
-      heroViewportRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
-    }
   }, [featuredTitle?.id, setHeroCompact]);
 
   useEffect(() => {
@@ -493,6 +490,7 @@ export default function AccountExperience() {
   }, []);
 
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
