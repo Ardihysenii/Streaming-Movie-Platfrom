@@ -669,7 +669,7 @@ export default function AccountExperience() {
                       </details>
                     ) : null}
                   </header>
-                  <div className={styles.episodesList} aria-live="polite">
+                  <div className={styles.episodesList} aria-busy={loadingEpisodes}>
                     {loadingEpisodes ? <p className={styles.episodesMessage}>Loading episodes…</p> : null}
                     {!loadingEpisodes && episodeError ? <p className={styles.episodesMessage}>{episodeError}</p> : null}
                     {!loadingEpisodes && !episodeError && episodes.length === 0 ? <p className={styles.episodesMessage}>No episodes are available for this season.</p> : null}
@@ -682,7 +682,7 @@ export default function AccountExperience() {
                       >
                         <span className={styles.episodeNumber}>{episode.episodeNumber}.</span>
                         {episode.stillUrl ? (
-                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
+                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" fetchPriority="low" />
                         ) : (
                           <span className={styles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>
                         )}
@@ -777,27 +777,19 @@ export default function AccountExperience() {
                       label="Top 10 movies"
                     >
                       {topMovies.map((title, index) => (
-                        <article className={`${styles.accountTopTenCard} ${index === 0 ? styles.accountTopTenFeatured : ""}`} key={`${title.mediaType}:${title.id}`}>
+                        <article className={styles.accountTopTenCard} key={`${title.mediaType}:${title.id}`}>
+                          <span className={styles.accountTopTenRank} aria-hidden="true">{index + 1}</span>
                           <button
                             type="button"
                             className={styles.accountTopTenArtwork}
                             onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}
                             aria-label={`Top ${index + 1}: ${title.title}`}
                           >
-                            <span className={styles.accountTopTenBadge}><small>TOP</small><b>{String(index + 1).padStart(2, "0")}</b></span>
-                            {index === 0 && title.backdropUrl ? (
-                              <img src={title.backdropUrl} alt="" loading="eager" />
-                            ) : title.posterUrl ? (
-                              <img src={title.posterUrl} alt="" loading={index < 4 ? "eager" : "lazy"} />
+                            {title.posterUrl ?? title.backdropUrl ? (
+                              <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" />
                             ) : (
                               <span className={styles.posterFallback}>{title.title}</span>
                             )}
-                            {index === 0 ? (
-                              <span className={styles.accountTopTenFeatureCopy}>
-                                <b>{title.title}</b>
-                                <span>{title.overview}</span>
-                              </span>
-                            ) : null}
                             <span className={styles.accountTopTenShade} aria-hidden="true" />
                           </button>
                           <div className={styles.accountTopTenMeta}>

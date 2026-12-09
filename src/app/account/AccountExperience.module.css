@@ -630,7 +630,9 @@
 }
 
 .episodesList {
-  display: grid;
+  contain: layout paint;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   margin: 0 auto;
   max-height: 790px;
@@ -641,6 +643,8 @@
   scrollbar-color: rgba(229,9,50,.72) rgba(255,255,255,.045);
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
   width: 100%;
 }
 
@@ -664,8 +668,7 @@
   text-decoration: none;
   transition: background 180ms ease, border-color 180ms ease;
   width: 100%;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 118px;
+  contain: layout paint;
 }
 
 .episodeCard:hover,
@@ -865,7 +868,7 @@
   .episodesSeasonMenu button { font-size: .7rem; padding: 8px 9px; }
   .episodesList { max-height: 550px; padding-right: 6px; }
   .episodesList::-webkit-scrollbar { width: 5px; }
-  .episodeCard { contain-intrinsic-size: auto 84px; gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
+  .episodeCard { gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
   .episodeNumber { font-size: .78rem; }
   .episodeDetails strong { font-size: .82rem; }
   .episodeOverview { font-size: .64rem; line-height: 1.45; -webkit-line-clamp: 2; }
@@ -1275,15 +1278,28 @@
 .accountRailArrowLeft { left: 12px; }
 .accountRailArrowRight { right: 12px; }
 .accountTopTenCard {
-  flex: 0 0 200px;
+  flex: 0 0 clamp(190px, 15vw, 240px);
   min-width: 0;
+  padding-left: clamp(40px, 4vw, 66px);
   position: relative;
   scroll-snap-align: start;
   transition: filter 220ms ease, transform 220ms ease;
 }
-.accountTopTenFeatured { flex-basis: min(530px, 48vw); }
 .accountTopTenRail > .posterSkeleton { flex: 0 0 200px; height: 300px; }
 .accountTopTenCard:hover { filter: brightness(1.08); transform: translateY(-4px); }
+.accountTopTenRank {
+  bottom: 42px;
+  color: transparent;
+  font-size: clamp(13rem, 22vw, 22rem);
+  font-style: italic;
+  font-weight: 900;
+  left: -5px;
+  line-height: .78;
+  pointer-events: none;
+  position: absolute;
+  -webkit-text-stroke: 1.5px rgba(244,241,235,.82);
+  z-index: 0;
+}
 .accountTopTenArtwork {
   aspect-ratio: 2 / 3;
   background: #151619;
@@ -1296,8 +1312,8 @@
   padding: 0;
   position: relative;
   width: 100%;
+  z-index: 1;
 }
-.accountTopTenFeatured .accountTopTenArtwork { aspect-ratio: 16 / 9; }
 .accountTopTenArtwork > img {
   height: 100%;
   inset: 0;
@@ -1307,47 +1323,11 @@
   width: 100%;
 }
 .accountTopTenCard:hover .accountTopTenArtwork > img { transform: scale(1.055); }
-.accountTopTenBadge {
-  align-items: center;
-  background: #e50932;
-  clip-path: polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
-  display: flex;
-  flex-direction: column;
-  height: 42px;
-  left: 0;
-  padding-top: 5px;
-  position: absolute;
-  top: 0;
-  width: 32px;
-  z-index: 3;
-}
-.accountTopTenBadge small { font-size: .42rem; font-weight: 850; line-height: 1; }
-.accountTopTenBadge b { font-family: Consolas, monospace; font-size: .78rem; line-height: 1; margin-top: 3px; }
 .accountTopTenShade {
   background: linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.44));
   inset: 0;
   pointer-events: none;
   position: absolute;
-}
-.accountTopTenFeatureCopy {
-  bottom: 16px;
-  display: grid;
-  gap: 6px;
-  left: 18px;
-  max-width: 70%;
-  position: absolute;
-  text-align: left;
-  z-index: 2;
-}
-.accountTopTenFeatureCopy b { font-size: clamp(1rem, 1.8vw, 1.6rem); line-height: 1.1; }
-.accountTopTenFeatureCopy span {
-  color: rgba(255,255,255,.84);
-  display: -webkit-box;
-  font-size: .66rem;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 .accountTopTenMeta { display: grid; gap: 5px; min-width: 0; padding-top: 8px; }
 .accountTopTenMeta > b { color: #f2f0ec; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1555,13 +1535,11 @@
   .catalogHeading, .catalogPageHeading { padding-right: 17px; }
   .accountTopTenHeading { margin-right: 17px; }
   .accountTopTenRail, .continueRail { gap: 13px; padding-right: 17px; }
-  .accountTopTenCard { flex-basis: clamp(156px, 46vw, 210px); }
-  .accountTopTenFeatured { flex-basis: min(470px, 74vw); }
+  .accountTopTenCard { flex-basis: clamp(156px, 52vw, 210px); padding-left: 37px; }
+  .accountTopTenRank { bottom: 38px; font-size: clamp(12rem, 62vw, 26rem); left: -4px; -webkit-text-stroke-width: 1px; }
   .accountTopTenRail > .posterSkeleton { flex-basis: clamp(156px, 46vw, 210px); height: auto; }
   .accountTopTenTitleRow img { height: 21px; width: 78px; }
   .accountTopTenHeading p { font-size: .68rem; }
-  .accountTopTenFeatureCopy { bottom: 11px; left: 12px; max-width: 78%; }
-  .accountTopTenFeatureCopy span { font-size: .58rem; }
   .accountTopTenMeta > b { font-size: .72rem; }
   .continueRail { grid-auto-columns: clamp(156px, 46vw, 210px); }
   .continueCaption b { font-size: .72rem; }
