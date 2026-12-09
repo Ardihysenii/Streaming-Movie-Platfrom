@@ -205,11 +205,11 @@ function AccountChoiceShelf({
       <div className={styles.accountShelfHeading}>
         <div><h2 id={id}>{heading}</h2></div>
       </div>
-      <AccountShelfRail className={`${styles.posterRail} ${styles.homePosterRail}`} itemCount={titles.length || 5} label={heading}>
+      <AccountShelfRail className={styles.posterRail} itemCount={titles.length || 5} label={heading}>
         {titles.map((title) => (
           <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => onOpen(title)}>
             <span className={styles.posterFrame}>
-              {title.backdropUrl ?? title.posterUrl ? <img src={title.backdropUrl ?? title.posterUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+              {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
               <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
             </span>
             <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
@@ -923,22 +923,21 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>{visibleContinueWatching.length} IN PROGRESS</span>
                       </div>
-                      <AccountShelfRail className={styles.continueRail} itemCount={visibleContinueWatching.length} label="Continue Watching">
+                      <AccountShelfRail className={styles.posterRail} itemCount={visibleContinueWatching.length} label="Continue Watching">
                         {visibleContinueWatching.map((item) => {
                           const poster = posterSource(item.poster_path);
                           const progress = Math.min(100, Math.max(2, item.watchedSeconds / Math.max(1, item.estimatedDurationSeconds) * 100));
                           const title = item.media_type === "tv" ? item.title.replace(/\s·\sS\d{2}\sE\d{2}$/, "") : item.title;
                           return (
-                            <Link className={styles.continueCard} href={continueHref(item)} key={`${item.media_type ?? "movie"}:${String(item.id)}`} aria-label={`Continue ${title}`}>
-                              <span className={styles.continueArtwork}>
+                            <Link className={styles.posterCard} href={continueHref(item)} key={`${item.media_type ?? "movie"}:${String(item.id)}`} aria-label={`Continue ${title}`}>
+                              <span className={styles.posterFrame}>
                                 {poster ? <img src={poster} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title}</span>}
-                                <span className={styles.continueShade} aria-hidden="true" />
-                                <span className={styles.continueResume}>RESUME <b>▶</b></span>
+                                <span className={styles.posterOverlay}><b>{title}</b><span>{item.media_type === "tv" ? `S${String(item.season_number ?? 1).padStart(2, "0")} · E${String(item.episode_number ?? 1).padStart(2, "0")}` : "Continue your film"}</span></span>
                                 <span className={styles.continueProgress} aria-label={`${Math.round(progress)} percent watched`}><i style={{ width: `${progress}%` }} /></span>
                               </span>
-                              <span className={styles.continueCaption}>
+                              <span className={styles.posterCaption}>
                                 <b>{title}</b>
-                                <span>{item.media_type === "tv" ? `S${String(item.season_number ?? 1).padStart(2, "0")} · E${String(item.episode_number ?? 1).padStart(2, "0")}` : "Continue your film"}</span>
+                                <span>{item.media_type === "tv" ? `S${String(item.season_number ?? 1).padStart(2, "0")} · E${String(item.episode_number ?? 1).padStart(2, "0")}` : "CONTINUE WATCHING"}</span>
                               </span>
                             </Link>
                           );
@@ -954,11 +953,11 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>NOW PLAYING</span>
                       </div>
-                      <AccountShelfRail className={`${styles.posterRail} ${styles.homePosterRail}`} itemCount={visibleNewReleases.length || 5} label="New Releases">
+                      <AccountShelfRail className={styles.posterRail} itemCount={visibleNewReleases.length || 5} label="New Releases">
                         {visibleNewReleases.map((title) => (
                           <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
                             <span className={styles.posterFrame}>
-                              {title.backdropUrl ?? title.posterUrl ? <img src={title.backdropUrl ?? title.posterUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                              {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
                               <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                             </span>
                             <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
@@ -1004,11 +1003,11 @@ export default function AccountExperience() {
                     </div>
                     <span className={styles.shelfNote}>{shelf.titles.length ? `${shelf.titles.length} SELECTED` : "CURATING"}</span>
                   </div>
-                  <AccountShelfRail className={activeSection === "search" ? styles.posterRail : `${styles.posterRail} ${styles.homePosterRail}`} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
+                  <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
                     {shelf.titles.map((title) => (
                       <button type="button" className={styles.posterCard} key={title.mediaType + title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...shelf.genre, artworkUrl: null, previewTitle: title.title, preview: title }))}>
                         <span className={styles.posterFrame}>
-                          {(activeSection === "search" ? title.posterUrl ?? title.backdropUrl : title.backdropUrl ?? title.posterUrl) ? <img src={(activeSection === "search" ? title.posterUrl ?? title.backdropUrl : title.backdropUrl ?? title.posterUrl)!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                          {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
                           <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                         </span>
                         <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
