@@ -48,6 +48,7 @@ export type AccountTitle = {
   releaseDate: string;
   year: string;
   rating: number;
+  contentRating?: string | null;
   popularity: number;
   runtimeMinutes: number | null;
   trailerKey: string | null;
@@ -134,6 +135,8 @@ type TmdbDetails = TmdbListItem & {
     crew?: Array<{ name: string; job?: string }>;
   };
   images?: { backdrops?: TmdbImage[]; logos?: TmdbImage[] };
+  content_ratings?: { results?: Array<{ iso_3166_1?: string; rating?: string }> };
+  release_dates?: { results?: Array<{ iso_3166_1?: string; release_dates?: Array<{ certification?: string }> }> };
 };
 
 type TmdbSeasonDetails = {
@@ -431,9 +434,21 @@ export async function loadGenreTitle(
 export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal): Promise<AccountTitle> {
   const details = await tmdb<TmdbDetails>(
     "/" + title.mediaType + "/" + title.id,
-    { append_to_response: "credits,images,videos", include_image_language: "en,null,ja" },
+    {
+      append_to_response: title.mediaType === "tv"
+        ? "credits,images,videos,content_ratings"
+        : "credits,images,videos,release_dates",
+      include_image_language: "en,null,ja",
+    },
     signal,
   );
+  const contentRating = title.mediaType === "tv"
+    ? details.content_ratings?.results?.find((entry) => entry.iso_3166_1 === "US" && entry.rating?.trim())?.rating
+      ?? details.content_ratings?.results?.find((entry) => entry.rating?.trim())?.rating
+      ?? null
+    : details.release_dates?.results?.find((entry) => entry.iso_3166_1 === "US")?.release_dates
+      ?.find((entry) => entry.certification?.trim())?.certification
+      ?? null;
   const videos = (details.videos?.results ?? []).filter((video) => video.site === "YouTube" && (video.type === "Trailer" || video.type === "Teaser"));
   const preferredTrailer = videos.find((video) => video.type === "Trailer" && video.official)
     ?? videos.find((video) => video.type === "Trailer")
@@ -473,6 +488,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     releaseDate: title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate,
     year: (title.mediaType === "tv" ? details.first_air_date ?? title.releaseDate : details.release_date ?? title.releaseDate).slice(0, 4),
     rating: Number(details.vote_average) || title.rating,
+    contentRating,
     popularity: Number(details.popularity) || title.popularity,
     runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
     trailerKey: preferredTrailer?.key ?? null,

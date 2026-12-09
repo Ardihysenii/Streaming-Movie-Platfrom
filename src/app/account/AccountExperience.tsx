@@ -536,27 +536,18 @@ export default function AccountExperience() {
                       {featuredTitle.tagline ? <p className={heroStyles.titleTagline}>{featuredTitle.tagline}</p> : null}
                     </div>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
-                    <div className={heroStyles.titleCredits}>
-                      {featuredTitle.studios.length ? (
-                        <div className={heroStyles.studioRow} aria-label="Production studios">
-                          <b className={heroStyles.creditLabel}>STUDIO</b>
-                          {featuredTitle.studios.map((studio) => (
-                            <span className={heroStyles.studio} key={studio.name}>
-                              {studio.logoUrl ? <img src={studio.logoUrl} alt="" loading="lazy" /> : null}
-                              <span>{studio.name}</span>
-                            </span>
-                          ))}
-                        </div>
-                      ) : null}
-                      {featuredTitle.cast.length ? (
-                        <p className={heroStyles.creditLine}><b>STARS</b><span>{featuredTitle.cast.slice(0, 3).map((person) => person.name).join(", ")}</span></p>
-                      ) : null}
-                      {featuredTitle.director ? (
-                        <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "CREATOR" : "DIRECTOR"}</b><span>{featuredTitle.director}</span></p>
-                      ) : null}
-                      {featuredTitle.year ? (
-                        <p className={heroStyles.creditLine}><b>{featuredTitle.mediaType === "tv" ? "RELEASED" : "YEAR"}</b><span>{featuredTitle.year}</span></p>
-                      ) : null}
+                    <div className={heroStyles.movieSummary}>
+                      <div className={heroStyles.movieMeta} aria-label="Title information">
+                        {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
+                        {featuredTitle.contentRating ? <span>{featuredTitle.contentRating}</span> : null}
+                        {featuredTitle.mediaType === "tv" && featuredTitle.seasons?.length ? (
+                          <span>{featuredTitle.seasons.length} {featuredTitle.seasons.length === 1 ? "Season" : "Seasons"}</span>
+                        ) : featuredTitle.runtimeMinutes ? (
+                          <span>{Math.floor(featuredTitle.runtimeMinutes / 60)}h {String(featuredTitle.runtimeMinutes % 60).padStart(2, "0")}m</span>
+                        ) : null}
+                        {featuredTitle.genres.length ? <span>{featuredTitle.genres.slice(0, 2).join(" | ")}</span> : null}
+                      </div>
+                      {featuredTitle.overview ? <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
                     </div>
                     </div>
                     <div className={heroStyles.heroActionArea}>

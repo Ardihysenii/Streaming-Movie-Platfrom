@@ -633,9 +633,20 @@
   display: grid;
   gap: 12px;
   margin: 0 auto;
+  max-height: 790px;
   max-width: 1640px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 8px;
+  scrollbar-color: rgba(229,9,50,.72) rgba(255,255,255,.045);
+  scrollbar-width: thin;
   width: 100%;
 }
+
+.episodesList::-webkit-scrollbar { width: 7px; }
+.episodesList::-webkit-scrollbar-track { background: rgba(255,255,255,.045); border-radius: 8px; }
+.episodesList::-webkit-scrollbar-thumb { background: rgba(229,9,50,.72); border-radius: 8px; }
+.episodesList::-webkit-scrollbar-thumb:hover { background: #ed193b; }
 
 .episodeCard {
   align-items: center;
@@ -850,6 +861,8 @@
   .episodesHeader h2 { font-size: 1.1rem; }
   .episodesSeasonPicker summary { font-size: .7rem; gap: 9px; min-width: 122px; padding: 9px 10px; }
   .episodesSeasonMenu button { font-size: .7rem; padding: 8px 9px; }
+  .episodesList { max-height: 550px; padding-right: 6px; }
+  .episodesList::-webkit-scrollbar { width: 5px; }
   .episodeCard { gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
   .episodeNumber { font-size: .78rem; }
   .episodeDetails strong { font-size: .82rem; }

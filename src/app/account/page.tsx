@@ -37,8 +37,6 @@ export default function AccountPage() {
     return (
       <main className={styles.accountLoading} aria-live="polite">
         <img className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />
-        <span className={styles.loadingSpinner} aria-hidden="true" />
-        <p className={styles.loadingText}>OPENING YOUR ACCOUNT</p>
       </main>
     );
   }
