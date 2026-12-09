@@ -57,7 +57,7 @@ export default function AccountExperience() {
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
   const heroButtonsRef = useRef<HTMLDivElement | null>(null);
-  const episodeSectionRef = useRef<HTMLSectionElement>(null);
+  const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
   const setHeroCompact = useCallback((next: boolean) => {
