@@ -92,6 +92,7 @@ const ACCOUNT_GENRE_SPOTLIGHTS: Record<string, { id: number; mediaType: "movie" 
 
 type TmdbListItem = {
   id: number;
+  media_type?: "movie" | "tv" | "person";
   title?: string;
   name?: string;
   overview?: string;
@@ -234,14 +235,40 @@ function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: 
 }
 
 export async function loadTopMovies(signal?: AbortSignal): Promise<AccountTitle[]> {
-  const result = await tmdb<TmdbPage>("/movie/top_rated", {
+  const result = await tmdb<TmdbPage>("/trending/all/week", {
     include_adult: "false",
     page: "1",
   }, signal);
-  return rankTitles(result.results ?? [], "movie", "popular")
-    .filter((item) => item.original_language !== "ja")
+  return (result.results ?? [])
+    .filter((item) => {
+      const mediaType = item.media_type;
+      return (mediaType === "movie" || mediaType === "tv")
+        && isReleased(item, mediaType)
+        && Boolean(item.poster_path)
+        && !(item.genre_ids ?? []).includes(16);
+    })
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .slice(0, 10)
-    .map((item) => toAccountTitle(item, "movie"));
+    .map((item) => toAccountTitle(item, item.media_type as "movie" | "tv"));
+}
+
+export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitle[]> {
+  const [moviePage, seriesPage] = await Promise.all([
+    tmdb<TmdbPage>("/movie/now_playing", { page: "1", region: "US" }, signal),
+    tmdb<TmdbPage>("/tv/on_the_air", { page: "1" }, signal),
+  ]);
+  return [
+    ...(moviePage.results ?? []).map((item) => ({ item, type: "movie" as const })),
+    ...(seriesPage.results ?? []).map((item) => ({ item, type: "tv" as const })),
+  ]
+    .filter(({ item, type }) => isReleased(item, type) && Boolean(item.poster_path) && !(item.genre_ids ?? []).includes(16))
+    .sort((a, b) => {
+      const dateA = a.type === "tv" ? a.item.first_air_date ?? "" : a.item.release_date ?? "";
+      const dateB = b.type === "tv" ? b.item.first_air_date ?? "" : b.item.release_date ?? "";
+      return dateB.localeCompare(dateA) || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
+    })
+    .slice(0, 10)
+    .map(({ item, type }) => toAccountTitle(item, type));
 }
 
 async function discoverBestGenre(

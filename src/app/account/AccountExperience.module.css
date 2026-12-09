@@ -1151,7 +1151,139 @@
   overflow: hidden;
   padding: clamp(26px, 4vw, 58px) clamp(18px, 4.2vw, 68px) 88px;
 }
-.topTenSection { margin-bottom: clamp(46px, 6vw, 82px); }
+.topTenSection { margin-bottom: clamp(30px, 4vw, 54px); }
+.accountTopTenHeading {
+  align-items: center;
+  display: flex;
+  gap: 15px;
+  margin: 0 0 18px;
+}
+.accountTopTenAccent {
+  background: #e50932;
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(229,9,50,.34);
+  flex: 0 0 3px;
+  height: 48px;
+}
+.accountTopTenTitleRow { align-items: center; display: flex; gap: 9px; }
+.accountTopTenTitleRow h2 {
+  color: #f5f2ed;
+  font-size: clamp(1.35rem, 2.15vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1;
+  margin: 0;
+}
+.accountTopTenTitleRow img { height: 24px; object-fit: contain; width: 91px; }
+.accountTopTenHeading p { color: rgba(235,233,228,.53); font-size: .75rem; margin: 6px 0 0; }
+.accountTopTenRail {
+  align-items: start;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 3px 18px;
+  scroll-snap-type: x proximity;
+  scrollbar-color: rgba(229,9,50,.65) transparent;
+  scrollbar-width: thin;
+}
+.accountTopTenCard {
+  flex: 0 0 200px;
+  min-width: 0;
+  position: relative;
+  scroll-snap-align: start;
+  transition: filter 220ms ease, transform 220ms ease;
+}
+.accountTopTenFeatured { flex-basis: min(530px, 48vw); }
+.accountTopTenRail > .posterSkeleton { flex: 0 0 200px; height: 300px; }
+.accountTopTenCard:hover { filter: brightness(1.08); transform: translateY(-4px); }
+.accountTopTenArtwork {
+  aspect-ratio: 2 / 3;
+  background: #151619;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  width: 100%;
+}
+.accountTopTenFeatured .accountTopTenArtwork { aspect-ratio: 16 / 9; }
+.accountTopTenArtwork > img {
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+  transition: filter 250ms ease, transform 420ms cubic-bezier(.2,.8,.2,1);
+  width: 100%;
+}
+.accountTopTenCard:hover .accountTopTenArtwork > img { transform: scale(1.055); }
+.accountTopTenBadge {
+  align-items: center;
+  background: #e50932;
+  clip-path: polygon(0 0,100% 0,100% 76%,50% 100%,0 76%);
+  display: flex;
+  flex-direction: column;
+  height: 42px;
+  left: 0;
+  padding-top: 5px;
+  position: absolute;
+  top: 0;
+  width: 32px;
+  z-index: 3;
+}
+.accountTopTenBadge small { font-size: .42rem; font-weight: 850; line-height: 1; }
+.accountTopTenBadge b { font-family: Consolas, monospace; font-size: .78rem; line-height: 1; margin-top: 3px; }
+.accountTopTenShade {
+  background: linear-gradient(180deg,rgba(0,0,0,.02),rgba(0,0,0,.44));
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.accountTopTenFeatureCopy {
+  bottom: 16px;
+  display: grid;
+  gap: 6px;
+  left: 18px;
+  max-width: 70%;
+  position: absolute;
+  text-align: left;
+  z-index: 2;
+}
+.accountTopTenFeatureCopy b { font-size: clamp(1rem, 1.8vw, 1.6rem); line-height: 1.1; }
+.accountTopTenFeatureCopy span {
+  color: rgba(255,255,255,.84);
+  display: -webkit-box;
+  font-size: .66rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.accountTopTenMeta { display: grid; gap: 5px; min-width: 0; padding-top: 8px; }
+.accountTopTenMeta > b { color: #f2f0ec; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accountTopTenMeta > span { color: rgba(255,255,255,.48); font-size: .64rem; }
+.accountTopTenMeta i { color: #ed193b; font-style: normal; margin-left: 8px; }
+.afterTopTenShelf { margin: 0 0 clamp(38px, 5vw, 70px); }
+.accountShelfHeading { align-items: end; display: flex; justify-content: space-between; margin: 0 0 15px; }
+.accountShelfHeading > div > span { color: #df3151; font-size: .55rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.accountShelfHeading h2 { color: #f4f1eb; font-size: clamp(1.22rem, 2vw, 1.8rem); font-weight: 620; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 0; }
+.continueRail { align-items: start; display: grid; gap: clamp(12px, 1.2vw, 19px); grid-auto-columns: clamp(184px, 14.6vw, 244px); grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; padding: 8px 3px 16px; scroll-snap-type: x proximity; scrollbar-color: rgba(229,9,50,.65) transparent; scrollbar-width: thin; }
+.continueCard { color: inherit; min-width: 0; scroll-snap-align: start; text-decoration: none; }
+.continueArtwork { aspect-ratio: 2 / 3; background: #17191b; border-radius: 5px; display: block; overflow: hidden; position: relative; }
+.continueArtwork > img { height: 100%; object-fit: cover; transition: filter 250ms ease, transform 420ms cubic-bezier(.2,.8,.2,1); width: 100%; }
+.continueCard:hover .continueArtwork > img { filter: brightness(.75); transform: scale(1.04); }
+.continueShade { background: linear-gradient(180deg,transparent 40%,rgba(5,5,6,.76)); inset: 0; opacity: .65; pointer-events: none; position: absolute; transition: opacity 220ms ease; }
+.continueResume { align-items: center; bottom: 22px; color: white; display: flex; font-size: .58rem; font-weight: 800; gap: 7px; left: 12px; letter-spacing: .11em; opacity: 0; position: absolute; transform: translateY(5px); transition: opacity 200ms ease, transform 200ms ease; }
+.continueResume b { align-items: center; background: #e50932; border-radius: 50%; display: inline-flex; font-size: .48rem; height: 22px; justify-content: center; padding-left: 2px; width: 22px; }
+.continueCard:hover .continueResume, .continueCard:focus-visible .continueResume { opacity: 1; transform: translateY(0); }
+.continueProgress { background: rgba(255,255,255,.32); bottom: 0; height: 3px; left: 0; position: absolute; right: 0; }
+.continueProgress i { background: #e50932; box-shadow: 0 0 9px rgba(229,9,50,.55); display: block; height: 100%; }
+.continueCaption { display: flex; flex-direction: column; gap: 5px; padding: 10px 2px 0; }
+.continueCaption b { color: rgba(248,246,242,.9); font-size: clamp(.67rem,.8vw,.84rem); font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continueCaption > span { color: rgba(233,231,226,.45); font-size: .56rem; letter-spacing: .09em; }
 .catalogHeading, .catalogPageHeading {
   align-items: end;
   display: flex;
@@ -1318,7 +1450,7 @@
   line-height: 1.15;
   margin: 5px 0 0;
 }
-.posterRail { grid-auto-columns: clamp(132px, 12vw, 202px); gap: clamp(12px, 1.2vw, 19px); }
+.posterRail { grid-auto-columns: clamp(184px, 14.6vw, 244px); gap: clamp(14px, 1.25vw, 20px); }
 .posterSkeleton {
   aspect-ratio: 2 / 3;
   animation: poster-shimmer 1.2s ease-in-out infinite alternate;
@@ -1333,12 +1465,25 @@
   .appFrame { height: auto; }
   .appMain { min-height: calc(100dvh - 110px); }
   .catalogHome { flex: 1 0 auto; overflow: hidden; padding: 30px 0 86px; }
-  .topTenSection, .catalogPageHeading, .genreShelf { margin-left: 17px; margin-right: 0; }
+  .topTenSection, .afterTopTenShelf, .catalogPageHeading, .genreShelf { margin-left: 17px; margin-right: 0; }
   .catalogHeading, .catalogPageHeading { padding-right: 17px; }
+  .accountTopTenHeading { margin-right: 17px; }
+  .accountTopTenRail, .continueRail { gap: 13px; padding-right: 17px; }
+  .accountTopTenCard { flex-basis: clamp(156px, 46vw, 210px); }
+  .accountTopTenFeatured { flex-basis: min(470px, 74vw); }
+  .accountTopTenRail > .posterSkeleton { flex-basis: clamp(156px, 46vw, 210px); height: auto; }
+  .accountTopTenTitleRow img { height: 21px; width: 78px; }
+  .accountTopTenHeading p { font-size: .68rem; }
+  .accountTopTenFeatureCopy { bottom: 11px; left: 12px; max-width: 78%; }
+  .accountTopTenFeatureCopy span { font-size: .58rem; }
+  .accountTopTenMeta > b { font-size: .72rem; }
+  .continueRail { grid-auto-columns: clamp(156px, 46vw, 210px); }
+  .continueCaption b { font-size: .72rem; }
   .catalogHeading { align-items: end; }
   .catalogHeading h1 { font-size: clamp(1.75rem, 8vw, 2.5rem); }
   .catalogCount, .shelfNote { font-size: .48rem; }
-  .topTenRail, .posterRail { grid-auto-columns: clamp(128px, 42vw, 190px); gap: 13px; padding-right: 17px; }
+  .topTenRail { grid-auto-columns: clamp(128px, 42vw, 190px); gap: 13px; padding-right: 17px; }
+  .posterRail { grid-auto-columns: clamp(156px, 46vw, 210px); gap: 13px; padding-right: 17px; }
   .topTenCard { padding-left: 23px; }
   .topTenRank { font-size: clamp(4.6rem, 17vw, 6.3rem); left: -4px; }
   .posterOverlay { opacity: 1; padding: 22px 9px 10px; transform: none; }
@@ -1353,7 +1498,7 @@
 }
 
 /* Account homepage genre gateway, arranged like the supplied staggered-card reference. */
-.genreShowcase { margin: 0 0 clamp(46px, 6vw, 82px); }
+.genreShowcase { margin: 0 0 clamp(22px, 2.8vw, 38px); }
 .genreShowcaseHeading {
   align-items: end;
   display: flex;
@@ -1499,7 +1644,7 @@
 .appFrameHome:not(.appFrameSelected) {
   --catalog-top-gap: clamp(26px, 4vw, 58px);
   --genre-panel-row-height: clamp(360px, 62svh, 760px);
-  --genre-showcase-gap: clamp(46px, 6vw, 82px);
+  --genre-showcase-gap: clamp(18px, 2.5vw, 34px);
 }
 .appFrameHome:not(.appFrameSelected) {
   background-image:

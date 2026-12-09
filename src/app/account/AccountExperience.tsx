@@ -5,12 +5,14 @@ import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
-import type { Movie } from "@/lib/types";
+import { readContinueWatching } from "@/lib/storage";
+import type { ContinueWatchingItem, Movie } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
 import heroStyles from "./AccountDetailsHero.module.css";
 import {
   ACCOUNT_GENRES,
   loadGenreShelves,
+  loadNewReleases,
   loadSeriesEpisodes,
   loadTitleDetails,
   loadTopMovies,
@@ -29,6 +31,20 @@ function watchHref(title: AccountTitle, seasonNumber = 1, episodeNumber = 1) {
     : `/watch/?id=${id}`;
 }
 
+function continueHref(item: ContinueWatchingItem) {
+  const id = encodeURIComponent(String(item.tmdb_id ?? item.id));
+  if (item.media_type === "tv") {
+    const seriesId = item.series_id ? `&imdbId=${encodeURIComponent(String(item.series_id))}` : "";
+    return `/watch/?id=${id}${seriesId}&type=tv&season=${item.season_number ?? 1}&episode=${item.episode_number ?? 1}`;
+  }
+  return `/watch/?id=${id}&type=movie`;
+}
+
+function posterSource(path: string | null) {
+  if (!path) return null;
+  return path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w500${path}`;
+}
+
 export default function AccountExperience() {
   const { setSettingsOpen } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
@@ -40,6 +56,8 @@ export default function AccountExperience() {
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
+  const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
+  const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>([]);
   const [genreShelves, setGenreShelves] = useState<AccountGenreShelf[]>([]);
   const [loadingTopMovies, setLoadingTopMovies] = useState(true);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
@@ -194,6 +212,34 @@ export default function AccountExperience() {
       .finally(() => {
         if (!controller.signal.aborted) setLoadingTopMovies(false);
       });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const refreshContinue = () => {
+      const incomplete = readContinueWatching().filter((item) => (
+        item.watchedSeconds > 0
+        && item.watchedSeconds < Math.max(60, item.estimatedDurationSeconds - 15)
+        && !String(item.id).startsWith("ia:")
+      ));
+      setContinueWatching(incomplete);
+    };
+    refreshContinue();
+    window.addEventListener("nova:continue-updated", refreshContinue);
+    window.addEventListener("storage", refreshContinue);
+    return () => {
+      window.removeEventListener("nova:continue-updated", refreshContinue);
+      window.removeEventListener("storage", refreshContinue);
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadNewReleases(controller.signal)
+      .then((titles) => {
+        if (!controller.signal.aborted) setNewReleases(titles);
+      })
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
@@ -579,27 +625,104 @@ export default function AccountExperience() {
                     </div>
                   </section>
                   <section className={styles.topTenSection} aria-labelledby="top-ten-title">
-                  <div className={styles.catalogHeading}>
-                    <div>
-                      <p className={styles.catalogEyebrow}>THE MIDNIGHT EDIT</p>
-                      <h1 id="top-ten-title">Top 10 movies</h1>
-                      <p>Highest-rated films worth your time</p>
+                    <header className={styles.accountTopTenHeading}>
+                      <span className={styles.accountTopTenAccent} aria-hidden="true" />
+                      <div>
+                        <div className={styles.accountTopTenTitleRow}>
+                          <h2 id="top-ten-title">Top 10 on</h2>
+                          <img src="/account/midsnack-logo.png" alt="MidSnack" />
+                        </div>
+                        <p>The most watched titles right now</p>
+                      </div>
+                    </header>
+                    <div className={styles.accountTopTenRail}>
+                      {topMovies.map((title, index) => (
+                        <article className={`${styles.accountTopTenCard} ${index === 0 ? styles.accountTopTenFeatured : ""}`} key={`${title.mediaType}:${title.id}`}>
+                          <button
+                            type="button"
+                            className={styles.accountTopTenArtwork}
+                            onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}
+                            aria-label={`Top ${index + 1}: ${title.title}`}
+                          >
+                            <span className={styles.accountTopTenBadge}><small>TOP</small><b>{String(index + 1).padStart(2, "0")}</b></span>
+                            {index === 0 && title.backdropUrl ? (
+                              <img src={title.backdropUrl} alt="" loading="eager" />
+                            ) : title.posterUrl ? (
+                              <img src={title.posterUrl} alt="" loading={index < 4 ? "eager" : "lazy"} />
+                            ) : (
+                              <span className={styles.posterFallback}>{title.title}</span>
+                            )}
+                            {index === 0 ? (
+                              <span className={styles.accountTopTenFeatureCopy}>
+                                <b>{title.title}</b>
+                                <span>{title.overview}</span>
+                              </span>
+                            ) : null}
+                            <span className={styles.accountTopTenShade} aria-hidden="true" />
+                          </button>
+                          <div className={styles.accountTopTenMeta}>
+                            <b>{title.title}</b>
+                            <span>{title.year || "—"}<i>★ {title.rating.toFixed(1)}</i></span>
+                          </div>
+                        </article>
+                      ))}
+                      {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
                     </div>
-                    <span className={styles.catalogCount}>TMDB TOP RATED</span>
-                  </div>
-                  <div className={styles.topTenRail}>
-                    {topMovies.map((title, index) => (
-                      <button type="button" className={styles.topTenCard} key={title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
-                        <span className={styles.topTenRank}>{String(index + 1).padStart(2, "0")}</span>
-                        <span className={styles.posterFrame}>
-                          {title.posterUrl ? <img src={title.posterUrl} alt="" loading={index > 3 ? "lazy" : "eager"} /> : <span className={styles.posterFallback}>{title.title}</span>}
-                          <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
-                        </span>
-                      </button>
-                    ))}
-                    {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
-                  </div>
                   </section>
+                  {continueWatching.length ? (
+                    <section className={styles.afterTopTenShelf} aria-labelledby="account-continue-title">
+                      <div className={styles.accountShelfHeading}>
+                        <div>
+                          <span>Pick up where you left off</span>
+                          <h2 id="account-continue-title">Continue Watching</h2>
+                        </div>
+                        <span className={styles.shelfNote}>{continueWatching.length} IN PROGRESS</span>
+                      </div>
+                      <div className={styles.continueRail}>
+                        {continueWatching.map((item) => {
+                          const poster = posterSource(item.poster_path);
+                          const progress = Math.min(100, Math.max(2, item.watchedSeconds / Math.max(1, item.estimatedDurationSeconds) * 100));
+                          const title = item.media_type === "tv" ? item.title.replace(/\s·\sS\d{2}\sE\d{2}$/, "") : item.title;
+                          return (
+                            <Link className={styles.continueCard} href={continueHref(item)} key={`${item.media_type ?? "movie"}:${String(item.id)}`} aria-label={`Continue ${title}`}>
+                              <span className={styles.continueArtwork}>
+                                {poster ? <img src={poster} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title}</span>}
+                                <span className={styles.continueShade} aria-hidden="true" />
+                                <span className={styles.continueResume}>RESUME <b>▶</b></span>
+                                <span className={styles.continueProgress} aria-label={`${Math.round(progress)} percent watched`}><i style={{ width: `${progress}%` }} /></span>
+                              </span>
+                              <span className={styles.continueCaption}>
+                                <b>{title}</b>
+                                <span>{item.media_type === "tv" ? `S${String(item.season_number ?? 1).padStart(2, "0")} · E${String(item.episode_number ?? 1).padStart(2, "0")}` : "Continue your film"}</span>
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ) : (
+                    <section className={styles.afterTopTenShelf} aria-labelledby="account-new-title">
+                      <div className={styles.accountShelfHeading}>
+                        <div>
+                          <span>Fresh picks for your next night in</span>
+                          <h2 id="account-new-title">New Releases</h2>
+                        </div>
+                        <span className={styles.shelfNote}>NOW PLAYING</span>
+                      </div>
+                      <div className={styles.posterRail}>
+                        {newReleases.map((title) => (
+                          <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
+                            <span className={styles.posterFrame}>
+                              {title.posterUrl ? <img src={title.posterUrl} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                              <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
+                            </span>
+                            <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+                          </button>
+                        ))}
+                        {!newReleases.length ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
+                      </div>
+                    </section>
+                  )}
                 </>
               ) : (
                 <div className={styles.catalogPageHeading}>
