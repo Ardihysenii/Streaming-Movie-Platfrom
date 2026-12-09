@@ -327,7 +327,8 @@ export default function AccountExperience() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadTopMovies(controller.signal)
+    setLoadingTopMovies(true);
+    loadTopMovies(controller.signal, mediaFilter)
       .then((titles) => {
         if (!controller.signal.aborted) setTopMovies(titles);
       })
@@ -336,7 +337,7 @@ export default function AccountExperience() {
         if (!controller.signal.aborted) setLoadingTopMovies(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [mediaFilter]);
 
   useEffect(() => {
     const refreshContinue = () => {
@@ -438,22 +439,39 @@ export default function AccountExperience() {
   const visibleShelves = genreShelves
     .map((shelf) => ({
       ...shelf,
-      titles: shelf.titles.filter((title) => !normalizedSearch || title.title.toLowerCase().includes(normalizedSearch)),
+      titles: shelf.titles.filter((title) => (
+        (mediaFilter === "all" || title.mediaType === mediaFilter)
+        && (!normalizedSearch || title.title.toLowerCase().includes(normalizedSearch))
+      )),
     }))
     .filter((shelf) => !normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0);
 
   const genreSpotlights = useMemo(() => {
-    const usedMovieIds = new Set<number>();
+    const usedTitleIds = new Set<string>();
     return ACCOUNT_GENRES.map((genre) => {
       const shelf = genreShelves.find((candidate) => candidate.genre.id === genre.id);
       let title = shelf?.spotlight ?? null;
-      if (!title || usedMovieIds.has(title.id)) {
-        title = shelf?.titles.find((candidate) => candidate.mediaType === "movie" && !usedMovieIds.has(candidate.id)) ?? null;
+      const matchesFilter = (candidate: AccountTitle) => mediaFilter === "all" || candidate.mediaType === mediaFilter;
+      if (!title || !matchesFilter(title) || usedTitleIds.has(`${title.mediaType}:${title.id}`)) {
+        title = shelf?.titles.find((candidate) => matchesFilter(candidate) && !usedTitleIds.has(`${candidate.mediaType}:${candidate.id}`)) ?? null;
       }
-      if (title) usedMovieIds.add(title.id);
+      if (title) usedTitleIds.add(`${title.mediaType}:${title.id}`);
       return { genre, title };
     });
-  }, [genreShelves]);
+  }, [genreShelves, mediaFilter]);
+
+  const visibleContinueWatching = useMemo(
+    () => continueWatching.filter((item) => mediaFilter === "all" || (item.media_type ?? "movie") === mediaFilter),
+    [continueWatching, mediaFilter],
+  );
+  const visibleNewReleases = useMemo(
+    () => newReleases.filter((title) => mediaFilter === "all" || title.mediaType === mediaFilter),
+    [mediaFilter, newReleases],
+  );
+  const visibleTopTitles = useMemo(
+    () => topMovies.filter((title) => mediaFilter === "all" || title.mediaType === mediaFilter),
+    [mediaFilter, topMovies],
+  );
 
   const cardGenre = (genre: AccountGenreCard) => genre;
   const ambientImage = featuredTitle?.backdropUrl ?? null;
@@ -475,7 +493,7 @@ export default function AccountExperience() {
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
-      <div className={`${styles.appFrame} ${activeSection === "home" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
+      <div className={`${styles.appFrame} ${activeSection !== "search" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
             <button
@@ -733,7 +751,7 @@ export default function AccountExperience() {
             </div>
           ) : (
             <section className={styles.catalogHome} aria-label="Browse movies and series">
-              {activeSection === "home" ? (
+              {activeSection !== "search" ? (
                 <>
                   <section className={styles.genreShowcase} aria-label="Genre categories">
                     <div className={styles.genrePanelGrid}>
@@ -779,15 +797,15 @@ export default function AccountExperience() {
                           <h2 id="top-ten-title">Top 10 on</h2>
                           <img src="/account/midsnack-logo.png" alt="MidSnack" />
                         </div>
-                        <p>The most watched titles right now</p>
+                        <p>{mediaFilter === "tv" ? "The most watched series right now" : mediaFilter === "movie" ? "The most watched movies right now" : "The most watched titles right now"}</p>
                       </div>
                     </header>
                     <AccountShelfRail
                       className={styles.accountTopTenRail}
-                      itemCount={topMovies.length + (loadingTopMovies ? 5 : 0)}
-                      label="Top 10 movies"
+                      itemCount={visibleTopTitles.length + (loadingTopMovies ? 5 : 0)}
+                      label={mediaFilter === "tv" ? "Top 10 series" : mediaFilter === "movie" ? "Top 10 movies" : "Top 10 titles"}
                     >
-                      {topMovies.map((title, index) => (
+                      {visibleTopTitles.map((title, index) => (
                         <article className={styles.accountTopTenCard} key={`${title.mediaType}:${title.id}`}>
                           <span className={styles.accountTopTenRank} aria-hidden="true">{index + 1}</span>
                           <button
@@ -812,17 +830,17 @@ export default function AccountExperience() {
                       {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
                     </AccountShelfRail>
                   </section>
-                  {continueWatching.length ? (
+                  {visibleContinueWatching.length ? (
                     <section className={styles.afterTopTenShelf} aria-labelledby="account-continue-title">
                       <div className={styles.accountShelfHeading}>
                         <div>
                           <span>Pick up where you left off</span>
                           <h2 id="account-continue-title">Continue Watching</h2>
                         </div>
-                        <span className={styles.shelfNote}>{continueWatching.length} IN PROGRESS</span>
+                        <span className={styles.shelfNote}>{visibleContinueWatching.length} IN PROGRESS</span>
                       </div>
-                      <AccountShelfRail className={styles.continueRail} itemCount={continueWatching.length} label="Continue Watching">
-                        {continueWatching.map((item) => {
+                      <AccountShelfRail className={styles.continueRail} itemCount={visibleContinueWatching.length} label="Continue Watching">
+                        {visibleContinueWatching.map((item) => {
                           const poster = posterSource(item.poster_path);
                           const progress = Math.min(100, Math.max(2, item.watchedSeconds / Math.max(1, item.estimatedDurationSeconds) * 100));
                           const title = item.media_type === "tv" ? item.title.replace(/\s·\sS\d{2}\sE\d{2}$/, "") : item.title;
@@ -852,8 +870,8 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>NOW PLAYING</span>
                       </div>
-                      <AccountShelfRail className={styles.posterRail} itemCount={newReleases.length || 5} label="New Releases">
-                        {newReleases.map((title) => (
+                      <AccountShelfRail className={styles.posterRail} itemCount={visibleNewReleases.length || 5} label="New Releases">
+                        {visibleNewReleases.map((title) => (
                           <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
                             <span className={styles.posterFrame}>
                               {title.posterUrl ? <img src={title.posterUrl} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title.title}</span>}
@@ -862,7 +880,7 @@ export default function AccountExperience() {
                             <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
                           </button>
                         ))}
-                        {!newReleases.length ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
+                        {!visibleNewReleases.length ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
                       </AccountShelfRail>
                     </section>
                   )}

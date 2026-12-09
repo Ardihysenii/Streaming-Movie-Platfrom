@@ -237,22 +237,24 @@ function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: 
     });
 }
 
-export async function loadTopMovies(signal?: AbortSignal): Promise<AccountTitle[]> {
-  const result = await tmdb<TmdbPage>("/trending/all/week", {
+export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMediaFilter = "all"): Promise<AccountTitle[]> {
+  const endpointType = mediaFilter === "all" ? "all" : mediaFilter;
+  const result = await tmdb<TmdbPage>(`/trending/${endpointType}/week`, {
     include_adult: "false",
     page: "1",
   }, signal);
   return (result.results ?? [])
     .filter((item) => {
-      const mediaType = item.media_type;
+      const mediaType = item.media_type ?? (mediaFilter === "all" ? undefined : mediaFilter);
       return (mediaType === "movie" || mediaType === "tv")
+        && (mediaFilter === "all" || mediaType === mediaFilter)
         && isReleased(item, mediaType)
         && Boolean(item.poster_path)
         && !(item.genre_ids ?? []).includes(16);
     })
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .slice(0, 10)
-    .map((item) => toAccountTitle(item, item.media_type as "movie" | "tv"));
+    .map((item) => toAccountTitle(item, (item.media_type ?? mediaFilter) as "movie" | "tv"));
 }
 
 export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitle[]> {
@@ -308,7 +310,10 @@ export async function loadGenreShelves(
       ? ["movie", "tv"]
       : [mediaFilter];
     const spotlight = ACCOUNT_GENRE_SPOTLIGHTS[genre.id];
-    const spotlightRequest = spotlight
+    const spotlightType = spotlight && mediaTypes.includes(spotlight.mediaType)
+      ? spotlight.mediaType
+      : mediaTypes[0];
+    const spotlightRequest = spotlight && spotlight.mediaType === spotlightType
       ? tmdb<TmdbDetails>(`/${spotlight.mediaType}/${spotlight.id}`, { append_to_response: "images" }, signal)
         .catch((error) => {
           if (signal.aborted) throw error;
@@ -320,14 +325,9 @@ export async function loadGenreShelves(
       spotlightRequest,
     ]);
     const movieItems = mediaTypes.includes("movie") ? lists[mediaTypes.indexOf("movie")] ?? [] : [];
-    const spotlightItems = spotlight?.mediaType === "tv"
-      ? (mediaTypes.includes("tv") ? lists[mediaTypes.indexOf("tv")] ?? [] : [])
-      : movieItems;
+    const spotlightItems = lists[mediaTypes.indexOf(spotlightType)] ?? [];
     let spotlightItem: TmdbListItem | null | undefined = spotlightDetails ?? spotlightItems.find((item) => item.id === spotlight?.id);
-    const fallbackItems = spotlight?.mediaType === "tv" && mediaTypes.includes("tv")
-      ? lists[mediaTypes.indexOf("tv")] ?? []
-      : movieItems;
-    spotlightItem ??= fallbackItems.find((item) => item.poster_path || item.backdrop_path) ?? null;
+    spotlightItem ??= spotlightItems.find((item) => item.poster_path || item.backdrop_path) ?? null;
     const unique = new Map<string, { item: TmdbListItem; type: "movie" | "tv" }>();
     lists.forEach((items, index) => {
       const type = mediaTypes[index];
@@ -344,7 +344,7 @@ export async function loadGenreShelves(
         || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
     });
     let spotlightTitle = spotlightItem
-      ? toAccountTitle(spotlightItem, spotlight?.mediaType ?? "movie")
+      ? toAccountTitle(spotlightItem, spotlightType)
       : null;
     if (spotlightTitle && spotlightItem && "images" in spotlightItem && spotlightItem.images) {
       const backdropPath = cleanBackdropPath(spotlightItem as TmdbDetails);

@@ -1837,12 +1837,16 @@
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
     flex: 1 1 0;
-    transition: flex-grow 760ms cubic-bezier(.2,.75,.18,1), height 560ms cubic-bezier(.2,.72,.18,1), transform 480ms cubic-bezier(.2,.72,.18,1), filter 220ms ease;
+    transition: flex-grow 520ms cubic-bezier(.22,.68,.18,1), height 520ms cubic-bezier(.22,.68,.18,1), transform 420ms cubic-bezier(.22,.68,.18,1);
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanelImage {
-    transition-duration: 520ms;
-    will-change: transform;
+    transition: none;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover .genrePanelImage,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible .genrePanelImage {
+    transform: none;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel::before {
