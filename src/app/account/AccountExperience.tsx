@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -43,6 +43,98 @@ function continueHref(item: ContinueWatchingItem) {
 function posterSource(path: string | null) {
   if (!path) return null;
   return path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w500${path}`;
+}
+
+function AccountShelfRail({
+  children,
+  className,
+  itemCount,
+  label,
+}: {
+  children: ReactNode;
+  className: string;
+  itemCount: number;
+  label: string;
+}) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
+  const scrollFrameRef = useRef<number | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateEdges = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const nextLeft = rail.scrollLeft > 4;
+    const nextRight = rail.scrollLeft < maxScroll - 4;
+    setCanScrollLeft((current) => current === nextLeft ? current : nextLeft);
+    setCanScrollRight((current) => current === nextRight ? current : nextRight);
+  }, []);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const queueUpdate = () => {
+      if (frameRef.current !== null) return;
+      frameRef.current = window.requestAnimationFrame(() => {
+        frameRef.current = null;
+        updateEdges();
+      });
+    };
+    queueUpdate();
+    rail.addEventListener("scroll", queueUpdate, { passive: true });
+    const observer = new ResizeObserver(queueUpdate);
+    observer.observe(rail);
+    Array.from(rail.children).forEach((child) => observer.observe(child));
+    window.addEventListener("resize", queueUpdate);
+    return () => {
+      rail.removeEventListener("scroll", queueUpdate);
+      window.removeEventListener("resize", queueUpdate);
+      observer.disconnect();
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+      if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
+    };
+  }, [itemCount, updateEdges]);
+
+  const scrollRail = (direction: -1 | 1) => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const start = rail.scrollLeft;
+    const target = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, start + direction * Math.max(320, rail.clientWidth * .82)));
+    if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      rail.scrollLeft = target;
+      return;
+    }
+    const startedAt = performance.now();
+    const animate = (timestamp: number) => {
+      const progress = Math.min(1, (timestamp - startedAt) / 420);
+      const eased = .5 - Math.cos(progress * Math.PI) / 2;
+      rail.scrollLeft = start + (target - start) * eased;
+      if (progress < 1) scrollFrameRef.current = window.requestAnimationFrame(animate);
+      else scrollFrameRef.current = null;
+    };
+    scrollFrameRef.current = window.requestAnimationFrame(animate);
+  };
+
+  return (
+    <div className={styles.accountRailShell}>
+      <div className={className} ref={railRef} aria-label={label}>
+        {children}
+      </div>
+      {canScrollLeft ? (
+        <button type="button" className={`${styles.accountRailArrow} ${styles.accountRailArrowLeft}`} onClick={() => scrollRail(-1)} aria-label={`Scroll ${label} left`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" /></svg>
+        </button>
+      ) : null}
+      {canScrollRight ? (
+        <button type="button" className={`${styles.accountRailArrow} ${styles.accountRailArrowRight}`} onClick={() => scrollRail(1)} aria-label={`Scroll ${label} right`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" /></svg>
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 export default function AccountExperience() {
@@ -517,18 +609,29 @@ export default function AccountExperience() {
                       {featuredTitle.seasons?.find((season) => season.seasonNumber === episodeSeason)?.name ?? `Season ${episodeSeason ?? 1}`}
                     </h2>
                     {featuredTitle.seasons?.length ? (
-                      <label className={styles.episodesSeason}>
-                        <span className={styles.seasonSelectLabel}>Choose season</span>
-                        <select
-                          aria-label="Choose season"
-                          value={episodeSeason ?? featuredTitle.seasons[0].seasonNumber}
-                          onChange={(event) => setEpisodeSeason(Number(event.target.value))}
-                        >
+                      <details className={styles.episodesSeasonPicker}>
+                        <summary aria-label="Choose season">
+                          <span>{featuredTitle.seasons.find((season) => season.seasonNumber === episodeSeason)?.name ?? `Season ${episodeSeason ?? 1}`}</span>
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                        </summary>
+                        <div className={styles.episodesSeasonMenu}>
                           {featuredTitle.seasons.map((season) => (
-                            <option value={season.seasonNumber} key={season.id}>{season.name}</option>
+                            <button
+                              type="button"
+                              className={season.seasonNumber === episodeSeason ? styles.episodesSeasonActive : ""}
+                              aria-current={season.seasonNumber === episodeSeason ? "true" : undefined}
+                              key={season.id}
+                              onClick={(event) => {
+                                setEpisodeSeason(season.seasonNumber);
+                                const picker = event.currentTarget.closest("details");
+                                if (picker) picker.open = false;
+                              }}
+                            >
+                              {season.name}
+                            </button>
                           ))}
-                        </select>
-                      </label>
+                        </div>
+                      </details>
                     ) : null}
                   </header>
                   <div className={styles.episodesList} aria-live="polite">
@@ -633,7 +736,11 @@ export default function AccountExperience() {
                         <p>The most watched titles right now</p>
                       </div>
                     </header>
-                    <div className={styles.accountTopTenRail}>
+                    <AccountShelfRail
+                      className={styles.accountTopTenRail}
+                      itemCount={topMovies.length + (loadingTopMovies ? 5 : 0)}
+                      label="Top 10 movies"
+                    >
                       {topMovies.map((title, index) => (
                         <article className={`${styles.accountTopTenCard} ${index === 0 ? styles.accountTopTenFeatured : ""}`} key={`${title.mediaType}:${title.id}`}>
                           <button
@@ -665,7 +772,7 @@ export default function AccountExperience() {
                         </article>
                       ))}
                       {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
-                    </div>
+                    </AccountShelfRail>
                   </section>
                   {continueWatching.length ? (
                     <section className={styles.afterTopTenShelf} aria-labelledby="account-continue-title">
@@ -676,7 +783,7 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>{continueWatching.length} IN PROGRESS</span>
                       </div>
-                      <div className={styles.continueRail}>
+                      <AccountShelfRail className={styles.continueRail} itemCount={continueWatching.length} label="Continue Watching">
                         {continueWatching.map((item) => {
                           const poster = posterSource(item.poster_path);
                           const progress = Math.min(100, Math.max(2, item.watchedSeconds / Math.max(1, item.estimatedDurationSeconds) * 100));
@@ -696,7 +803,7 @@ export default function AccountExperience() {
                             </Link>
                           );
                         })}
-                      </div>
+                      </AccountShelfRail>
                     </section>
                   ) : (
                     <section className={styles.afterTopTenShelf} aria-labelledby="account-new-title">
@@ -707,7 +814,7 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>NOW PLAYING</span>
                       </div>
-                      <div className={styles.posterRail}>
+                      <AccountShelfRail className={styles.posterRail} itemCount={newReleases.length || 5} label="New Releases">
                         {newReleases.map((title) => (
                           <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
                             <span className={styles.posterFrame}>
@@ -718,7 +825,7 @@ export default function AccountExperience() {
                           </button>
                         ))}
                         {!newReleases.length ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
-                      </div>
+                      </AccountShelfRail>
                     </section>
                   )}
                 </>
@@ -739,7 +846,7 @@ export default function AccountExperience() {
                     </div>
                     <span className={styles.shelfNote}>{shelf.titles.length ? `${shelf.titles.length} SELECTED` : "CURATING"}</span>
                   </div>
-                  <div className={styles.posterRail}>
+                  <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
                     {shelf.titles.map((title) => (
                       <button type="button" className={styles.posterCard} key={title.mediaType + title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...shelf.genre, artworkUrl: null, previewTitle: title.title, preview: title }))}>
                         <span className={styles.posterFrame}>
@@ -751,7 +858,7 @@ export default function AccountExperience() {
                     ))}
                     {loadingCatalog && shelf.titles.length === 0 ? Array.from({ length: 4 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
                     {!shelf.titles.length && !loadingCatalog ? <p className={styles.shelfEmpty}>More picks are on the way.</p> : null}
-                  </div>
+                  </AccountShelfRail>
                 </section>
               ))}
               {!visibleShelves.length && !loadingCatalog ? <p className={styles.catalogError}>No titles match that search.</p> : null}
