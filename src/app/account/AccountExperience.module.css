@@ -1224,7 +1224,7 @@
 .accountTopTenTitleRow { align-items: center; display: flex; gap: 9px; }
 .accountTopTenTitleRow h2 {
   color: #f5f2ed;
-  font-size: clamp(1.35rem, 2.15vw, 2.1rem);
+  font-size: clamp(1.05rem, 1.35vw, 1.45rem);
   font-weight: 700;
   letter-spacing: -.045em;
   line-height: 1;
@@ -1337,7 +1337,7 @@
 .accountShelfHeading > div > span { color: #df3151; font-size: .55rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .accountShelfHeading h2, .homeGenreShelf .shelfHeading h2 {
   color: #f4f1eb;
-  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  font-size: clamp(1.05rem, 1.35vw, 1.45rem);
   font-weight: 700;
   letter-spacing: -.035em;
   line-height: 1.15;
@@ -1850,19 +1850,22 @@
 }
 
 
-/* Expand the hovered panel by animating grid tracks, not scaling the artwork. */
+/* Let flex layout give the active card room while preserving its poster crop. */
 @media (min-width: 721px) and (hover: hover) and (pointer: fine) {
   .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
     align-items: center;
-    display: grid;
+    display: flex;
     height: var(--genre-panel-row-height);
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    transition: grid-template-columns 700ms cubic-bezier(.4, 0, .2, 1);
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
+    flex: 1 1 0;
     min-width: 0;
-    transition: height 700ms cubic-bezier(.4, 0, .2, 1), filter 400ms ease;
+    transition: flex-grow 680ms cubic-bezier(.22, .68, .22, 1), height 620ms cubic-bezier(.22, .68, .22, 1), transform 620ms cubic-bezier(.22, .68, .22, 1);
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel::before {
+    transition: opacity 520ms ease, background 420ms ease;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanelImage,
@@ -1874,35 +1877,23 @@
 
   .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
   .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible {
+    flex-grow: 2.5;
     filter: none;
     transform: none;
-  }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] {
     height: 100%;
-    filter: brightness(1.04);
-  }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="0"] { grid-template-columns: minmax(0, 2.15fr) repeat(7, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="1"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr) repeat(6, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(5, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(4, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(3, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(2, minmax(0, 1fr)); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 2.15fr) minmax(0, 1fr); }
-  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 2.15fr); }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelIndex { opacity: 1; }
-  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelLabel { letter-spacing: .025em; }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanel::before {
-    transition: opacity 520ms ease;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel:hover::before,
   .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::before {
     background: linear-gradient(180deg,rgba(5,6,8,.1),rgba(5,6,8,.2) 42%,rgba(5,6,8,.78));
+    opacity: 0;
   }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover .genrePanelIndex,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible .genrePanelIndex { opacity: 1; }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover .genrePanelLabel,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible .genrePanelLabel { letter-spacing: .025em; }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel::after {
     background: linear-gradient(180deg,rgba(5,6,8,.02),rgba(5,6,8,.12) 45%,rgba(5,6,8,.72));
@@ -1915,8 +1906,8 @@
     z-index: 0;
   }
 
-  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"]::before { opacity: 0; }
-  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"]::after { opacity: 1; }
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::after,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::after { opacity: 1; }
 }
 
 /* Mobile Account homepage header and genre layout; desktop rules stay unchanged. */

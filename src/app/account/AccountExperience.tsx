@@ -145,25 +145,14 @@ function AccountGenreShowcase({
   picks: Array<{ genre: AccountGenre; title: AccountTitle | null }>;
   onOpen: (title: AccountTitle, genre: AccountGenreCard) => void;
 }) {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const changeSpread = useCallback((nextIndex: number | null) => {
-    setHoveredIndex((current) => current === nextIndex ? current : nextIndex);
-  }, []);
-
   return (
     <section className={styles.genreShowcase} aria-label="Genre categories">
-      <div
-        className={styles.genrePanelGrid}
-        data-hover-index={hoveredIndex ?? undefined}
-        onPointerLeave={() => changeSpread(null)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) changeSpread(null);
-        }}
-      >
+      <div className={styles.genrePanelGrid}>
         {picks.map(({ genre, title }, index) => {
+          const coverUrl = title?.posterUrl ?? title?.backdropUrl ?? null;
           const card = title ? {
             ...genre,
-            artworkUrl: title.backdropUrl ?? title.posterUrl,
+            artworkUrl: coverUrl,
             previewTitle: title.title,
             preview: title,
           } : null;
@@ -171,23 +160,19 @@ function AccountGenreShowcase({
             <button
               type="button"
               className={styles.genrePanel}
-              data-genre-card
-              data-active={hoveredIndex === index ? "true" : undefined}
               key={genre.id}
               disabled={!title}
-              onPointerEnter={() => changeSpread(index)}
-              onFocus={() => changeSpread(index)}
               onClick={() => title && card && onOpen(title, card)}
               aria-label={title ? `Open ${title.title} from ${genre.label}` : `Loading ${genre.label} pick`}
             >
-              {title?.backdropUrl ? (
+              {coverUrl ? (
                 <img
                   className={styles.genrePanelImage}
-                  src={title.backdropUrl}
+                  src={coverUrl}
                   alt=""
-                  loading={index < 2 ? "eager" : "lazy"}
+                  loading="eager"
                   decoding="async"
-                  fetchPriority={index < 2 ? "high" : "auto"}
+                  fetchPriority={index < 3 ? "high" : "auto"}
                 />
               ) : null}
               <span className={styles.genrePanelIndex}>{String(index + 1).padStart(2, "0")}</span>
