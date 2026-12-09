@@ -66,6 +66,10 @@ function AccountShelfRail({
   const updateEdges = useCallback(() => {
     const rail = railRef.current;
     if (!rail) return;
+    const artwork = rail.querySelector<HTMLElement>(".accountTopTenArtwork, .posterFrame");
+    if (artwork) {
+      rail.parentElement?.style.setProperty("--account-rail-arrow-height", `${artwork.getBoundingClientRect().height}px`);
+    }
     const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
     const nextLeft = rail.scrollLeft > 4;
     const nextRight = rail.scrollLeft < maxScroll - 4;
@@ -101,10 +105,11 @@ function AccountShelfRail({
   const scrollRail = (direction: -1 | 1) => {
     const rail = railRef.current;
     if (!rail) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = rail.scrollLeft;
-    const target = Math.max(0, Math.min(rail.scrollWidth - rail.clientWidth, start + direction * Math.max(320, rail.clientWidth * .82)));
+    const target = Math.min(Math.max(0, start + direction * Math.max(320, rail.clientWidth * .82)), rail.scrollWidth - rail.clientWidth);
     if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reducedMotion) {
       rail.scrollLeft = target;
       return;
     }

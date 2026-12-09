@@ -1248,34 +1248,32 @@
 .accountRailShell { min-width: 0; position: relative; }
 .accountRailArrow {
   align-items: center;
-  backdrop-filter: blur(14px);
-  background: rgba(15,16,18,.82);
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 50%;
-  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.055);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025), 0 10px 28px rgba(0,0,0,.62);
   color: #f6f3ee;
   cursor: pointer;
-  display: grid;
-  height: 46px;
+  display: flex;
+  height: var(--account-rail-arrow-height, clamp(220px, 24vw, 340px));
   justify-content: center;
   padding: 0;
   position: absolute;
-  top: calc(50% - 24px);
-  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
-  width: 46px;
+  top: 8px;
+  transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
+  width: clamp(52px, 4vw, 66px);
   z-index: 6;
 }
 .accountRailArrow:hover,
 .accountRailArrow:focus-visible {
-  background: #e50932;
-  border-color: rgba(255,255,255,.45);
+  border-color: rgba(255,255,255,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 12px 30px rgba(0,0,0,.72), 0 0 10px rgba(255,255,255,.015);
   color: #fff;
   outline: none;
-  transform: scale(1.08);
 }
-.accountRailArrow svg { fill: none; height: 21px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 21px; }
-.accountRailArrowLeft { left: 12px; }
-.accountRailArrowRight { right: 12px; }
+.accountRailArrow svg { fill: none; filter: drop-shadow(0 2px 8px rgba(0,0,0,.62)); height: 28px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; transition: transform 220ms cubic-bezier(.2,.8,.2,1); width: 28px; }
+.accountRailArrow:hover svg { transform: scale(1.08); }
+.accountRailArrowLeft { background: linear-gradient(90deg,rgba(3,4,6,.998) 0%,rgba(6,8,11,.985) 58%,rgba(6,8,11,.2) 100%); border-radius: 0 14px 14px 0; left: 0; }
+.accountRailArrowRight { background: linear-gradient(270deg,rgba(3,4,6,.998) 0%,rgba(6,8,11,.985) 58%,rgba(6,8,11,.2) 100%); border-radius: 14px 0 0 14px; right: 0; }
 .accountTopTenCard {
   flex: 0 0 clamp(190px, 15vw, 240px);
   min-width: 0;
