@@ -23,6 +23,18 @@
   z-index: 1;
 }
 
+.hero::after {
+  background: linear-gradient(180deg, transparent 0%, rgba(8,9,11,.32) 42%, #0c0d0f 100%);
+  bottom: -1px;
+  content: "";
+  height: clamp(150px, 27vh, 300px);
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
 .trailerFrame {
   border: 0;
   height: max(100%, 56.25vw);

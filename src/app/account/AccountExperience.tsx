@@ -513,13 +513,12 @@ export default function AccountExperience() {
                   aria-labelledby="account-series-episodes-title"
                 >
                   <header className={styles.episodesHeader}>
-                    <div>
-                      <span className={styles.episodesEyebrow}>Continue watching</span>
-                      <h2 id="account-series-episodes-title">Episodes</h2>
-                    </div>
+                    <h2 id="account-series-episodes-title">
+                      {featuredTitle.seasons?.find((season) => season.seasonNumber === episodeSeason)?.name ?? `Season ${episodeSeason ?? 1}`}
+                    </h2>
                     {featuredTitle.seasons?.length ? (
                       <label className={styles.episodesSeason}>
-                        <span>Season</span>
+                        <span className={styles.seasonSelectLabel}>Choose season</span>
                         <select
                           aria-label="Choose season"
                           value={episodeSeason ?? featuredTitle.seasons[0].seasonNumber}
@@ -543,17 +542,16 @@ export default function AccountExperience() {
                         key={episode.id}
                         aria-label={`Play season ${episodeSeason ?? 1}, episode ${episode.episodeNumber}: ${episode.name}`}
                       >
+                        <span className={styles.episodeNumber}>{episode.episodeNumber}.</span>
                         {episode.stillUrl ? (
                           <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" />
                         ) : (
                           <span className={styles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>
                         )}
                         <span className={styles.episodeDetails}>
-                          <span className={styles.episodeMeta}>S{String(episodeSeason ?? 1).padStart(2, "0")} · E{String(episode.episodeNumber).padStart(2, "0")}{episode.airDate ? ` · ${episode.airDate}` : ""}</span>
                           <strong>{episode.name}</strong>
                           {episode.overview ? <span className={styles.episodeOverview}>{episode.overview}</span> : null}
                         </span>
-                        <span className={styles.episodePlay} aria-hidden="true">▶</span>
                       </Link>
                     )) : null}
                   </div>
