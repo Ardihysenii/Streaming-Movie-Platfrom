@@ -16,7 +16,6 @@ import {
   loadSeriesEpisodes,
   loadTitleDetails,
   loadTopMovies,
-  type AccountGenre,
   type AccountGenreCard,
   type AccountGenreShelf,
   type AccountEpisode,
@@ -24,6 +23,66 @@ import {
   type AccountSortMode,
   type AccountTitle,
 } from "./accountCatalog";
+
+type AccountYouTubePlayer = {
+  destroy: () => void;
+  mute: () => void;
+  playVideo: () => void;
+};
+
+type AccountYouTubeApi = {
+  PlayerState: { ENDED: number };
+  Player: new (
+    target: HTMLDivElement,
+    options: {
+      host: string;
+      videoId: string;
+      playerVars: Record<string, string | number>;
+      events: {
+        onReady: (event: { target: AccountYouTubePlayer }) => void;
+        onStateChange: (event: { data: number }) => void;
+        onError: () => void;
+      };
+    },
+  ) => AccountYouTubePlayer;
+};
+
+declare global {
+  interface Window {
+    YT?: AccountYouTubeApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let accountYouTubeApiPromise: Promise<AccountYouTubeApi> | null = null;
+
+function loadAccountYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (accountYouTubeApiPromise) return accountYouTubeApiPromise;
+
+  accountYouTubeApiPromise = new Promise<AccountYouTubeApi>((resolve, reject) => {
+    const previousReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      previousReady?.();
+      if (window.YT?.Player) resolve(window.YT);
+      else reject(new Error("The YouTube player could not be initialized."));
+    };
+    const existingScript = document.querySelector<HTMLScriptElement>('script[src*="youtube.com/iframe_api"]');
+    if (!existingScript) {
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      script.dataset.accountYoutubeApi = "true";
+      script.onerror = () => reject(new Error("The YouTube player could not be loaded."));
+      document.head.appendChild(script);
+    }
+  }).catch((error) => {
+    accountYouTubeApiPromise = null;
+    throw error;
+  });
+
+  return accountYouTubeApiPromise;
+}
 
 function watchHref(title: AccountTitle, seasonNumber = 1, episodeNumber = 1) {
   const id = encodeURIComponent(String(title.id));
@@ -137,53 +196,6 @@ function AccountShelfRail({
   );
 }
 
-function AccountGenreShowcase({
-  picks,
-  onOpen,
-}: {
-  picks: Array<{ genre: AccountGenre; title: AccountTitle | null }>;
-  onOpen: (title: AccountTitle, genre: AccountGenreCard) => void;
-}) {
-  return (
-    <section className={styles.genreShowcase} aria-label="Genre categories">
-      <div className={styles.genrePanelGrid}>
-        {picks.map(({ genre, title }, index) => {
-          const coverUrl = title?.posterUrl ?? title?.backdropUrl ?? null;
-          const card = title ? {
-            ...genre,
-            artworkUrl: coverUrl,
-            previewTitle: title.title,
-            preview: title,
-          } : null;
-          return (
-            <button
-              type="button"
-              className={styles.genrePanel}
-              key={genre.id}
-              disabled={!title}
-              onClick={() => title && card && onOpen(title, card)}
-              aria-label={title ? `Open ${title.title} from ${genre.label}` : `Loading ${genre.label} pick`}
-            >
-              {coverUrl ? (
-                <img
-                  className={styles.genrePanelImage}
-                  src={coverUrl}
-                  alt=""
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority={index < 3 ? "high" : "auto"}
-                />
-              ) : null}
-              <span className={styles.genrePanelIndex}>{String(index + 1).padStart(2, "0")}</span>
-              <span className={styles.genrePanelLabel}>{genre.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function AccountChoiceShelf({
   id,
   heading,
@@ -231,8 +243,13 @@ export default function AccountExperience() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
+  const [homeHeroIndex, setHomeHeroIndex] = useState(0);
+  const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
+  const [homeTrailerStarted, setHomeTrailerStarted] = useState(false);
+  const [homeTrailerReady, setHomeTrailerReady] = useState(false);
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>([]);
   const [genreShelves, setGenreShelves] = useState<AccountGenreShelf[]>([]);
   const [loadingTopMovies, setLoadingTopMovies] = useState(true);
@@ -253,6 +270,8 @@ export default function AccountExperience() {
   const heroButtonsRef = useRef<HTMLDivElement | null>(null);
   const heroViewportRef = useRef<HTMLDivElement | null>(null);
   const trailerFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const homeTrailerHostRef = useRef<HTMLDivElement | null>(null);
+  const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
@@ -517,6 +536,24 @@ export default function AccountExperience() {
     setActiveSection(section);
     clearFeature();
     setSearchOpen(false);
+    setNotificationsOpen(false);
+  };
+
+  const chooseAnime = () => {
+    setMediaFilter("all");
+    setSortMode("popular");
+    setActiveSection("anime");
+    clearFeature();
+    setSearchOpen(false);
+    setNotificationsOpen(false);
+  };
+
+  const toggleAccountSearch = () => {
+    const opening = activeSection !== "search" || !searchOpen;
+    setSearchOpen(opening);
+    setActiveSection(opening ? "search" : "home");
+    if (opening) setSearchQuery("");
+    clearFeature();
   };
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
@@ -528,21 +565,8 @@ export default function AccountExperience() {
       ));
       return { ...shelf, titles: mediaFilter === "all" ? titles.slice(0, 8) : titles.slice(0, 8) };
     })
-    .filter((shelf) => !normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0);
-
-  const genreSpotlights = useMemo(() => {
-    const usedTitleIds = new Set<string>();
-    return ACCOUNT_GENRES.map((genre) => {
-      const shelf = genreShelves.find((candidate) => candidate.genre.id === genre.id);
-      let title = shelf ? (mediaFilter === "all" ? shelf.spotlight : shelf.spotlights[mediaFilter]) : null;
-      const matchesFilter = (candidate: AccountTitle) => mediaFilter === "all" || candidate.mediaType === mediaFilter;
-      if (!title || !matchesFilter(title) || usedTitleIds.has(`${title.mediaType}:${title.id}`)) {
-        title = shelf?.titles.find((candidate) => matchesFilter(candidate) && !usedTitleIds.has(`${candidate.mediaType}:${candidate.id}`)) ?? null;
-      }
-      if (title) usedTitleIds.add(`${title.mediaType}:${title.id}`);
-      return { genre, title };
-    });
-  }, [genreShelves, mediaFilter]);
+    .filter((shelf) => (activeSection !== "anime" || shelf.genre.id === "anime")
+      && (!normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0));
 
   const visibleContinueWatching = useMemo(
     () => continueWatching.filter((item) => mediaFilter === "all" || (item.media_type ?? "movie") === mediaFilter),
@@ -556,6 +580,17 @@ export default function AccountExperience() {
     () => (mediaFilter === "all" ? topMovies : topMovies.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
     [mediaFilter, topMovies],
   );
+  const homeHeroTitles = useMemo(() => {
+    if (activeSection === "anime") {
+      return (genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? []).slice(0, 10);
+    }
+    if (activeSection === "latest" && visibleNewReleases.length) return visibleNewReleases;
+    return visibleTopTitles;
+  }, [activeSection, genreShelves, visibleNewReleases, visibleTopTitles]);
+  const homeHeroBaseTitle = homeHeroTitles[homeHeroIndex] ?? homeHeroTitles[0] ?? null;
+  const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";
+  const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
+  const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
   const chosenTitles = useMemo(() => {
     const movies = new Map<string, AccountTitle>();
     const series = new Map<string, AccountTitle>();
@@ -607,9 +642,109 @@ export default function AccountExperience() {
     genre_ids: [],
   }) : null, [featuredTitle]);
 
+  const homeHeroWishlistMovie = useMemo<Movie | null>(() => homeHeroTitle ? ({
+    id: homeHeroTitle.id,
+    tmdb_id: homeHeroTitle.id,
+    media_type: homeHeroTitle.mediaType,
+    title: homeHeroTitle.title,
+    overview: homeHeroTitle.overview,
+    poster_path: homeHeroTitle.posterPath,
+    backdrop_path: homeHeroTitle.backdropPath,
+    release_date: homeHeroTitle.releaseDate,
+    vote_average: homeHeroTitle.rating,
+    genre_ids: [],
+  }) : null, [homeHeroTitle]);
+
+  useEffect(() => {
+    setHomeHeroIndex(0);
+  }, [activeSection, mediaFilter]);
+
+  useEffect(() => {
+    setHomeTrailerStarted(false);
+    setHomeTrailerReady(false);
+    if (!homeHeroBaseTitle || activeSection === "search") return;
+
+    let cancelled = false;
+    let startTimer: number | null = null;
+    if (cachedHomeHeroTitle) {
+      if (cachedHomeHeroTitle.trailerKey) {
+        startTimer = window.setTimeout(() => {
+          if (!cancelled) setHomeTrailerStarted(true);
+        }, 2400);
+      }
+      return () => {
+        cancelled = true;
+        if (startTimer !== null) window.clearTimeout(startTimer);
+      };
+    }
+
+    const controller = new AbortController();
+    loadTitleDetails(homeHeroBaseTitle, controller.signal)
+      .then((details) => {
+        if (!controller.signal.aborted) setHomeHeroDetails((current) => ({ ...current, [homeHeroKey]: details }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (startTimer !== null) window.clearTimeout(startTimer);
+    };
+  }, [activeSection, cachedHomeHeroTitle, homeHeroBaseTitle, homeHeroKey]);
+
+  useEffect(() => {
+    const trailerKey = homeHeroTitle?.trailerKey;
+    if (!homeTrailerStarted || !trailerKey || !homeTrailerHostRef.current || activeSection === "search" || selectedGenre) return;
+    let cancelled = false;
+    loadAccountYouTubeApi()
+      .then((youtube) => {
+        const host = homeTrailerHostRef.current;
+        if (cancelled || !host) return;
+        const advance = () => setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroTitles.length));
+        const player = new youtube.Player(host, {
+          host: "https://www.youtube-nocookie.com",
+          videoId: trailerKey,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            enablejsapi: 1,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            mute: 1,
+            origin: window.location.origin,
+            playsinline: 1,
+            rel: 0,
+          },
+          events: {
+            onReady: (event) => {
+              if (cancelled) return;
+              event.target.mute();
+              event.target.playVideo();
+              setHomeTrailerReady(true);
+            },
+            onStateChange: (event) => {
+              if (!cancelled && event.data === youtube.PlayerState.ENDED) advance();
+            },
+            onError: () => {
+              if (!cancelled) advance();
+            },
+          },
+        });
+        homeTrailerPlayerRef.current = player;
+      })
+      .catch(() => setHomeTrailerReady(false));
+
+    return () => {
+      cancelled = true;
+      homeTrailerPlayerRef.current?.destroy();
+      homeTrailerPlayerRef.current = null;
+      setHomeTrailerReady(false);
+    };
+  }, [activeSection, homeHeroIndex, homeHeroTitles.length, homeHeroTitle?.trailerKey, homeTrailerStarted, selectedGenre]);
+
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
-      <div className={`${styles.appFrame} ${activeSection !== "search" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
+      <div className={`${styles.appFrame} ${!selectedGenre ? styles.accountLanding : ""} ${activeSection !== "search" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
             <button
@@ -646,41 +781,70 @@ export default function AccountExperience() {
         </aside>
 
         <div className={styles.appMain}>
-          <header className={styles.topbar}>
+          <header className={`${styles.topbar} ${!selectedGenre ? styles.homeTopbar : ""}`}>
             {!selectedGenre ? (
-              <button
-                type="button"
-                className={styles.mobileMenuButton}
-                aria-label={mobileNavOpen ? "Hide navigation" : "Show navigation"}
-                aria-expanded={mobileNavOpen}
-                aria-controls="account-mobile-navigation"
-                onClick={() => setMobileNavOpen((open) => !open)}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-              </button>
-            ) : null}
-            {selectedGenre ? (
+              <>
+                <button
+                  type="button"
+                  className={styles.mobileMenuButton}
+                  aria-label={mobileNavOpen ? "Hide navigation" : "Show navigation"}
+                  aria-expanded={mobileNavOpen}
+                  aria-controls="account-mobile-navigation"
+                  onClick={() => setMobileNavOpen((open) => !open)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+                </button>
+                <Link href="/account/" className={`${styles.brand} ${styles.homeBrand}`} aria-label="MidSnack home" onClick={() => { clearFeature(); chooseMedia("all", "home"); }}>
+                  <img src="/account/midsnack-logo.png" alt="MidSnack" />
+                </Link>
+                <nav className={styles.accountHeaderNav} aria-label="Main navigation">
+                  <button type="button" className={activeSection === "home" ? styles.accountNavActive : ""} onClick={() => { chooseMedia("all", "home"); setSearchQuery(""); }}>Home</button>
+                  <button type="button" className={activeSection === "tv" ? styles.accountNavActive : ""} onClick={() => chooseMedia("tv", "tv")}>Shows</button>
+                  <button type="button" className={activeSection === "movies" ? styles.accountNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>Movies</button>
+                  <button type="button" className={activeSection === "anime" ? styles.accountNavActive : ""} onClick={chooseAnime}>Anime</button>
+                  <button type="button" className={activeSection === "latest" ? styles.accountNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>New &amp; Popular</button>
+                  <Link href="/wishlist/" className={activeSection === "my-space" ? styles.accountNavActive : ""}>My Space</Link>
+                </nav>
+                <div className={styles.accountHeaderActions}>
+                  {searchOpen ? (
+                    <input
+                      className={styles.headerSearchInput}
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Search titles"
+                      aria-label="Search titles"
+                      autoFocus
+                    />
+                  ) : null}
+                  <button type="button" className={styles.headerIconButton} onClick={toggleAccountSearch} aria-label={searchOpen ? "Close search" : "Search"}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                  </button>
+                  <div className={styles.notificationControl}>
+                    <button type="button" className={styles.headerIconButton} onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications" aria-expanded={notificationsOpen}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
+                    </button>
+                    {notificationsOpen ? <div className={styles.notificationPopover} role="status">You’re all caught up.</div> : null}
+                  </div>
+                  <button type="button" className={styles.headerAccountButton} onClick={() => setSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
+                  </button>
+                </div>
+              </>
+            ) : (
               <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
                 <img src="/account/midsnack-logo.png" alt="MidSnack" />
               </Link>
-            ) : (
-              <div className={styles.brand} aria-label="MidSnack">
-                <img src="/account/midsnack-logo.png" alt="MidSnack" />
-              </div>
             )}
-            <button type="button" className={styles.profileButton} onClick={() => setSettingsOpen(true)} aria-label="Open account settings">
-              <span className={styles.avatar}>{email ? email.slice(0, 1).toUpperCase() : "N"}</span>
-              <span className={styles.profileName}>{email || "My Account"}</span>
-            </button>
           </header>
 
           {!selectedGenre ? (
             <nav id="account-mobile-navigation" className={`${styles.mobileNav} ${mobileNavOpen ? styles.mobileNavOpen : ""}`} aria-label="Account sections">
-              <button type="button" className={activeSection === "home" ? styles.mobileNavActive : ""} onClick={() => { chooseMedia("all", "home"); setSearchQuery(""); }}>HOME</button>
-              <button type="button" className={activeSection === "tv" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("tv", "tv")}>TV SHOWS</button>
-              <button type="button" className={activeSection === "movies" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>MOVIES</button>
-              <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>LATEST</button>
-              <Link href="/wishlist/" className={styles.mobileNavLink}>MY LIST</Link>
+              <button type="button" className={activeSection === "home" ? styles.mobileNavActive : ""} onClick={() => { chooseMedia("all", "home"); setSearchQuery(""); }}>Home</button>
+              <button type="button" className={activeSection === "tv" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("tv", "tv")}>Shows</button>
+              <button type="button" className={activeSection === "movies" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>Movies</button>
+              <button type="button" className={activeSection === "anime" ? styles.mobileNavActive : ""} onClick={chooseAnime}>Anime</button>
+              <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>New &amp; Popular</button>
+              <Link href="/wishlist/" className={styles.mobileNavLink}>My Space</Link>
             </nav>
           ) : null}
 
@@ -869,50 +1033,67 @@ export default function AccountExperience() {
             <section className={styles.catalogHome} aria-label="Browse movies and series">
               {activeSection !== "search" ? (
                 <>
-                  <AccountGenreShowcase
-                    picks={genreSpotlights}
-                    onOpen={(title, card) => { void openCatalogTitle(title, card); }}
-                  />
-                  <section className={styles.topTenSection} aria-labelledby="top-ten-title">
-                    <header className={styles.accountTopTenHeading}>
-                      <span className={styles.accountTopTenAccent} aria-hidden="true" />
-                      <div>
-                        <div className={styles.accountTopTenTitleRow}>
-                          <h2 id="top-ten-title">Top 10 on</h2>
-                          <img src="/account/midsnack-logo.png" alt="MidSnack" />
-                        </div>
-                        <p>{mediaFilter === "tv" ? "The most watched series right now" : mediaFilter === "movie" ? "The most watched movies right now" : "The most watched titles right now"}</p>
+                  <section className={styles.homeFeaturedHero} aria-label={homeHeroTitle ? `Featured title: ${homeHeroTitle.title}` : "Featured titles"}>
+                    {homeHeroTitle?.backdropUrl || homeHeroTitle?.posterUrl ? (
+                      <img
+                        className={styles.homeHeroCover}
+                        src={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!}
+                        alt=""
+                        fetchPriority="high"
+                        decoding="async"
+                      />
+                    ) : null}
+                    {homeTrailerStarted && homeHeroTitle?.trailerKey ? (
+                      <div className={`${styles.homeHeroPlayer} ${homeTrailerReady ? styles.homeHeroPlayerReady : ""}`} aria-hidden="true">
+                        <div key={`${homeHeroKey}:${homeHeroTitle.trailerKey}`} ref={homeTrailerHostRef} />
                       </div>
-                    </header>
-                    <AccountShelfRail
-                      className={styles.accountTopTenRail}
-                      itemCount={visibleTopTitles.length + (loadingTopMovies ? 5 : 0)}
-                      label={mediaFilter === "tv" ? "Top 10 series" : mediaFilter === "movie" ? "Top 10 movies" : "Top 10 titles"}
-                    >
-                      {visibleTopTitles.map((title, index) => (
-                        <article className={styles.accountTopTenCard} key={`${title.mediaType}:${title.id}`}>
-                          <span className={styles.accountTopTenRank} aria-hidden="true">{index + 1}</span>
-                          <button
-                            type="button"
-                            className={styles.accountTopTenArtwork}
-                            onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}
-                            aria-label={`Top ${index + 1}: ${title.title}`}
-                          >
-                            {title.posterUrl ?? title.backdropUrl ? (
-                              <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" />
-                            ) : (
-                              <span className={styles.posterFallback}>{title.title}</span>
-                            )}
-                            <span className={styles.accountTopTenShade} aria-hidden="true" />
-                          </button>
-                          <div className={styles.accountTopTenMeta}>
-                            <b>{title.title}</b>
-                            <span>{title.year || "—"}<i>★ {title.rating.toFixed(1)}</i></span>
+                    ) : null}
+                    <div className={styles.homeHeroScrim} aria-hidden="true" />
+                    <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
+                    <div className={styles.homeHeroCopy}>
+                      {homeHeroTitle?.titleLogoUrl ? (
+                        <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
+                      ) : homeHeroTitle ? (
+                        <h1>{homeHeroTitle.title}</h1>
+                      ) : (
+                        <h1>{loadingTopMovies ? "Discover your next story" : "Your next favorite is waiting"}</h1>
+                      )}
+                      {homeHeroTitle ? (
+                        <>
+                          <p className={styles.homeHeroMeta}>
+                            <span>{homeHeroTitle.genres[0] ?? (homeHeroTitle.mediaType === "tv" ? "Series" : "Film")}</span>
+                            <i aria-hidden="true" />
+                            <span>{homeHeroTitle.year || "New"}</span>
+                            {homeHeroTitle.mediaType === "tv" && homeHeroTitle.seasons?.length ? <><i aria-hidden="true" /><span>{homeHeroTitle.seasons.length} {homeHeroTitle.seasons.length === 1 ? "Season" : "Seasons"}</span></> : null}
+                          </p>
+                          {homeHeroTitle.overview ? <p className={styles.homeHeroOverview}>{homeHeroTitle.overview}</p> : null}
+                          <div className={styles.homeHeroActions}>
+                            <Link className={styles.homeHeroPlay} href={watchHref(homeHeroTitle, homeHeroTitle.seasons?.[0]?.seasonNumber ?? 1, 1)}>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
+                              <span>Play</span>
+                            </Link>
+                            {homeHeroWishlistMovie ? <WishlistButton movie={homeHeroWishlistMovie} className={styles.homeHeroMyList} icon="plus" label="My List" /> : null}
                           </div>
-                        </article>
-                      ))}
-                      {loadingTopMovies ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
-                    </AccountShelfRail>
+                        </>
+                      ) : null}
+                    </div>
+                    {homeHeroTitles.length ? (
+                      <nav className={styles.homeHeroIndicators} aria-label="Choose featured title">
+                        {homeHeroTitles.slice(0, 10).map((title, index) => (
+                          <button
+                            key={`${title.mediaType}:${title.id}`}
+                            type="button"
+                            className={index === homeHeroIndex ? styles.homeHeroIndicatorActive : ""}
+                            aria-label={`Show ${index + 1} of ${homeHeroTitles.length}: ${title.title}`}
+                            aria-current={index === homeHeroIndex ? "true" : undefined}
+                            onClick={() => {
+                              setHomeHeroIndex(index);
+                              setNotificationsOpen(false);
+                            }}
+                          />
+                        ))}
+                      </nav>
+                    ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
                   {visibleContinueWatching.length ? (
                     <section className={`${styles.afterTopTenShelf} ${styles.continueShelf}`} aria-labelledby="account-continue-title">
