@@ -630,10 +630,12 @@
 }
 
 .episodesList {
-  display: grid;
+  --episode-row-height: clamp(118px, 9.5vw, 136px);
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   margin: 0 auto;
-  max-height: 790px;
+  max-height: calc(var(--episode-row-height) * 6 + 60px);
   max-width: 1640px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -658,12 +660,14 @@
   display: grid;
   gap: clamp(12px, 1.6vw, 24px);
   grid-template-columns: 46px clamp(112px, 16vw, 174px) minmax(0, 1fr);
-  min-height: 104px;
   overflow: hidden;
   padding: 10px clamp(12px, 1.5vw, 20px);
   text-decoration: none;
   transition: background 180ms ease, border-color 180ms ease;
   width: 100%;
+  flex: 0 0 var(--episode-row-height);
+  height: var(--episode-row-height);
+  min-height: 0;
 }
 
 .episodeCard:hover,
@@ -861,9 +865,9 @@
   .episodesHeader h2 { font-size: 1.1rem; }
   .episodesSeasonPicker summary { font-size: .7rem; gap: 9px; min-width: 122px; padding: 9px 10px; }
   .episodesSeasonMenu button { font-size: .7rem; padding: 8px 9px; }
-  .episodesList { max-height: 550px; padding-right: 6px; }
+  .episodesList { --episode-row-height: clamp(104px, 18vw, 136px); max-height: calc(var(--episode-row-height) * 6 + 60px); padding-right: 6px; }
   .episodesList::-webkit-scrollbar { width: 5px; }
-  .episodeCard { gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); min-height: 78px; padding: 8px; }
+  .episodeCard { gap: 9px; grid-template-columns: 28px minmax(86px, 28vw) minmax(0, 1fr); padding: 8px; }
   .episodeNumber { font-size: .78rem; }
   .episodeDetails strong { font-size: .82rem; }
   .episodeOverview { font-size: .64rem; line-height: 1.45; -webkit-line-clamp: 2; }
