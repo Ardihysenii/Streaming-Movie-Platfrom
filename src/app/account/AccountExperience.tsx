@@ -157,11 +157,14 @@ function AccountGenreShowcase({
       return;
     }
     const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-genre-card]"));
+    // Read the visible, in-flight position before cancelling the old FLIP run.
+    // This lets a quick pointer move retarget from where each card actually is,
+    // instead of snapping it to the previous target first.
     previousRects.current = cards.map((card) => {
       const rect = card.getBoundingClientRect();
-      card.getAnimations().forEach((animation) => animation.cancel());
       return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
     });
+    cards.forEach((card) => card.getAnimations().forEach((animation) => animation.cancel()));
     setHoveredIndex(nextIndex);
   }, [hoveredIndex]);
 
@@ -185,7 +188,7 @@ function AccountGenreShowcase({
       const fromTransform = `${restingTransform === "none" ? "" : `${restingTransform} `}translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
       card.animate(
         [{ transform: fromTransform }, { transform: restingTransform }],
-        { duration: 440, easing: "cubic-bezier(.2,.72,.18,1)" },
+        { duration: 650, easing: "cubic-bezier(.4,0,.2,1)" },
       );
     });
   }, [hoveredIndex]);
@@ -226,7 +229,7 @@ function AccountGenreShowcase({
                   className={styles.genrePanelImage}
                   src={title.backdropUrl}
                   alt=""
-                  loading="eager"
+                  loading={index < 2 ? "eager" : "lazy"}
                   decoding="async"
                   fetchPriority={index < 2 ? "high" : "auto"}
                 />
@@ -959,11 +962,11 @@ export default function AccountExperience() {
                         </div>
                         <span className={styles.shelfNote}>NOW PLAYING</span>
                       </div>
-                      <AccountShelfRail className={styles.posterRail} itemCount={visibleNewReleases.length || 5} label="New Releases">
+                      <AccountShelfRail className={`${styles.posterRail} ${styles.homePosterRail}`} itemCount={visibleNewReleases.length || 5} label="New Releases">
                         {visibleNewReleases.map((title) => (
                           <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: null, previewTitle: title.title, preview: title }))}>
                             <span className={styles.posterFrame}>
-                              {title.posterUrl ? <img src={title.posterUrl} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                              {title.backdropUrl ?? title.posterUrl ? <img src={title.backdropUrl ?? title.posterUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
                               <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                             </span>
                             <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
@@ -991,11 +994,11 @@ export default function AccountExperience() {
                     </div>
                     <span className={styles.shelfNote}>{shelf.titles.length ? `${shelf.titles.length} SELECTED` : "CURATING"}</span>
                   </div>
-                  <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
+                  <AccountShelfRail className={activeSection === "search" ? styles.posterRail : `${styles.posterRail} ${styles.homePosterRail}`} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
                     {shelf.titles.map((title) => (
                       <button type="button" className={styles.posterCard} key={title.mediaType + title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...shelf.genre, artworkUrl: null, previewTitle: title.title, preview: title }))}>
                         <span className={styles.posterFrame}>
-                          {title.posterUrl ? <img src={title.posterUrl} alt="" loading="lazy" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                          {(activeSection === "search" ? title.posterUrl ?? title.backdropUrl : title.backdropUrl ?? title.posterUrl) ? <img src={(activeSection === "search" ? title.posterUrl ?? title.backdropUrl : title.backdropUrl ?? title.posterUrl)!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
                           <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                         </span>
                         <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>

@@ -1284,7 +1284,7 @@
   scroll-snap-align: start;
   transition: filter 220ms ease, transform 220ms ease;
 }
-.accountTopTenRail > .posterSkeleton { flex: 0 0 200px; height: 300px; }
+.accountTopTenRail > .posterSkeleton { aspect-ratio: 2 / 3; flex: 0 0 200px; height: 300px; }
 .accountTopTenCard:hover { filter: brightness(1.08); transform: translateY(-4px); }
 .accountTopTenRank {
   bottom: 42px;
@@ -1292,7 +1292,7 @@
   font-size: clamp(13rem, 22vw, 22rem);
   font-style: italic;
   font-weight: 900;
-  left: -5px;
+  left: -16px;
   line-height: .78;
   pointer-events: none;
   position: absolute;
@@ -1329,16 +1329,16 @@
   position: absolute;
 }
 .accountTopTenMeta { display: grid; gap: 5px; min-width: 0; padding-top: 8px; }
-.accountTopTenMeta > b { color: #f2f0ec; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accountTopTenMeta > b { color: #f2f0ec; font-size: .88rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .accountTopTenMeta > span { color: rgba(255,255,255,.48); font-size: .64rem; }
 .accountTopTenMeta i { color: #ed193b; font-style: normal; margin-left: 8px; }
 .afterTopTenShelf { margin: 0 0 clamp(38px, 5vw, 70px); }
 .accountShelfHeading { align-items: end; display: flex; justify-content: space-between; margin: 0 0 15px; }
 .accountShelfHeading > div > span { color: #df3151; font-size: .55rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.accountShelfHeading h2 { color: #f4f1eb; font-size: clamp(1.22rem, 2vw, 1.8rem); font-weight: 620; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 0; }
-.continueRail { align-items: start; display: grid; gap: clamp(12px, 1.2vw, 19px); grid-auto-columns: clamp(184px, 14.6vw, 244px); grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; padding: 8px 3px 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.accountShelfHeading h2 { color: #f4f1eb; font-size: clamp(1.22rem, 2vw, 1.8rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 0; }
+.continueRail { align-items: start; display: grid; gap: clamp(13px, 1vw, 18px); grid-auto-columns: clamp(230px, 19.5vw, 370px); grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; padding: 8px 3px 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
 .continueCard { color: inherit; min-width: 0; scroll-snap-align: start; text-decoration: none; }
-.continueArtwork { aspect-ratio: 2 / 3; background: #17191b; border-radius: 5px; display: block; overflow: hidden; position: relative; }
+.continueArtwork { aspect-ratio: 16 / 9; background: #17191b; border-radius: 15px; display: block; overflow: hidden; position: relative; }
 .continueArtwork > img { height: 100%; object-fit: cover; transition: filter 250ms ease, transform 420ms cubic-bezier(.2,.8,.2,1); width: 100%; }
 .continueCard:hover .continueArtwork > img { filter: brightness(.75); transform: scale(1.04); }
 .continueShade { background: linear-gradient(180deg,transparent 40%,rgba(5,5,6,.76)); inset: 0; opacity: .65; pointer-events: none; position: absolute; transition: opacity 220ms ease; }
@@ -1348,7 +1348,7 @@
 .continueProgress { background: rgba(255,255,255,.32); bottom: 0; height: 3px; left: 0; position: absolute; right: 0; }
 .continueProgress i { background: #e50932; box-shadow: 0 0 9px rgba(229,9,50,.55); display: block; height: 100%; }
 .continueCaption { display: flex; flex-direction: column; gap: 5px; padding: 10px 2px 0; }
-.continueCaption b { color: rgba(248,246,242,.9); font-size: clamp(.67rem,.8vw,.84rem); font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continueCaption b { color: rgba(248,246,242,.96); font-size: clamp(.9rem,1vw,1.08rem); font-weight: 750; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .continueCaption > span { color: rgba(233,231,226,.45); font-size: .56rem; letter-spacing: .09em; }
 .catalogHeading, .catalogPageHeading {
   align-items: end;
@@ -1522,6 +1522,15 @@
   background: linear-gradient(130deg, #19191b, #252528, #151517);
   border-radius: 5px;
 }
+.homePosterRail { grid-auto-columns: clamp(230px, 19.5vw, 370px); gap: clamp(13px, 1vw, 18px); }
+.homePosterRail .posterFrame { aspect-ratio: 16 / 9; border-radius: 15px; }
+.homePosterRail .posterCaption b {
+  color: rgba(248,246,242,.96);
+  font-size: clamp(.9rem, 1vw, 1.08rem);
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.homePosterRail .posterSkeleton { aspect-ratio: 16 / 9; border-radius: 15px; }
 .shelfEmpty, .catalogError { color: rgba(233,231,226,.55); font-size: .78rem; padding: 18px 2px; }
 .catalogError { color: #f19aaa; }
 @keyframes poster-shimmer { to { opacity: .52; } }
@@ -1535,18 +1544,20 @@
   .accountTopTenHeading { margin-right: 17px; }
   .accountTopTenRail, .continueRail { gap: 13px; padding-right: 17px; }
   .accountTopTenCard { flex-basis: clamp(156px, 52vw, 210px); padding-left: 37px; }
-  .accountTopTenRank { bottom: 38px; font-size: clamp(12rem, 62vw, 26rem); left: -4px; -webkit-text-stroke-width: 1px; }
+  .accountTopTenRank { bottom: 38px; font-size: clamp(12rem, 62vw, 26rem); left: -13px; -webkit-text-stroke-width: 1px; }
   .accountTopTenRail > .posterSkeleton { flex-basis: clamp(156px, 46vw, 210px); height: auto; }
   .accountTopTenTitleRow img { height: 21px; width: 78px; }
   .accountTopTenHeading p { font-size: .68rem; }
   .accountTopTenMeta > b { font-size: .72rem; }
-  .continueRail { grid-auto-columns: clamp(156px, 46vw, 210px); }
-  .continueCaption b { font-size: .72rem; }
+  .continueRail { grid-auto-columns: clamp(250px, 78vw, 370px); }
+  .continueCaption b { font-size: .9rem; }
   .catalogHeading { align-items: end; }
   .catalogHeading h1 { font-size: clamp(1.75rem, 8vw, 2.5rem); }
   .catalogCount, .shelfNote { font-size: .48rem; }
   .topTenRail { grid-auto-columns: clamp(128px, 42vw, 190px); gap: 13px; padding-right: 17px; }
   .posterRail { grid-auto-columns: clamp(156px, 46vw, 210px); gap: 13px; padding-right: 17px; }
+  .homePosterRail { grid-auto-columns: clamp(250px, 78vw, 370px); gap: 13px; padding-right: 17px; }
+  .homePosterRail .posterCaption b { font-size: .9rem; }
   .topTenCard { padding-left: 23px; }
   .topTenRank { font-size: clamp(4.6rem, 17vw, 6.3rem); left: -4px; }
   .posterOverlay { opacity: 1; padding: 22px 9px 10px; transform: none; }
