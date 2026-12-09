@@ -59,22 +59,25 @@ function AccountShelfRail({
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);
-  const scrollFrameRef = useRef<number | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const updateEdges = useCallback(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const artwork = rail.querySelector<HTMLElement>(".accountTopTenArtwork, .posterFrame");
-    if (artwork) {
-      rail.parentElement?.style.setProperty("--account-rail-arrow-height", `${artwork.getBoundingClientRect().height}px`);
-    }
     const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
     const nextLeft = rail.scrollLeft > 4;
     const nextRight = rail.scrollLeft < maxScroll - 4;
     setCanScrollLeft((current) => current === nextLeft ? current : nextLeft);
     setCanScrollRight((current) => current === nextRight ? current : nextRight);
+  }, []);
+
+  const updateArrowHeight = useCallback(() => {
+    const rail = railRef.current;
+    const artwork = rail?.querySelector<HTMLElement>(".accountTopTenArtwork, .posterFrame");
+    if (rail && artwork) {
+      rail.parentElement?.style.setProperty("--account-rail-arrow-height", `${artwork.getBoundingClientRect().height}px`);
+    }
   }, []);
 
   useEffect(() => {
@@ -88,40 +91,31 @@ function AccountShelfRail({
       });
     };
     queueUpdate();
+    const handleResize = () => {
+      updateArrowHeight();
+      queueUpdate();
+    };
     rail.addEventListener("scroll", queueUpdate, { passive: true });
     const observer = new ResizeObserver(queueUpdate);
     observer.observe(rail);
-    Array.from(rail.children).forEach((child) => observer.observe(child));
-    window.addEventListener("resize", queueUpdate);
+    updateArrowHeight();
+    window.addEventListener("resize", handleResize);
     return () => {
       rail.removeEventListener("scroll", queueUpdate);
-      window.removeEventListener("resize", queueUpdate);
+      window.removeEventListener("resize", handleResize);
       observer.disconnect();
       if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
-      if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
     };
-  }, [itemCount, updateEdges]);
+  }, [itemCount, updateArrowHeight, updateEdges]);
 
   const scrollRail = (direction: -1 | 1) => {
     const rail = railRef.current;
     if (!rail) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const start = rail.scrollLeft;
-    const target = Math.min(Math.max(0, start + direction * Math.max(320, rail.clientWidth * .82)), rail.scrollWidth - rail.clientWidth);
-    if (scrollFrameRef.current !== null) window.cancelAnimationFrame(scrollFrameRef.current);
-    if (reducedMotion) {
-      rail.scrollLeft = target;
-      return;
-    }
-    const startedAt = performance.now();
-    const animate = (timestamp: number) => {
-      const progress = Math.min(1, (timestamp - startedAt) / 420);
-      const eased = .5 - Math.cos(progress * Math.PI) / 2;
-      rail.scrollLeft = start + (target - start) * eased;
-      if (progress < 1) scrollFrameRef.current = window.requestAnimationFrame(animate);
-      else scrollFrameRef.current = null;
-    };
-    scrollFrameRef.current = window.requestAnimationFrame(animate);
+    rail.scrollBy({
+      left: direction * Math.max(320, rail.clientWidth * 0.82),
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
   };
 
   return (
