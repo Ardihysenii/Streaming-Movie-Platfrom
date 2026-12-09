@@ -1837,7 +1837,7 @@
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
     flex: 1 1 0;
-    transition: flex-grow 520ms cubic-bezier(.22,.68,.18,1), height 520ms cubic-bezier(.22,.68,.18,1), transform 420ms cubic-bezier(.22,.68,.18,1);
+    transition: none;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanelImage {
@@ -1849,7 +1849,22 @@
     transform: none;
   }
 
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible {
+    filter: none;
+    transform: none;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] {
+    flex-grow: 2.2;
+    height: 100%;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelIndex { opacity: 1; }
+  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelLabel { letter-spacing: .025em; }
+
   .appFrameHome:not(.appFrameSelected) .genrePanel::before {
+    background: linear-gradient(180deg,rgba(5,6,8,.1),rgba(5,6,8,.2) 42%,rgba(5,6,8,.78));
     transition: opacity 360ms ease;
   }
 
@@ -1864,19 +1879,8 @@
     z-index: 0;
   }
 
-  .appFrameHome:not(.appFrameSelected) .genrePanel:hover,
-  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible {
-    flex-grow: 2.2;
-    height: 100%;
-    filter: none;
-    transform: none;
-  }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::before,
-  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::before { opacity: 0; }
-
-  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::after,
-  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::after { opacity: 1; }
+  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"]::before { opacity: 0; }
+  .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"]::after { opacity: 1; }
 }
 
 /* Mobile Account homepage header and genre layout; desktop rules stay unchanged. */

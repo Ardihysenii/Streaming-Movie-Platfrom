@@ -80,15 +80,15 @@ export const ACCOUNT_GENRES: AccountGenre[] = [
   { id: "history", label: "History", eyebrow: "Across time", movieGenres: [36], tvGenres: [10768] },
 ];
 
-const ACCOUNT_GENRE_SPOTLIGHTS: Record<string, { id: number; mediaType: "movie" | "tv" }> = {
-  action: { id: 70160, mediaType: "movie" }, // The Hunger Games
-  anime: { id: 1429, mediaType: "tv" }, // Attack on Titan
-  thriller: { id: 1396, mediaType: "tv" }, // Breaking Bad
-  fantasy: { id: 157336, mediaType: "movie" }, // Interstellar
-  drama: { id: 37799, mediaType: "movie" }, // The Social Network
-  crime: { id: 71446, mediaType: "tv" }, // Money Heist
-  horror: { id: 1402, mediaType: "tv" }, // The Walking Dead
-  history: { id: 44217, mediaType: "tv" }, // Vikings
+const ACCOUNT_GENRE_SPOTLIGHTS: Record<string, { home: "movie" | "tv"; movie: number; tv: number }> = {
+  action: { home: "movie", movie: 70160, tv: 108978 }, // The Hunger Games / Reacher
+  anime: { home: "tv", movie: 129, tv: 1429 }, // Spirited Away / Attack on Titan
+  thriller: { home: "tv", movie: 27205, tv: 5920 }, // Inception / The Mentalist
+  fantasy: { home: "movie", movie: 157336, tv: 66732 }, // Interstellar / Stranger Things
+  drama: { home: "movie", movie: 37799, tv: 1405 }, // The Social Network / Dexter
+  crime: { home: "tv", movie: 238, tv: 247718 }, // The Godfather / MobLand
+  horror: { home: "tv", movie: 694, tv: 1402 }, // The Shining / The Walking Dead
+  history: { home: "tv", movie: 424, tv: 44217 }, // Schindler's List / Vikings
 };
 
 type TmdbListItem = {
@@ -220,6 +220,7 @@ export type AccountGenreShelf = {
   genre: AccountGenre;
   titles: AccountTitle[];
   spotlight: AccountTitle | null;
+  spotlights: Record<"movie" | "tv", AccountTitle | null>;
 };
 
 function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: AccountSortMode) {
@@ -237,24 +238,58 @@ function rankTitles(items: TmdbListItem[], mediaType: "movie" | "tv", sortMode: 
     });
 }
 
+async function resolveGenreSpotlight(
+  mediaType: "movie" | "tv",
+  id: number,
+  items: TmdbListItem[],
+  signal: AbortSignal,
+): Promise<AccountTitle | null> {
+  const matchingItem = items.find((item) => item.id === id);
+  if (matchingItem) {
+    const title = toAccountTitle(matchingItem, mediaType);
+    return {
+      ...title,
+      backdropUrl: image(title.backdropPath, "w780") ?? image(title.posterPath, "w780") ?? title.backdropUrl,
+    };
+  }
+  try {
+    const details = await tmdb<TmdbDetails>(`/${mediaType}/${id}`, { append_to_response: "images" }, signal);
+    const title = toAccountTitle(details, mediaType);
+    const backdropPath = cleanBackdropPath(details);
+    return {
+      ...title,
+      backdropPath,
+      backdropUrl: image(backdropPath, "w780") ?? title.backdropUrl,
+    };
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const fallback = items[0];
+    if (!fallback) return null;
+    const title = toAccountTitle(fallback, mediaType);
+    return {
+      ...title,
+      backdropUrl: image(title.backdropPath, "w780") ?? image(title.posterPath, "w780") ?? title.backdropUrl,
+    };
+  }
+}
+
 export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMediaFilter = "all"): Promise<AccountTitle[]> {
-  const endpointType = mediaFilter === "all" ? "all" : mediaFilter;
-  const result = await tmdb<TmdbPage>(`/trending/${endpointType}/week`, {
+  const mediaTypes: Array<"movie" | "tv"> = mediaFilter === "all" ? ["movie", "tv"] : [mediaFilter];
+  const pages = await Promise.all(mediaTypes.map((mediaType) => tmdb<TmdbPage>(`/trending/${mediaType}/week`, {
     include_adult: "false",
     page: "1",
-  }, signal);
-  return (result.results ?? [])
-    .filter((item) => {
-      const mediaType = item.media_type ?? (mediaFilter === "all" ? undefined : mediaFilter);
-      return (mediaType === "movie" || mediaType === "tv")
-        && (mediaFilter === "all" || mediaType === mediaFilter)
-        && isReleased(item, mediaType)
+  }, signal)));
+  const titles = pages.flatMap((page, index) => {
+    const mediaType = mediaTypes[index];
+    return (page.results ?? [])
+      .filter((item) => isReleased(item, mediaType)
         && Boolean(item.poster_path)
-        && !(item.genre_ids ?? []).includes(16);
-    })
-    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .slice(0, 10)
-    .map((item) => toAccountTitle(item, (item.media_type ?? mediaFilter) as "movie" | "tv"));
+        && !(item.genre_ids ?? []).includes(16))
+      .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+      .slice(0, 10)
+      .map((item) => toAccountTitle(item, mediaType));
+  });
+  return mediaFilter === "all" ? titles.sort((a, b) => b.popularity - a.popularity) : titles;
 }
 
 export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitle[]> {
@@ -272,7 +307,7 @@ export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitl
       const dateB = b.type === "tv" ? b.item.first_air_date ?? "" : b.item.release_date ?? "";
       return dateB.localeCompare(dateA) || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
     })
-    .slice(0, 10)
+    .slice(0, 20)
     .map(({ item, type }) => toAccountTitle(item, type));
 }
 
@@ -300,69 +335,26 @@ async function discoverBestGenre(
   return rankTitles(result.results ?? [], mediaType, sortMode);
 }
 
-export async function loadGenreShelves(
-  mediaFilter: AccountMediaFilter,
-  sortMode: AccountSortMode,
-  signal: AbortSignal,
-): Promise<AccountGenreShelf[]> {
+export async function loadGenreShelves(sortMode: AccountSortMode, signal: AbortSignal): Promise<AccountGenreShelf[]> {
   return Promise.all(ACCOUNT_GENRES.map(async (genre) => {
-    const mediaTypes: Array<"movie" | "tv"> = mediaFilter === "all"
-      ? ["movie", "tv"]
-      : [mediaFilter];
-    const spotlight = ACCOUNT_GENRE_SPOTLIGHTS[genre.id];
-    const spotlightType = spotlight && mediaTypes.includes(spotlight.mediaType)
-      ? spotlight.mediaType
-      : mediaTypes[0];
-    const spotlightRequest = spotlight && spotlight.mediaType === spotlightType
-      ? tmdb<TmdbDetails>(`/${spotlight.mediaType}/${spotlight.id}`, { append_to_response: "images" }, signal)
-        .catch((error) => {
-          if (signal.aborted) throw error;
-          return null;
-        })
-      : Promise.resolve(null);
-    const [lists, spotlightDetails] = await Promise.all([
-      Promise.all(mediaTypes.map((type) => discoverBestGenre(type, genre, signal, sortMode))),
-      spotlightRequest,
+    const config = ACCOUNT_GENRE_SPOTLIGHTS[genre.id];
+    const [movieItems, tvItems] = await Promise.all([
+      discoverBestGenre("movie", genre, signal, sortMode),
+      discoverBestGenre("tv", genre, signal, sortMode),
     ]);
-    const movieItems = mediaTypes.includes("movie") ? lists[mediaTypes.indexOf("movie")] ?? [] : [];
-    const spotlightItems = lists[mediaTypes.indexOf(spotlightType)] ?? [];
-    let spotlightItem: TmdbListItem | null | undefined = spotlightDetails ?? spotlightItems.find((item) => item.id === spotlight?.id);
-    spotlightItem ??= spotlightItems.find((item) => item.poster_path || item.backdrop_path) ?? null;
-    const unique = new Map<string, { item: TmdbListItem; type: "movie" | "tv" }>();
-    lists.forEach((items, index) => {
-      const type = mediaTypes[index];
-      items.forEach((item) => unique.set(type + ":" + item.id, { item, type }));
-    });
-    const ranked = [...unique.values()].sort((a, b) => {
-      if (sortMode === "latest") {
-        const dateA = a.type === "tv" ? a.item.first_air_date ?? "" : a.item.release_date ?? "";
-        const dateB = b.type === "tv" ? b.item.first_air_date ?? "" : b.item.release_date ?? "";
-        return dateB.localeCompare(dateA) || (b.item.vote_count ?? 0) - (a.item.vote_count ?? 0);
-      }
-      return (b.item.vote_average ?? 0) - (a.item.vote_average ?? 0)
-        || (b.item.vote_count ?? 0) - (a.item.vote_count ?? 0)
-        || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
-    });
-    let spotlightTitle = spotlightItem
-      ? toAccountTitle(spotlightItem, spotlightType)
-      : null;
-    if (spotlightTitle && spotlightItem && "images" in spotlightItem && spotlightItem.images) {
-      const backdropPath = cleanBackdropPath(spotlightItem as TmdbDetails);
-      spotlightTitle = {
-        ...spotlightTitle,
-        backdropPath,
-        backdropUrl: image(backdropPath, "w780") ?? spotlightTitle.backdropUrl,
-      };
-    } else if (spotlightTitle?.backdropPath) {
-      spotlightTitle = {
-        ...spotlightTitle,
-        backdropUrl: image(spotlightTitle.backdropPath, "w780") ?? spotlightTitle.backdropUrl,
-      };
-    }
+    const [movieSpotlight, tvSpotlight] = await Promise.all([
+      resolveGenreSpotlight("movie", config.movie, movieItems, signal),
+      resolveGenreSpotlight("tv", config.tv, tvItems, signal),
+    ]);
+    const spotlights = { movie: movieSpotlight, tv: tvSpotlight };
     return {
       genre,
-      titles: ranked.slice(0, 8).map(({ item, type }) => toAccountTitle(item, type)),
-      spotlight: spotlightTitle,
+      titles: Array.from({ length: 8 }, (_, index) => [
+        movieItems[index] ? toAccountTitle(movieItems[index], "movie") : null,
+        tvItems[index] ? toAccountTitle(tvItems[index], "tv") : null,
+      ]).flatMap((pair) => pair.filter((title): title is AccountTitle => title !== null)),
+      spotlight: spotlights[config.home],
+      spotlights,
     };
   }));
 }
