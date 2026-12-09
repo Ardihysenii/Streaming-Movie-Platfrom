@@ -1332,10 +1332,18 @@
 .accountTopTenMeta > b { color: #f2f0ec; font-size: .88rem; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .accountTopTenMeta > span { color: rgba(255,255,255,.48); font-size: .64rem; }
 .accountTopTenMeta i { color: #ed193b; font-style: normal; margin-left: 8px; }
-.afterTopTenShelf { margin: 0 0 clamp(38px, 5vw, 70px); }
+.afterTopTenShelf { margin: 0 0 clamp(8px, .5vw, 12px); }
 .accountShelfHeading { align-items: end; display: flex; justify-content: space-between; margin: 0 0 15px; }
 .accountShelfHeading > div > span { color: #df3151; font-size: .55rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.accountShelfHeading h2 { color: #f4f1eb; font-size: clamp(1.22rem, 2vw, 1.8rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; margin: 5px 0 0; }
+.accountShelfHeading h2, .homeGenreShelf .shelfHeading h2 {
+  color: #f4f1eb;
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  margin: 0;
+}
+.continueShelf .accountShelfHeading > div > span { display: none; }
 .continueRail { align-items: start; display: grid; gap: clamp(12px, .75vw, 14px); grid-auto-columns: clamp(230px, 19.5vw, 370px); grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; padding: 8px 3px 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
 .continueCard { color: inherit; min-width: 0; scroll-snap-align: start; text-decoration: none; }
 .continueArtwork { aspect-ratio: 16 / 9; background: #17191b; border-radius: 15px; display: block; overflow: hidden; position: relative; }
@@ -1494,6 +1502,7 @@
 .catalogPageHeading h1 { font-size: clamp(2.1rem, 4.8vw, 4.5rem); }
 .catalogPageHeading > p:last-child { max-width: 34rem; }
 .genreShelf { margin: 0 0 clamp(36px, 4.6vw, 66px); }
+.homeGenreShelf { margin-bottom: clamp(4px, .3vw, 6px); }
 .shelfHeading {
   align-items: end;
   display: flex;
@@ -1517,7 +1526,6 @@
 }
 .homeGenreShelf .shelfHeading > div > span,
 .homeGenreShelf .shelfHeading > .shelfNote { display: none; }
-.homeGenreShelf .shelfHeading h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 700; margin: 0; }
 .posterRail { grid-auto-columns: clamp(184px, 14.6vw, 244px); gap: clamp(14px, 1.25vw, 20px); }
 .posterSkeleton {
   aspect-ratio: 2 / 3;

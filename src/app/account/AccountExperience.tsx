@@ -923,7 +923,7 @@ export default function AccountExperience() {
                     </AccountShelfRail>
                   </section>
                   {visibleContinueWatching.length ? (
-                    <section className={styles.afterTopTenShelf} aria-labelledby="account-continue-title">
+                    <section className={`${styles.afterTopTenShelf} ${styles.continueShelf}`} aria-labelledby="account-continue-title">
                       <div className={styles.accountShelfHeading}>
                         <div>
                           <span>Pick up where you left off</span>
