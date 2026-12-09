@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -145,59 +145,15 @@ function AccountGenreShowcase({
   picks: Array<{ genre: AccountGenre; title: AccountTitle | null }>;
   onOpen: (title: AccountTitle, genre: AccountGenreCard) => void;
 }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const previousRects = useRef<Array<{ left: number; top: number; width: number; height: number }> | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-
   const changeSpread = useCallback((nextIndex: number | null) => {
-    if (nextIndex === hoveredIndex) return;
-    const grid = gridRef.current;
-    if (!grid || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      setHoveredIndex(nextIndex);
-      return;
-    }
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-genre-card]"));
-    // Read the visible, in-flight position before cancelling the old FLIP run.
-    // This lets a quick pointer move retarget from where each card actually is,
-    // instead of snapping it to the previous target first.
-    previousRects.current = cards.map((card) => {
-      const rect = card.getBoundingClientRect();
-      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-    });
-    cards.forEach((card) => card.getAnimations().forEach((animation) => animation.cancel()));
-    setHoveredIndex(nextIndex);
-  }, [hoveredIndex]);
-
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    const before = previousRects.current;
-    if (!grid || !before) return;
-    previousRects.current = null;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-genre-card]"));
-    cards.forEach((card, index) => {
-      const start = before[index];
-      if (!start) return;
-      const end = card.getBoundingClientRect();
-      const dx = start.left + start.width / 2 - (end.left + end.width / 2);
-      const dy = start.top + start.height / 2 - (end.top + end.height / 2);
-      const sx = end.width ? start.width / end.width : 1;
-      const sy = end.height ? start.height / end.height : 1;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < .01 && Math.abs(sy - 1) < .01) return;
-      const restingTransform = getComputedStyle(card).transform;
-      const fromTransform = `${restingTransform === "none" ? "" : `${restingTransform} `}translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`;
-      card.animate(
-        [{ transform: fromTransform }, { transform: restingTransform }],
-        { duration: 650, easing: "cubic-bezier(.4,0,.2,1)" },
-      );
-    });
-  }, [hoveredIndex]);
+    setHoveredIndex((current) => current === nextIndex ? current : nextIndex);
+  }, []);
 
   return (
     <section className={styles.genreShowcase} aria-label="Genre categories">
       <div
         className={styles.genrePanelGrid}
-        ref={gridRef}
         data-hover-index={hoveredIndex ?? undefined}
         onPointerLeave={() => changeSpread(null)}
         onBlurCapture={(event) => {
@@ -240,6 +196,42 @@ function AccountGenreShowcase({
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function AccountChoiceShelf({
+  id,
+  heading,
+  titles,
+  loading,
+  onOpen,
+}: {
+  id: string;
+  heading: string;
+  titles: AccountTitle[];
+  loading: boolean;
+  onOpen: (title: AccountTitle) => void;
+}) {
+  if (!titles.length && !loading) return null;
+
+  return (
+    <section className={`${styles.afterTopTenShelf} ${styles.chosenShelf}`} aria-labelledby={id}>
+      <div className={styles.accountShelfHeading}>
+        <div><h2 id={id}>{heading}</h2></div>
+      </div>
+      <AccountShelfRail className={`${styles.posterRail} ${styles.homePosterRail}`} itemCount={titles.length || 5} label={heading}>
+        {titles.map((title) => (
+          <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => onOpen(title)}>
+            <span className={styles.posterFrame}>
+              {title.backdropUrl ?? title.posterUrl ? <img src={title.backdropUrl ?? title.posterUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+              <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
+            </span>
+            <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+          </button>
+        ))}
+        {loading && !titles.length ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
+      </AccountShelfRail>
     </section>
   );
 }
@@ -579,6 +571,21 @@ export default function AccountExperience() {
     () => (mediaFilter === "all" ? topMovies : topMovies.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
     [mediaFilter, topMovies],
   );
+  const chosenTitles = useMemo(() => {
+    const movies = new Map<string, AccountTitle>();
+    const series = new Map<string, AccountTitle>();
+    for (const shelf of genreShelves) {
+      for (const title of shelf.titles) {
+        const collection = title.mediaType === "tv" ? series : movies;
+        collection.set(`${title.mediaType}:${title.id}`, title);
+      }
+    }
+    const byPopularity = (a: AccountTitle, b: AccountTitle) => b.popularity - a.popularity;
+    return {
+      movies: Array.from(movies.values()).sort(byPopularity).slice(0, 12),
+      series: Array.from(series.values()).sort(byPopularity).slice(0, 12),
+    };
+  }, [genreShelves]);
 
   useEffect(() => {
     if (!genreShelves.length) return;
@@ -976,6 +983,24 @@ export default function AccountExperience() {
                       </AccountShelfRail>
                     </section>
                   )}
+                  {mediaFilter !== "movie" ? (
+                    <AccountChoiceShelf
+                      id="chosen-series-title"
+                      heading="Chosen Series for you"
+                      titles={chosenTitles.series}
+                      loading={loadingCatalog}
+                      onOpen={(title) => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))}
+                    />
+                  ) : null}
+                  {mediaFilter !== "tv" ? (
+                    <AccountChoiceShelf
+                      id="chosen-movies-title"
+                      heading="Chosen Movies for you"
+                      titles={chosenTitles.movies}
+                      loading={loadingCatalog}
+                      onOpen={(title) => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))}
+                    />
+                  ) : null}
                 </>
               ) : (
                 <div className={styles.catalogPageHeading}>

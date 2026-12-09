@@ -1723,7 +1723,7 @@
   .genrePanelLabel { font-size: clamp(.57rem, 2.6vw, .78rem); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .genrePanel, .genrePanel::before, .genrePanel::after, .genrePanelLabel { transition-duration: .01ms !important; }
+  .genrePanelGrid, .genrePanel, .genrePanel::before, .genrePanel::after, .genrePanelLabel { transition-duration: .01ms !important; }
 }
 
 /* The account sidebar belongs to the opening hero and never reserves a catalog column. */
@@ -1850,25 +1850,25 @@
 }
 
 
-/* Restore the desktop genre-card hover spread without changing its resting layout. */
+/* Expand the hovered panel by animating grid tracks, not scaling the artwork. */
 @media (min-width: 721px) and (hover: hover) and (pointer: fine) {
   .appFrameHome:not(.appFrameSelected) .genrePanelGrid {
     align-items: center;
-    display: flex;
+    display: grid;
     height: var(--genre-panel-row-height);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    transition: grid-template-columns 700ms cubic-bezier(.4, 0, .2, 1);
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel {
-    flex: 1 1 0;
-    transition: none;
+    min-width: 0;
+    transition: height 700ms cubic-bezier(.4, 0, .2, 1), filter 400ms ease;
   }
 
-  .appFrameHome:not(.appFrameSelected) .genrePanelImage {
-    transition: none;
-  }
-
+  .appFrameHome:not(.appFrameSelected) .genrePanelImage,
   .appFrameHome:not(.appFrameSelected) .genrePanel:hover .genrePanelImage,
   .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible .genrePanelImage {
+    transition: none;
     transform: none;
   }
 
@@ -1879,16 +1879,29 @@
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] {
-    flex-grow: 2.2;
     height: 100%;
+    filter: brightness(1.04);
   }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="0"] { grid-template-columns: minmax(0, 2.15fr) repeat(7, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="1"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr) repeat(6, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(5, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(4, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(3, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2.15fr) repeat(2, minmax(0, 1fr)); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 2.15fr) minmax(0, 1fr); }
+  .appFrameHome:not(.appFrameSelected) .genrePanelGrid[data-hover-index="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 2.15fr); }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelIndex { opacity: 1; }
   .appFrameHome:not(.appFrameSelected) .genrePanel[data-active="true"] .genrePanelLabel { letter-spacing: .025em; }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel::before {
+    transition: opacity 520ms ease;
+  }
+
+  .appFrameHome:not(.appFrameSelected) .genrePanel:hover::before,
+  .appFrameHome:not(.appFrameSelected) .genrePanel:focus-visible::before {
     background: linear-gradient(180deg,rgba(5,6,8,.1),rgba(5,6,8,.2) 42%,rgba(5,6,8,.78));
-    transition: opacity 360ms ease;
   }
 
   .appFrameHome:not(.appFrameSelected) .genrePanel::after {
@@ -1898,7 +1911,7 @@
     opacity: 0;
     pointer-events: none;
     position: absolute;
-    transition: opacity 360ms ease;
+    transition: opacity 520ms ease;
     z-index: 0;
   }
 
