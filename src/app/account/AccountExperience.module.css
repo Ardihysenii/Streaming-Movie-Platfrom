@@ -2440,8 +2440,82 @@
 .accountLanding > .sidebar { display: none; }
 .accountLanding .topTenSection { display: none; }
 .accountLanding .homeBrand { left: auto; pointer-events: auto; position: relative; top: auto; transform: none; }
-.accountLanding.appFrameHome:not(.appFrameSelected) { background-color: #141516; background-image: none; }
+@media (min-width: 901px) {
+.accountLanding.appFrameHome:not(.appFrameSelected) {
+  background-color: #171717;
+  background-image: radial-gradient(ellipse 64% 45% at 91% 0%, rgba(35,59,93,.66) 0%, rgba(29,45,67,.3) 38%, transparent 74%);
+}
 .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome { padding: 24px clamp(16px, 2.9vw, 56px) 78px; }
+.accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar {
+  background: transparent;
+  justify-content: flex-start;
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar .homeBrand {
+  flex: 0 0 auto;
+  left: 0;
+  margin-right: clamp(18px, 2vw, 38px);
+  position: relative;
+  top: auto;
+  transform: none;
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar .homeBrand img {
+  max-height: 34px;
+  width: clamp(98px, 5.8vw, 112px);
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .accountHeaderNav button,
+.accountLanding.appFrameHome:not(.appFrameSelected) .accountHeaderNav a {
+  font-size: clamp(.9rem, 1vw, 1.12rem);
+  font-weight: 650;
+  min-height: 48px;
+  padding-inline: clamp(12px, 1vw, 19px);
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .accountHeaderNav .accountNavActive {
+  background: rgba(255,255,255,.2);
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .accountHeaderActions { gap: clamp(12px, 1.45vw, 27px); }
+.accountLanding.appFrameHome:not(.appFrameSelected) .headerAccountButton {
+  background: rgba(190,198,211,.68);
+  height: 40px;
+  width: 40px;
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .headerAccountButton svg { height: 25px; width: 25px; }
+.homeHeroSound {
+  align-items: center;
+  background: rgba(15,17,20,.48);
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  height: 52px;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  right: clamp(20px, 2.2vw, 42px);
+  top: clamp(20px, 2vw, 38px);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  width: 52px;
+  z-index: 3;
+}
+.homeHeroSound:hover { background: rgba(15,17,20,.78); border-color: #fff; transform: scale(1.04); }
+.homeHeroSound svg { fill: none; height: 23px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 23px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy { bottom: clamp(30px, 3.6vh, 46px); }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroTitleLogo {
+    max-height: clamp(102px, 15vh, 166px);
+    max-width: min(100%, 640px);
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy h1 {
+    font-size: clamp(3.2rem, 5.1vw, 6.25rem);
+    margin-bottom: clamp(12px, 1.25vw, 23px);
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroOverview {
+    display: -webkit-box;
+    max-width: 52ch;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
 @media (max-width: 900px) {
   .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome,
   .accountLanding .catalogHome { padding: 12px 12px 68px; }
@@ -2449,4 +2523,5 @@
   .accountLanding .mobileNav { display: flex; }
   .accountLanding .mobileNav:not(.mobileNavOpen) { display: none; }
   .accountLanding .homeBrand { left: auto; position: relative; top: auto; transform: none; }
+  .accountLanding .homeHeroSound { display: none; }
 }

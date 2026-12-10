@@ -27,6 +27,7 @@ import {
 type AccountYouTubePlayer = {
   destroy: () => void;
   mute: () => void;
+  unMute: () => void;
   playVideo: () => void;
 };
 
@@ -250,6 +251,7 @@ export default function AccountExperience() {
   const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
   const [homeTrailerStarted, setHomeTrailerStarted] = useState(false);
   const [homeTrailerReady, setHomeTrailerReady] = useState(false);
+  const [homeTrailerMuted, setHomeTrailerMuted] = useState(true);
   const [continueWatching, setContinueWatching] = useState<ContinueWatchingItem[]>([]);
   const [genreShelves, setGenreShelves] = useState<AccountGenreShelf[]>([]);
   const [loadingTopMovies, setLoadingTopMovies] = useState(true);
@@ -272,6 +274,7 @@ export default function AccountExperience() {
   const trailerFrameRef = useRef<HTMLIFrameElement | null>(null);
   const homeTrailerHostRef = useRef<HTMLDivElement | null>(null);
   const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
+  const homeTrailerMutedRef = useRef(true);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
@@ -718,7 +721,8 @@ export default function AccountExperience() {
           events: {
             onReady: (event) => {
               if (cancelled) return;
-              event.target.mute();
+              if (homeTrailerMutedRef.current) event.target.mute();
+              else event.target.unMute();
               event.target.playVideo();
               setHomeTrailerReady(true);
             },
@@ -1050,6 +1054,27 @@ export default function AccountExperience() {
                     ) : null}
                     <div className={styles.homeHeroScrim} aria-hidden="true" />
                     <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
+                    {homeHeroTitle?.trailerKey ? (
+                      <button
+                        type="button"
+                        className={styles.homeHeroSound}
+                        aria-label={homeTrailerMuted ? "Unmute trailer" : "Mute trailer"}
+                        title={homeTrailerMuted ? "Unmute trailer" : "Mute trailer"}
+                        onClick={() => {
+                          const nextMuted = !homeTrailerMutedRef.current;
+                          homeTrailerMutedRef.current = nextMuted;
+                          setHomeTrailerMuted(nextMuted);
+                          if (nextMuted) homeTrailerPlayerRef.current?.mute();
+                          else homeTrailerPlayerRef.current?.unMute();
+                        }}
+                      >
+                        {homeTrailerMuted ? (
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" /><path d="m16 9 5 6m0-6-5 6" /></svg>
+                        ) : (
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" /><path d="M16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12" /></svg>
+                        )}
+                      </button>
+                    ) : null}
                     <div className={styles.homeHeroCopy}>
                       {homeHeroTitle?.titleLogoUrl ? (
                         <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
