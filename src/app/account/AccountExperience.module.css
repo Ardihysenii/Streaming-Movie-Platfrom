@@ -2525,35 +2525,40 @@
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroOverview {
     display: -webkit-box;
-    font-size: clamp(.88rem, 1.08vw, 1.2rem);
-    max-width: 52ch;
+    color: rgba(255,255,255,.92);
+    font-size: clamp(.88rem, .94vw, 1.08rem);
+    font-weight: 400;
+    letter-spacing: -.012em;
+    line-height: 1.52;
+    max-width: 60ch;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
   }
-  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroActions { gap: 11px; margin-top: clamp(16px, 1.8vw, 28px); }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroActions { gap: 10px; margin-top: clamp(18px, 1.55vw, 24px); }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay,
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
     box-sizing: border-box;
     font-family: var(--font-sans), Outfit, Arial, sans-serif;
-    font-size: 1rem;
-    font-weight: 650;
-    height: 52px;
-    min-height: 52px;
-    padding: 0 16px;
+    font-size: .9rem;
+    font-weight: 600;
+    gap: 8px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0 13px;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay {
     border-radius: 999px;
-    min-width: 140px;
-    width: 140px;
+    min-width: 126px;
+    width: 126px;
   }
-  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay svg { height: 18px; width: 18px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay svg { height: 17px; width: 17px; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
     background: rgba(74,76,80,.82);
     border-color: rgba(255,255,255,.34);
     border-radius: 999px;
-    min-width: 138px;
-    width: 138px;
+    min-width: 126px;
+    width: 126px;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle):hover {
     background: rgba(92,94,98,.9);
