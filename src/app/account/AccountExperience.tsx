@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -595,6 +595,13 @@ export default function AccountExperience() {
   const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";
   const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
   const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
+  const homeHeroMetaItems = homeHeroTitle ? [
+    ...(homeHeroTitle.genres.slice(0, 3).length ? homeHeroTitle.genres.slice(0, 3) : [homeHeroTitle.mediaType === "tv" ? "Series" : "Film"]),
+    homeHeroTitle.year || "New",
+    ...(homeHeroTitle.mediaType === "tv" && homeHeroTitle.seasons?.length
+      ? [`${homeHeroTitle.seasons.length} ${homeHeroTitle.seasons.length === 1 ? "Season" : "Seasons"}`]
+      : []),
+  ] : [];
   const chosenTitles = useMemo(() => {
     const movies = new Map<string, AccountTitle>();
     const series = new Map<string, AccountTitle>();
@@ -1101,10 +1108,12 @@ export default function AccountExperience() {
                       {homeHeroTitle ? (
                         <>
                           <p className={styles.homeHeroMeta}>
-                            <span>{homeHeroTitle.genres[0] ?? (homeHeroTitle.mediaType === "tv" ? "Series" : "Film")}</span>
-                            <i aria-hidden="true" />
-                            <span>{homeHeroTitle.year || "New"}</span>
-                            {homeHeroTitle.mediaType === "tv" && homeHeroTitle.seasons?.length ? <><i aria-hidden="true" /><span>{homeHeroTitle.seasons.length} {homeHeroTitle.seasons.length === 1 ? "Season" : "Seasons"}</span></> : null}
+                            {homeHeroMetaItems.map((item, index) => (
+                              <Fragment key={`${homeHeroKey}:meta:${index}`}>
+                                <span>{item}</span>
+                                {index < homeHeroMetaItems.length - 1 ? <i aria-hidden="true">|</i> : null}
+                              </Fragment>
+                            ))}
                           </p>
                           {homeHeroTitle.overview ? <p className={styles.homeHeroOverview}>{homeHeroTitle.overview}</p> : null}
                           <div className={styles.homeHeroActions}>
