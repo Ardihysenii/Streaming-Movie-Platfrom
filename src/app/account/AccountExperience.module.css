@@ -1766,7 +1766,7 @@
   max-width: none;
   position: absolute;
   top: 50%;
-  transform: translate(-50%, -50%) scale(1.09);
+  transform: translate(-50%, -50%) scale(1.13);
   width: max(100cqw, 177.78cqh);
 }
 .homeHeroPlayerReady { opacity: 1; }
@@ -1900,6 +1900,7 @@
 .accountLanding .genreShelf { font-family: var(--font-sans), Outfit, Arial, sans-serif; }
 .accountLanding .accountShelfHeading h2,
 .accountLanding .shelfHeading h2 { font-family: var(--font-sans), Outfit, Arial, sans-serif; font-weight: 700; letter-spacing: -.04em; }
+.accountLanding .continueShelf .accountShelfHeading { margin-bottom: 8px; }
 
 @media (max-width: 1120px) {
   .accountLanding .homeTopbar { gap: 12px; padding-inline: 24px; }
