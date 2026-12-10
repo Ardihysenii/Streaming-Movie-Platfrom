@@ -2499,21 +2499,51 @@
 }
 .homeHeroSound:hover { background: rgba(15,17,20,.78); border-color: #fff; transform: scale(1.04); }
 .homeHeroSound svg { fill: none; height: 23px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 23px; }
+  .homeFeaturedHero { height: min(85svh, 960px); min-height: 620px; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy { bottom: clamp(30px, 3.6vh, 46px); }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroTitleLogo {
-    max-height: clamp(102px, 15vh, 166px);
+    max-height: clamp(92px, 13vh, 144px);
     max-width: min(100%, 640px);
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy h1 {
-    font-size: clamp(3.2rem, 5.1vw, 6.25rem);
-    margin-bottom: clamp(12px, 1.25vw, 23px);
+    font-size: clamp(2.8rem, 4.5vw, 5.6rem);
+    margin-bottom: clamp(10px, 1vw, 18px);
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMeta {
+    font-size: clamp(.7rem, .78vw, .88rem);
+    gap: clamp(9px, .9vw, 16px);
+    margin-bottom: clamp(12px, 1.3vw, 22px);
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroOverview {
     display: -webkit-box;
+    font-size: clamp(.88rem, 1.08vw, 1.2rem);
     max-width: 52ch;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroActions { gap: 11px; margin-top: clamp(16px, 1.8vw, 28px); }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay,
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
+    font-size: clamp(.8rem, .88vw, .98rem);
+    min-height: 46px;
+    padding-inline: 20px;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay { min-width: 124px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay svg { height: 18px; width: 18px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) { min-width: 126px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroIndicators { gap: 7px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroIndicators button {
+    background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.36));
+    border-radius: 1px;
+    box-shadow: 0 1px 5px rgba(0,0,0,.34);
+    height: 3px;
+    width: clamp(19px, 1.32vw, 26px);
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroIndicators .homeHeroIndicatorActive {
+    background: #fff;
+    box-shadow: 0 0 9px rgba(255,255,255,.55);
+    width: clamp(39px, 2.35vw, 48px);
   }
 }
 @media (max-width: 900px) {

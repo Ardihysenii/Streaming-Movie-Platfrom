@@ -275,6 +275,7 @@ export default function AccountExperience() {
   const homeTrailerHostRef = useRef<HTMLDivElement | null>(null);
   const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
   const homeTrailerMutedRef = useRef(true);
+  const homeHeroGenerationRef = useRef(0);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
@@ -698,49 +699,62 @@ export default function AccountExperience() {
     const trailerKey = homeHeroTitle?.trailerKey;
     if (!homeTrailerStarted || !trailerKey || !homeTrailerHostRef.current || activeSection === "search" || selectedGenre) return;
     let cancelled = false;
+    const generation = homeHeroGenerationRef.current;
     loadAccountYouTubeApi()
       .then((youtube) => {
         const host = homeTrailerHostRef.current;
-        if (cancelled || !host) return;
-        const advance = () => setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroTitles.length));
-        const player = new youtube.Player(host, {
-          host: "https://www.youtube-nocookie.com",
-          videoId: trailerKey,
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            disablekb: 1,
-            enablejsapi: 1,
-            iv_load_policy: 3,
-            modestbranding: 1,
-            mute: 1,
-            origin: window.location.origin,
-            playsinline: 1,
-            rel: 0,
-          },
-          events: {
-            onReady: (event) => {
-              if (cancelled) return;
-              if (homeTrailerMutedRef.current) event.target.mute();
-              else event.target.unMute();
-              event.target.playVideo();
-              setHomeTrailerReady(true);
+        if (cancelled || generation !== homeHeroGenerationRef.current || !host) return;
+        const advance = () => {
+          if (cancelled || generation !== homeHeroGenerationRef.current) return;
+          homeHeroGenerationRef.current += 1;
+          setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroTitles.length));
+        };
+        try {
+          const player = new youtube.Player(host, {
+            host: "https://www.youtube-nocookie.com",
+            videoId: trailerKey,
+            playerVars: {
+              autoplay: 1,
+              controls: 0,
+              disablekb: 1,
+              enablejsapi: 1,
+              iv_load_policy: 3,
+              modestbranding: 1,
+              mute: 1,
+              origin: window.location.origin,
+              playsinline: 1,
+              rel: 0,
             },
-            onStateChange: (event) => {
-              if (!cancelled && event.data === youtube.PlayerState.ENDED) advance();
+            events: {
+              onReady: (event) => {
+                if (cancelled || generation !== homeHeroGenerationRef.current) return;
+                if (homeTrailerMutedRef.current) event.target.mute();
+                else event.target.unMute();
+                event.target.playVideo();
+                setHomeTrailerReady(true);
+              },
+              onStateChange: (event) => {
+                if (event.data === youtube.PlayerState.ENDED) advance();
+              },
+              onError: advance,
             },
-            onError: () => {
-              if (!cancelled) advance();
-            },
-          },
-        });
-        homeTrailerPlayerRef.current = player;
+          });
+          homeTrailerPlayerRef.current = player;
+        } catch {
+          setHomeTrailerReady(false);
+        }
       })
-      .catch(() => setHomeTrailerReady(false));
+      .catch(() => {
+        if (!cancelled && generation === homeHeroGenerationRef.current) setHomeTrailerReady(false);
+      });
 
     return () => {
       cancelled = true;
-      homeTrailerPlayerRef.current?.destroy();
+      try {
+        homeTrailerPlayerRef.current?.destroy();
+      } catch {
+        // Ignore teardown errors from an iframe that has not finished initializing.
+      }
       homeTrailerPlayerRef.current = null;
       setHomeTrailerReady(false);
     };
@@ -1112,6 +1126,16 @@ export default function AccountExperience() {
                             aria-label={`Show ${index + 1} of ${homeHeroTitles.length}: ${title.title}`}
                             aria-current={index === homeHeroIndex ? "true" : undefined}
                             onClick={() => {
+                              if (index === homeHeroIndex) return;
+                              homeHeroGenerationRef.current += 1;
+                              try {
+                                homeTrailerPlayerRef.current?.destroy();
+                              } catch {
+                                // The previous trailer may already be tearing down after a rapid selection.
+                              }
+                              homeTrailerPlayerRef.current = null;
+                              setHomeTrailerStarted(false);
+                              setHomeTrailerReady(false);
                               setHomeHeroIndex(index);
                               setNotificationsOpen(false);
                             }}
