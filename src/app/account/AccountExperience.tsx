@@ -939,7 +939,7 @@ export default function AccountExperience() {
                     <div className={heroStyles.heroActionArea}>
                     <div className={heroStyles.heroButtons} ref={heroButtonsRef}>
                       <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
-                        <span aria-hidden="true">▶</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
                         Play
                       </Link>
                       {wishlistMovie ? (
