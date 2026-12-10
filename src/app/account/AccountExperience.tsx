@@ -331,7 +331,7 @@ export default function AccountExperience() {
   }, [clearHeroIdleTimer]);
 
   useEffect(() => {
-    const updateHeaderScrollState = () => setAccountHeaderScrolled(window.scrollY > 8);
+    const updateHeaderScrollState = () => setAccountHeaderScrolled(window.scrollY > 40);
     updateHeaderScrollState();
     window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
     return () => window.removeEventListener("scroll", updateHeaderScrollState);
@@ -813,7 +813,7 @@ export default function AccountExperience() {
           </nav>
         </aside>
 
-        <div className={styles.appMain}>
+        <div className={`${styles.appMain} ${!selectedGenre ? styles.appMainHome : ""}`}>
           <header className={`${styles.topbar} ${!selectedGenre ? styles.homeTopbar : ""} ${!selectedGenre && accountHeaderScrolled ? styles.homeTopbarScrolled : ""}`}>
             {!selectedGenre ? (
               <>
