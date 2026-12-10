@@ -1612,16 +1612,18 @@
   left: 0;
   min-height: 78px;
   padding: 0 34px;
+  inset: 0 0 auto;
   position: fixed !important;
   right: 0;
   top: 0;
   transition: background-color 300ms ease, backdrop-filter 300ms ease, box-shadow 300ms ease;
   width: 100%;
-  z-index: 100;
+  z-index: 10000;
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) > .appMain > .homeTopbar {
+  inset: 0 0 auto;
   position: fixed !important;
-  top: 0;
+  z-index: 10000;
 }
 .accountLanding .homeTopbar.homeTopbarScrolled {
   background-color: rgba(0,0,0,.75);
@@ -2507,7 +2509,6 @@
 @media (min-width: 901px) {
 .accountLanding.appFrameHome:not(.appFrameSelected) {
   background-color: #181818;
-  background-image: none;
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome { padding: 0 clamp(16px, 2.9vw, 56px) 78px; }
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar {
@@ -2696,6 +2697,17 @@
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroOverview { font-size: 1.15rem; }
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar { background: transparent; }
+.accountLanding.appFrameHome:not(.appFrameSelected) {
+  background-color: #181818;
+  background-image: radial-gradient(ellipse 132% 118% at 92% -4%, rgba(35,59,93,.68) 0%, rgba(29,45,67,.38) 48%, rgba(24,24,24,0) 100%);
+  background-position: top right;
+  background-repeat: no-repeat;
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar {
+  inset: 0 0 auto;
+  position: fixed !important;
+  z-index: 10000;
+}
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar.homeTopbarScrolled {
   background-color: rgba(0,0,0,.75);
   backdrop-filter: blur(12px);
