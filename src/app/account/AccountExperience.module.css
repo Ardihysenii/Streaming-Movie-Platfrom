@@ -2512,6 +2512,8 @@
 .homeHeroSound:hover { background: rgba(15,17,20,.78); border-color: #fff; transform: scale(1.04); }
 .homeHeroSound svg { fill: none; height: 19px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 19px; }
   .homeFeaturedHero { height: clamp(620px, 43vw, 775px); min-height: 0; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .continueShelf { margin-top: 16px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .continueShelf .accountShelfHeading { margin-bottom: 0; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy {
     bottom: 86px;
     font-family: var(--font-sans), sans-serif;
