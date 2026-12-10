@@ -1,5 +1,9 @@
+:global(html[data-account-home="true"]) {
+  background: #07090d;
+}
+
 :global(body[data-account-home="true"]) {
-  background: #09090a;
+  background: #181818;
   overflow-x: hidden;
 }
 
@@ -10,7 +14,7 @@
 
 .accountBackdrop {
   align-items: stretch;
-  background-color: #171310;
+  background-color: #181818;
   background-image:
     radial-gradient(ellipse at 70% 42%, rgba(108, 81, 60, .2), transparent 58%),
     linear-gradient(90deg, rgba(5, 5, 6, .76), rgba(5, 5, 6, .84));
@@ -45,7 +49,7 @@
 
 .appFrame {
   --sidebar-width: clamp(160px, 16.1vw, 308px);
-  background: #090a0b;
+  background: #181818;
   border: 0;
   box-shadow: none;
   display: grid;
@@ -1583,7 +1587,7 @@
 
 /* Account-only homepage header and ten-title featured trailer hero. */
 .accountLanding {
-  background: #101112;
+  background: #181818;
   display: block;
   height: auto;
   min-height: 100vh;
@@ -1596,7 +1600,7 @@
   min-height: 100dvh;
   width: 100%;
 }
-.accountLanding .appMainHome { padding-top: 78px; }
+.accountLanding .appMainHome { padding-top: 94px; }
 .accountLanding .homeTopbar {
   align-items: center;
   background: transparent;
@@ -1614,6 +1618,10 @@
   transition: background-color 300ms ease, backdrop-filter 300ms ease, box-shadow 300ms ease;
   width: 100%;
   z-index: 100;
+}
+.accountLanding.appFrameHome:not(.appFrameSelected) > .appMain > .homeTopbar {
+  position: fixed !important;
+  top: 0;
 }
 .accountLanding .homeTopbar.homeTopbarScrolled {
   background-color: rgba(0,0,0,.75);
@@ -1640,7 +1648,7 @@
 .accountHeaderNav button,
 .accountHeaderNav a {
   align-items: center;
-  background: transparent;
+  background: rgba(255,255,255,.03);
   border: 0;
   border-radius: 28px;
   color: rgba(255,255,255,.6);
@@ -2204,7 +2212,7 @@
   background-image:
     linear-gradient(90deg, transparent calc(50% - .5px), rgba(255,255,255,.07) calc(50% - .5px), rgba(255,255,255,.07) calc(50% + .5px), transparent calc(50% + .5px)),
     linear-gradient(90deg, transparent calc(100% - var(--sidebar-width) - .5px), rgba(255,255,255,.07) calc(100% - var(--sidebar-width) - .5px), rgba(255,255,255,.07) calc(100% - var(--sidebar-width) + .5px), transparent calc(100% - var(--sidebar-width) + .5px));
-  background-color: #090a0b;
+  background-color: #181818;
   background-position: top left;
   background-repeat: no-repeat;
   background-size: 100% 100%;
@@ -2418,7 +2426,7 @@
 
   .appFrame:not(.appFrameSelected) .mobileNav {
     align-items: center;
-    background: #090a0b;
+    background: #181818;
     display: flex;
     gap: clamp(18px, 4vw, 30px);
     min-height: 54px;
@@ -2491,10 +2499,10 @@
 .accountLanding .homeBrand { left: auto; pointer-events: auto; position: relative; top: auto; transform: none; }
 @media (min-width: 901px) {
 .accountLanding.appFrameHome:not(.appFrameSelected) {
-  background-color: #171717;
-  background-image: radial-gradient(ellipse 64% 45% at 91% 0%, rgba(35,59,93,.66) 0%, rgba(29,45,67,.3) 38%, transparent 74%);
+  background-color: #181818;
+  background-image: none;
 }
-.accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome { padding: 24px clamp(16px, 2.9vw, 56px) 78px; }
+.accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome { padding: 0 clamp(16px, 2.9vw, 56px) 78px; }
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar {
   background: transparent;
   justify-content: flex-start;
@@ -2680,9 +2688,9 @@
   box-shadow: 0 4px 20px rgba(0,0,0,.35);
 }
 @media (max-width: 900px) {
-  .accountLanding .appMainHome { padding-top: 68px; }
+  .accountLanding .appMainHome { padding-top: 84px; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome,
-  .accountLanding .catalogHome { padding: 12px 12px 68px; }
+  .accountLanding .catalogHome { padding: 0 12px 68px; }
   .accountLanding .homeTopbar { justify-content: center; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .accountHeaderActions { gap: 2px; }
   .accountLanding .mobileNav { display: flex; }

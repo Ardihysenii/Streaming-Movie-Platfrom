@@ -321,8 +321,10 @@ export default function AccountExperience() {
   }, [clearHeroIdleTimer, setHeroCompact]);
 
   useEffect(() => {
+    document.documentElement.dataset.accountHome = "true";
     document.body.dataset.accountHome = "true";
     return () => {
+      delete document.documentElement.dataset.accountHome;
       delete document.body.dataset.accountHome;
       featureRequest.current?.abort();
       episodeRequest.current?.abort();
