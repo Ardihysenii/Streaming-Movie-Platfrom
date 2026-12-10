@@ -331,10 +331,19 @@ export default function AccountExperience() {
   }, [clearHeroIdleTimer]);
 
   useEffect(() => {
-    const updateHeaderScrollState = () => setAccountHeaderScrolled(window.scrollY > 40);
+    const updateHeaderScrollState = (event?: Event) => {
+      const scrollTarget = event?.target;
+      const elementScrollTop = scrollTarget instanceof HTMLElement ? scrollTarget.scrollTop : 0;
+      const pageScrollTop = Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
+      setAccountHeaderScrolled(Math.max(pageScrollTop, elementScrollTop) > 40);
+    };
     updateHeaderScrollState();
     window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
-    return () => window.removeEventListener("scroll", updateHeaderScrollState);
+    document.addEventListener("scroll", updateHeaderScrollState, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateHeaderScrollState);
+      document.removeEventListener("scroll", updateHeaderScrollState, true);
+    };
   }, []);
 
   useEffect(() => {
