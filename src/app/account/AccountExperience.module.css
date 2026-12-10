@@ -1743,21 +1743,30 @@
   z-index: -3;
 }
 .homeHeroPlayer {
+  container-type: size;
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
   transition: opacity 1.2s ease;
   z-index: -2;
 }
-.homeHeroPlayer > div,
-.homeHeroPlayer iframe {
+.homeHeroPlayer > div {
   border: 0;
+  inset: 0;
   height: 100%;
+  position: absolute;
+  width: 100%;
+}
+.homeHeroPlayer iframe {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  height: max(100cqh, 56.25cqw);
   left: 50%;
+  max-width: none;
   position: absolute;
   top: 50%;
-  transform: translate(-50%,-50%);
-  width: 177.78%;
+  transform: translate(-50%, -50%);
+  width: max(100cqw, 177.78cqh);
 }
 .homeHeroPlayerReady { opacity: 1; }
 .homeHeroScrim {
@@ -2499,10 +2508,10 @@
 }
 .homeHeroSound:hover { background: rgba(15,17,20,.78); border-color: #fff; transform: scale(1.04); }
 .homeHeroSound svg { fill: none; height: 23px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 23px; }
-  .homeFeaturedHero { height: min(85svh, 960px); min-height: 620px; }
-  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy { bottom: clamp(30px, 3.6vh, 46px); }
+  .homeFeaturedHero { height: clamp(620px, 43vw, 775px); min-height: 0; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy { bottom: clamp(30px, 2.4vw, 46px); }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroTitleLogo {
-    max-height: clamp(92px, 13vh, 144px);
+    max-height: clamp(92px, 7.5vw, 144px);
     max-width: min(100%, 640px);
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroCopy h1 {
@@ -2525,13 +2534,31 @@
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroActions { gap: 11px; margin-top: clamp(16px, 1.8vw, 28px); }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay,
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
-    font-size: clamp(.8rem, .88vw, .98rem);
-    min-height: 46px;
-    padding-inline: 20px;
+    box-sizing: border-box;
+    font-family: var(--font-sans), Outfit, Arial, sans-serif;
+    font-size: 1rem;
+    font-weight: 650;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 16px;
   }
-  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay { min-width: 124px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay {
+    border-radius: 999px;
+    min-width: 140px;
+    width: 140px;
+  }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay svg { height: 18px; width: 18px; }
-  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) { min-width: 126px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
+    background: rgba(74,76,80,.82);
+    border-color: rgba(255,255,255,.34);
+    border-radius: 999px;
+    min-width: 138px;
+    width: 138px;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle):hover {
+    background: rgba(92,94,98,.9);
+    border-color: rgba(255,255,255,.62);
+  }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroIndicators { gap: 7px; }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroIndicators button {
     background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.36));
