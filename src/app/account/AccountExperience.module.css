@@ -1594,6 +1594,7 @@
   min-height: 100dvh;
 }
 .accountLanding > .sidebar { display: none; }
+.accountHeaderPortalScope { display: contents; }
 .accountLanding > .appMain {
   display: block;
   min-height: 100vh;

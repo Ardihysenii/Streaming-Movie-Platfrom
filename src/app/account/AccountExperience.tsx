@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
@@ -246,6 +247,7 @@ export default function AccountExperience() {
   const [email, setEmail] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
+  const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
@@ -331,6 +333,10 @@ export default function AccountExperience() {
       clearHeroIdleTimer();
     };
   }, [clearHeroIdleTimer]);
+
+  useEffect(() => {
+    setAccountHeaderPortalTarget(document.body);
+  }, []);
 
   useEffect(() => {
     const updateHeaderScrollState = (event?: Event) => {
@@ -825,9 +831,15 @@ export default function AccountExperience() {
         </aside>
 
         <div className={`${styles.appMain} ${!selectedGenre ? styles.appMainHome : ""}`}>
-          <header className={`${styles.topbar} ${!selectedGenre ? styles.homeTopbar : ""} ${!selectedGenre && accountHeaderScrolled ? styles.homeTopbarScrolled : ""}`}>
-            {!selectedGenre ? (
-              <>
+          {selectedGenre ? (
+            <header className={styles.topbar}>
+              <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
+                <img src="/account/midsnack-logo.png" alt="MidSnack" />
+              </Link>
+            </header>
+          ) : accountHeaderPortalTarget ? createPortal(
+            <div className={`${styles.accountHeaderPortalScope} ${styles.accountLanding} ${styles.appFrameHome}`}>
+              <header className={`${styles.topbar} ${styles.homeTopbar} ${accountHeaderScrolled ? styles.homeTopbarScrolled : ""}`}>
                 <button
                   type="button"
                   className={styles.mobileMenuButton}
@@ -873,13 +885,9 @@ export default function AccountExperience() {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
                   </button>
                 </div>
-              </>
-            ) : (
-              <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
-                <img src="/account/midsnack-logo.png" alt="MidSnack" />
-              </Link>
-            )}
-          </header>
+              </header>
+            </div>, accountHeaderPortalTarget
+          ) : null}
 
           {!selectedGenre ? (
             <nav id="account-mobile-navigation" className={`${styles.mobileNav} ${mobileNavOpen ? styles.mobileNavOpen : ""}`} aria-label="Account sections">
