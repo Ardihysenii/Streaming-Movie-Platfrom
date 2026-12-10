@@ -171,21 +171,24 @@
 }
 
 .movieMeta {
-  align-items: baseline;
-  color: rgba(255,255,255,.78);
+  align-items: center;
+  color: rgba(255,255,255,.75);
   display: flex;
   flex-wrap: wrap;
-  font-size: clamp(.68rem, .8vw, .84rem);
-  font-weight: 560;
-  gap: 6px 0;
-  line-height: 1.5;
+  font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 12px;
+  line-height: 1.6;
   max-width: 100%;
 }
 
 .movieMeta > span + span::before {
-  color: rgba(255,255,255,.56);
+  color: rgba(255,255,255,.2);
   content: "|";
-  margin: 0 11px;
+  font-size: .7rem;
+  font-weight: 200;
+  margin: 0 0 0 12px;
 }
 
 .movieSummary {
@@ -196,17 +199,18 @@
 }
 
 .movieOverview {
-  color: rgba(255,255,255,.83);
+  color: rgba(255,255,255,.85);
   display: -webkit-box;
-  font-size: clamp(.76rem, .94vw, .98rem);
-  font-weight: 450;
-  line-height: 1.55;
+  font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
   margin: 15px 0 0;
-  max-width: 100%;
+  max-width: 580px;
   overflow: hidden;
-  text-shadow: 0 2px 16px rgba(0,0,0,.5);
+  text-shadow: 0 4px 12px rgba(0,0,0,.8);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
 }
 
 .titleRule {
@@ -370,15 +374,19 @@
   .movieMeta {
     align-items: center;
     flex-direction: row;
-    font-size: .68rem;
-    gap: 4px 0;
+    font-size: 12px;
+    gap: 12px;
   }
 
-  .movieMeta > span + span::before { margin: 0 8px; }
+  .movieMeta > span + span::before { margin: 0 0 0 12px; }
   .movieSummary { max-width: 86vw; }
-  .movieOverview { font-size: .76rem; line-height: 1.5; margin-top: 11px; -webkit-line-clamp: 5; }
+  .movieOverview { font-size: 16px; line-height: 1.6; margin-top: 11px; -webkit-line-clamp: 3; }
   .titleRule { margin: 14px 0 12px; max-width: 80vw; }
   .heroButtons { gap: 9px; margin-top: 18px; }
+}
+
+@media (min-width: 1024px) {
+  .movieOverview { font-size: 1.15rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
