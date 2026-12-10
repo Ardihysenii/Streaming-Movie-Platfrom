@@ -1054,6 +1054,7 @@ export default function AccountExperience() {
                   <section className={styles.homeFeaturedHero} aria-label={homeHeroTitle ? `Featured title: ${homeHeroTitle.title}` : "Featured titles"}>
                     {homeHeroTitle?.backdropUrl || homeHeroTitle?.posterUrl ? (
                       <img
+                        key={homeHeroKey}
                         className={styles.homeHeroCover}
                         src={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!}
                         alt=""
@@ -1068,7 +1069,7 @@ export default function AccountExperience() {
                     ) : null}
                     <div className={styles.homeHeroScrim} aria-hidden="true" />
                     <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
-                    {homeHeroTitle?.trailerKey ? (
+                    {homeTrailerReady && homeHeroTitle?.trailerKey ? (
                       <button
                         type="button"
                         className={styles.homeHeroSound}
@@ -1089,7 +1090,7 @@ export default function AccountExperience() {
                         )}
                       </button>
                     ) : null}
-                    <div className={styles.homeHeroCopy}>
+                    <div className={styles.homeHeroCopy} key={`copy:${homeHeroKey}`}>
                       {homeHeroTitle?.titleLogoUrl ? (
                         <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
                       ) : homeHeroTitle ? (
