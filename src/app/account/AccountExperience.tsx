@@ -245,6 +245,7 @@ export default function AccountExperience() {
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
@@ -328,6 +329,13 @@ export default function AccountExperience() {
       clearHeroIdleTimer();
     };
   }, [clearHeroIdleTimer]);
+
+  useEffect(() => {
+    const updateHeaderScrollState = () => setAccountHeaderScrolled(window.scrollY > 8);
+    updateHeaderScrollState();
+    window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateHeaderScrollState);
+  }, []);
 
   useEffect(() => {
     setEpisodes([]);
@@ -806,7 +814,7 @@ export default function AccountExperience() {
         </aside>
 
         <div className={styles.appMain}>
-          <header className={`${styles.topbar} ${!selectedGenre ? styles.homeTopbar : ""}`}>
+          <header className={`${styles.topbar} ${!selectedGenre ? styles.homeTopbar : ""} ${!selectedGenre && accountHeaderScrolled ? styles.homeTopbarScrolled : ""}`}>
             {!selectedGenre ? (
               <>
                 <button
@@ -1076,6 +1084,19 @@ export default function AccountExperience() {
                     ) : null}
                     <div className={styles.homeHeroScrim} aria-hidden="true" />
                     <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
+                    {homeHeroTitle ? (
+                      <button
+                        type="button"
+                        className={styles.homeHeroOpenButton}
+                        aria-label={`Open ${homeHeroTitle.title} details`}
+                        onClick={() => void openCatalogTitle(homeHeroTitle, cardGenre({
+                          ...ACCOUNT_GENRES[0],
+                          artworkUrl: homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl,
+                          previewTitle: homeHeroTitle.title,
+                          preview: homeHeroTitle,
+                        }))}
+                      />
+                    ) : null}
                     {homeTrailerReady && homeHeroTitle?.trailerKey ? (
                       <button
                         type="button"
