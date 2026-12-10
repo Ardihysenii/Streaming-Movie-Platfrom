@@ -1726,9 +1726,16 @@
 .accountLanding .mobileNav { display: none; }
 .homeFeaturedHero {
   background: #171719;
-  border: 1px solid rgba(255,255,255,.11);
-  border-radius: clamp(18px, 1.65vw, 32px);
-  box-shadow: 0 22px 56px rgba(0,0,0,.28);
+  border: 1px solid rgba(220,238,255,.22);
+  border-radius: 24px;
+  box-shadow:
+    rgba(255,255,255,.09) -4px -4px 20px -12px,
+    rgba(210,230,255,.24) 0 -6px 22px -14px,
+    rgba(0,0,0,.58) 16px 4px 34px -12px,
+    rgba(0,0,0,.55) 0 18px 36px -24px,
+    rgba(255,255,255,.38) 0 1px 0 0 inset,
+    rgba(255,255,255,.18) 1px 0 0 0 inset,
+    rgba(220,238,255,.035) 0 0 12px 0 inset;
   height: min(78svh, 880px);
   isolation: isolate;
   margin: 0;
@@ -1997,7 +2004,7 @@
   }
   .accountLanding .mobileNav .mobileNavActive { background: #383a3d; color: #fff; }
   .accountLanding .catalogHome { padding: 12px 12px 68px; }
-  .homeFeaturedHero { border-radius: 18px; height: min(78svh, 760px); min-height: 590px; }
+  .homeFeaturedHero { height: min(78svh, 760px); min-height: 590px; }
   .homeHeroCover { object-position: 58% center; }
   .homeHeroScrim { background: linear-gradient(90deg,rgba(4,7,12,.73),rgba(4,7,12,.2) 100%),linear-gradient(0deg,rgba(4,6,10,.85) 0%,rgba(4,6,10,.3) 58%,rgba(4,6,10,.1) 100%); }
   .homeHeroBrand { left: 21px; top: 22px; }
