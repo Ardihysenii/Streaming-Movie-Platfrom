@@ -3177,7 +3177,7 @@
   }
   .homeFeaturedHero {
     height: min(64svh, 550px);
-    margin: 0 8px;
+    margin: 0 24px 0 8px;
     min-height: 470px;
     touch-action: pan-y;
   }

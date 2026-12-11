@@ -909,7 +909,7 @@ export default function AccountExperience() {
       setHomeHeroIndex((index) => (index + 1) % homeHeroDisplayTitles.length);
     }, 4000);
     return () => window.clearInterval(timer);
-  }, [activeSection, homeHeroDisplayTitles.length, isMobileViewport, mediaFilter, selectedGenre]);
+  }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre]);
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
