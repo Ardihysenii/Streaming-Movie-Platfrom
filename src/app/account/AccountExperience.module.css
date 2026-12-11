@@ -1910,14 +1910,14 @@
   transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 .homeHeroPlay {
-  background: rgba(218,224,232,.28);
+  background: #fff;
   border: 1px solid rgba(255,255,255,.36);
   box-shadow: 0 4px 14px rgba(0,0,0,.18);
-  color: #fff;
+  color: #000;
   min-width: 110px;
   padding: 0 22px;
 }
-.homeHeroPlay:hover { background: rgba(218,224,232,.38); transform: translateY(-1px); }
+.homeHeroPlay:hover { background: #fff; transform: translateY(-1px); }
 .homeHeroPlay svg { fill: currentColor; height: 16.8px; width: 16.8px; }
 .homeHeroMyList:global(.wishlist-toggle) {
   backdrop-filter: blur(18px) saturate(1.6);
@@ -2670,10 +2670,10 @@
     transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay {
-    background: rgba(218,224,232,.28);
+    background: #fff;
     border: 1px solid rgba(255,255,255,.36);
     box-shadow: 0 4px 14px rgba(0,0,0,.18);
-    color: #fff;
+    color: #000;
     font-size: 16px;
     min-width: 110px;
     padding: 0 22px;
