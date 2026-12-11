@@ -242,6 +242,7 @@ export default function AccountExperience() {
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
   const [activeSection, setActiveSection] = useState("home");
   const [mobileNavOpen, setMobileNavOpen] = useState(true);
+  const [mobileDockTab, setMobileDockTab] = useState<"home" | "browse" | "search">("home");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [email, setEmail] = useState("");
@@ -576,6 +577,7 @@ export default function AccountExperience() {
     setMediaFilter(filter);
     setSortMode(nextSort);
     setActiveSection(section);
+    setMobileDockTab(section === "home" ? "home" : "browse");
     clearFeature();
     setSearchOpen(false);
     setNotificationsOpen(false);
@@ -585,6 +587,7 @@ export default function AccountExperience() {
     setMediaFilter("all");
     setSortMode("popular");
     setActiveSection("anime");
+    setMobileDockTab("browse");
     clearFeature();
     setSearchOpen(false);
     setNotificationsOpen(false);
@@ -594,6 +597,7 @@ export default function AccountExperience() {
     const opening = activeSection !== "search" || !searchOpen;
     setSearchOpen(opening);
     setActiveSection(opening ? "search" : "home");
+    setMobileDockTab(opening ? "search" : "home");
     if (opening) setSearchQuery("");
     clearFeature();
   };
@@ -910,6 +914,28 @@ export default function AccountExperience() {
                   </button>
                 </div>
               </header>
+              <nav className={styles.mobileBottomDock} aria-label="Quick navigation">
+                <button type="button" className={mobileDockTab === "home" ? styles.mobileDockActive : ""} onClick={() => {
+                  chooseMedia("all", "home");
+                  setSearchQuery("");
+                  window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+                }} aria-label="Home" aria-current={mobileDockTab === "home" ? "page" : undefined}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
+                  <span>Home</span>
+                </button>
+                <button type="button" className={mobileDockTab === "browse" ? styles.mobileDockActive : ""} onClick={() => {
+                  if (activeSection === "search") chooseMedia("all", "home");
+                  setMobileDockTab("browse");
+                  window.requestAnimationFrame(() => document.getElementById("account-mobile-navigation")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                }} aria-label="Browse categories" aria-current={mobileDockTab === "browse" ? "page" : undefined}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" /><rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" /></svg>
+                  <span>Browse</span>
+                </button>
+                <button type="button" className={mobileDockTab === "search" ? styles.mobileDockActive : ""} onClick={() => toggleAccountSearch()} aria-label="Search" aria-current={mobileDockTab === "search" ? "page" : undefined}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                  <span>Search</span>
+                </button>
+              </nav>
             </div>, accountHeaderPortalTarget
           ) : null}
 
@@ -919,7 +945,7 @@ export default function AccountExperience() {
               <button type="button" className={activeSection === "tv" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("tv", "tv")}>Shows</button>
               <button type="button" className={activeSection === "movies" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>Movies</button>
               <button type="button" className={activeSection === "anime" ? styles.mobileNavActive : ""} onClick={chooseAnime}>Anime</button>
-              <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>New &amp; Popular</button>
+              <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}><span className={styles.mobileNavDesktopLabel}>New &amp; Popular</span><span className={styles.mobileNavCompactLabel}>New &amp; Hot</span></button>
               <Link href="/wishlist/" className={styles.mobileNavLink}>My Space</Link>
             </nav>
           ) : null}
@@ -1214,6 +1240,29 @@ export default function AccountExperience() {
                       </nav>
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
+                  {visibleTopTitles.length ? (
+                    <section className={styles.mobileTopTen} aria-labelledby="account-mobile-top-ten-title">
+                      <div className={styles.accountShelfHeading}>
+                        <div><h2 id="account-mobile-top-ten-title">Top 10 on <span>MIDSNACK</span></h2></div>
+                      </div>
+                      <AccountShelfRail className={`${styles.posterRail} ${styles.mobileTopTenRail}`} itemCount={visibleTopTitles.length} label="Top 10 titles">
+                        {visibleTopTitles.map((title, index) => (
+                          <button type="button" className={styles.posterCard} key={`mobile-top:${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))} aria-label={`Top ${String(index + 1).padStart(2, "0")}: ${title.title}`}>
+                            <span className={`${styles.posterFrame} ${styles.mobileTopTenPoster}`}>
+                              {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                              <span className={styles.mobileTopTenBadge}>TOP {String(index + 1).padStart(2, "0")}</span>
+                            </span>
+                            <span className={styles.posterCaption}><b>{title.title}</b><span>{title.year} · ★ {title.rating.toFixed(1)}</span></span>
+                          </button>
+                        ))}
+                      </AccountShelfRail>
+                    </section>
+                  ) : loadingTopMovies ? (
+                    <section className={styles.mobileTopTen} aria-label="Loading Top 10 titles">
+                      <div className={styles.accountShelfHeading}><div><h2>Top 10 on <span>MIDSNACK</span></h2></div></div>
+                      <div className={`${styles.posterRail} ${styles.mobileTopTenLoading}`}>{Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={index} />)}</div>
+                    </section>
+                  ) : null}
                   {visibleContinueWatching.length ? (
                     <section className={`${styles.afterTopTenShelf} ${styles.continueShelf}`} aria-labelledby="account-continue-title">
                       <div className={styles.accountShelfHeading}>
