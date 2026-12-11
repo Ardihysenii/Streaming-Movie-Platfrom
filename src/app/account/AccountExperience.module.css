@@ -2933,6 +2933,28 @@
     height: min(62svh, 500px);
     min-height: 420px;
   }
+  .homeHeroPlayer {
+    border-radius: 17px;
+    clip-path: inset(0 round 17px);
+    contain: paint;
+    inset: 0;
+    overflow: hidden;
+    width: 100%;
+  }
+  .homeHeroPlayer > div {
+    height: 100%;
+    inset: 0;
+    overflow: hidden;
+    width: 100%;
+  }
+  .homeHeroPlayer iframe {
+    height: max(100cqh, 56.25cqw) !important;
+    left: 50% !important;
+    max-width: none !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) scale(1.02) !important;
+    width: max(100cqw, 177.78cqh) !important;
+  }
   .homeHeroCover { object-position: 58% center; }
   .homeHeroScrim {
     background: linear-gradient(0deg, rgba(4,6,10,.88) 0%, rgba(4,6,10,.56) 38%, rgba(4,6,10,.1) 100%);
