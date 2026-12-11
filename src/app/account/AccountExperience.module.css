@@ -2892,16 +2892,22 @@
   .accountLanding .mobileNav:not(.mobileNavOpen) {
     align-items: center;
     background: transparent;
+    box-sizing: border-box;
     display: flex;
     gap: 8px;
     height: 38px;
+    justify-content: space-between;
     margin: 8px 0 12px;
     min-height: 38px;
-    overflow-x: hidden;
-    overscroll-behavior-x: none;
+    min-width: 0;
+    overflow-x: clip !important;
+    overflow-y: visible;
+    overscroll-behavior: none;
     padding: 0 16px;
     scrollbar-width: none;
+    touch-action: pan-y;
     white-space: nowrap;
+    width: 100%;
   }
   .accountLanding .mobileNav button:first-child,
   .accountLanding .mobileNavLink { display: none; }
@@ -2914,9 +2920,12 @@
     font-family: Montserrat, Outfit, Inter, system-ui, -apple-system, sans-serif;
     font-size: 14.5px;
     font-weight: 500;
+    flex: 0 1 auto;
     height: 36px;
     min-height: 36px;
+    min-width: 0;
     padding: 0 16px;
+    touch-action: manipulation;
     transition: background-color .2s ease, color .2s ease;
   }
   .accountLanding .mobileNav button:hover { background: rgba(255,255,255,.13); color: rgba(255,255,255,.96); }
