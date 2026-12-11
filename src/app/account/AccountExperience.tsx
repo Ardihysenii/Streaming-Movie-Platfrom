@@ -671,7 +671,6 @@ export default function AccountExperience() {
     return [mobileTopTenLead, ...homeHeroTitles.filter((title) => title.id !== mobileTopTenLead.id || title.mediaType !== mobileTopTenLead.mediaType)].slice(0, 10);
   }, [activeSection, homeHeroTitles, isMobileViewport, mediaFilter, mobileTopTenLead]);
   const homeHeroBaseTitle = homeHeroDisplayTitles[homeHeroIndex] ?? homeHeroDisplayTitles[0] ?? null;
-  const homeHeroIsTop01 = Boolean(isMobileViewport && mobileTopTenLead && homeHeroIndex === 0 && homeHeroBaseTitle?.id === mobileTopTenLead.id && activeSection !== "anime" && activeSection !== "latest" && mediaFilter !== "tv");
   const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";
   const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
   const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
@@ -903,6 +902,14 @@ export default function AccountExperience() {
     mobileHeroQuery.addEventListener("change", stopMobileTrailer);
     return () => mobileHeroQuery.removeEventListener("change", stopMobileTrailer);
   }, []);
+
+  useEffect(() => {
+    if (!isMobileViewport || activeSection === "search" || selectedGenre || homeHeroDisplayTitles.length < 2) return;
+    const timer = window.setInterval(() => {
+      setHomeHeroIndex((index) => (index + 1) % homeHeroDisplayTitles.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [activeSection, homeHeroDisplayTitles.length, isMobileViewport, mediaFilter, selectedGenre]);
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
@@ -1256,7 +1263,6 @@ export default function AccountExperience() {
                       </div>
                     ) : null}
                     <div className={styles.homeHeroScrim} aria-hidden="true" />
-                    {homeHeroIsTop01 ? <span className={styles.homeHeroTopTenBadge}>TOP 01</span> : null}
                     <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
                     {homeHeroTitle ? (
                       <button
