@@ -268,6 +268,7 @@ export default function AccountExperience() {
   const [episodes, setEpisodes] = useState<AccountEpisode[]>([]);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [episodeError, setEpisodeError] = useState("");
+  const desktopSearchExpanderRef = useRef<HTMLDivElement | null>(null);
   const featureRequest = useRef<AbortController | null>(null);
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
@@ -337,6 +338,18 @@ export default function AccountExperience() {
   useEffect(() => {
     setAccountHeaderPortalTarget(document.body);
   }, []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const closeSearchOnOutsideClick = (event: PointerEvent) => {
+      if (desktopSearchExpanderRef.current?.contains(event.target as Node)) return;
+      setSearchOpen(false);
+      setSearchQuery("");
+      setActiveSection((section) => section === "search" ? "home" : section);
+    };
+    document.addEventListener("pointerdown", closeSearchOnOutsideClick, true);
+    return () => document.removeEventListener("pointerdown", closeSearchOnOutsideClick, true);
+  }, [searchOpen]);
 
   useEffect(() => {
     const updateHeaderScrollState = (event?: Event) => {
@@ -862,19 +875,30 @@ export default function AccountExperience() {
                   <Link href="/wishlist/" className={activeSection === "my-space" ? styles.accountNavActive : ""}>My Space</Link>
                 </nav>
                 <div className={styles.accountHeaderActions}>
-                  {searchOpen ? (
-                    <input
-                      className={styles.headerSearchInput}
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Search titles"
-                      aria-label="Search titles"
-                      autoFocus
-                    />
-                  ) : null}
-                  <button type="button" className={styles.headerIconButton} onClick={toggleAccountSearch} aria-label={searchOpen ? "Close search" : "Search"}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
-                  </button>
+                  <div
+                    ref={desktopSearchExpanderRef}
+                    className={`${styles.desktopSearchExpander} ${searchOpen ? styles.desktopSearchExpanderOpen : ""}`}
+                    onBlurCapture={(event) => {
+                      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+                      setSearchOpen(false);
+                      setSearchQuery("");
+                      setActiveSection((section) => section === "search" ? "home" : section);
+                    }}
+                  >
+                    {searchOpen ? (
+                      <input
+                        className={styles.headerSearchInput}
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                        placeholder="Search titles..."
+                        aria-label="Search titles"
+                        autoFocus
+                      />
+                    ) : null}
+                    <button type="button" className={`${styles.headerIconButton} ${styles.desktopSearchItem}`} onClick={toggleAccountSearch} aria-label={searchOpen ? "Close search" : "Search"}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                    </button>
+                  </div>
                   <div className={styles.notificationControl}>
                     <button type="button" className={styles.headerIconButton} onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications" aria-expanded={notificationsOpen}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
