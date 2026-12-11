@@ -15,6 +15,7 @@ import {
   loadGenreShelves,
   loadNewReleases,
   loadSeriesEpisodes,
+  loadTitleByImdbId,
   loadTitleDetails,
   loadTopMovies,
   type AccountGenreCard,
@@ -250,6 +251,7 @@ export default function AccountExperience() {
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
+  const [mobileTopTenLead, setMobileTopTenLead] = useState<AccountTitle | null>(null);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
   const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
@@ -485,6 +487,17 @@ export default function AccountExperience() {
   }, []);
 
   useEffect(() => {
+    if (!window.matchMedia("(max-width: 768px)").matches) return;
+    const controller = new AbortController();
+    loadTitleByImdbId("tt32558705", controller.signal)
+      .then((title) => {
+        if (!controller.signal.aborted) setMobileTopTenLead(title);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const refreshContinue = () => {
       const incomplete = readContinueWatching().filter((item) => (
         item.watchedSeconds > 0
@@ -626,6 +639,10 @@ export default function AccountExperience() {
     () => (mediaFilter === "all" ? topMovies : topMovies.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
     [mediaFilter, topMovies],
   );
+  const visibleMobileTopTitles = useMemo(() => {
+    if (!mobileTopTenLead || mediaFilter === "tv" || activeSection === "anime") return visibleTopTitles;
+    return [mobileTopTenLead, ...visibleTopTitles.filter((title) => title.id !== mobileTopTenLead.id || title.mediaType !== mobileTopTenLead.mediaType)].slice(0, 10);
+  }, [activeSection, mediaFilter, mobileTopTenLead, visibleTopTitles]);
   const homeHeroTitles = useMemo(() => {
     if (activeSection === "anime") {
       return (genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? []).slice(0, 10);
@@ -1212,11 +1229,11 @@ export default function AccountExperience() {
                     <div className={styles.homeHeroCopy} key={`copy:${homeHeroKey}`}>
                       {homeHeroTitle?.titleLogoUrl ? (
                         <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
-                      ) : null}
+                      ) : homeHeroTitle ? <h1 className={styles.homeHeroMobileFallbackTitle}>{homeHeroTitle.title}</h1> : null}
                       {homeHeroTitle ? (
                         <>
                           <p className={`${styles.homeHeroMeta} ${styles.homeHeroMobileMeta}`}>
-                            <span>{homeHeroTitle.mediaType === "tv" ? "TV Show" : "Movie"}</span>
+                            <span className={styles.homeHeroMobileMetaType}>{homeHeroTitle.mediaType === "tv" ? "TV Show" : "Movie"}</span>
                             {homeHeroTitle.genres.slice(0, 3).map((genre, index) => (
                               <Fragment key={`${homeHeroKey}:mobile-meta:${index}`}>
                                 <span aria-hidden="true">·</span>
@@ -1271,13 +1288,13 @@ export default function AccountExperience() {
                       </nav>
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
-                  {visibleTopTitles.length ? (
+                  {visibleMobileTopTitles.length ? (
                     <section className={styles.mobileTopTen} aria-labelledby="account-mobile-top-ten-title">
                       <div className={styles.accountShelfHeading}>
                         <div><h2 id="account-mobile-top-ten-title">Top 10 on <span>MIDSNACK</span></h2></div>
                       </div>
-                      <AccountShelfRail className={`${styles.posterRail} ${styles.mobileTopTenRail}`} itemCount={visibleTopTitles.length} label="Top 10 titles">
-                        {visibleTopTitles.map((title, index) => (
+                      <AccountShelfRail className={`${styles.posterRail} ${styles.mobileTopTenRail}`} itemCount={visibleMobileTopTitles.length} label="Top 10 titles">
+                        {visibleMobileTopTitles.map((title, index) => (
                           <button type="button" className={styles.posterCard} key={`mobile-top:${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))} aria-label={`Top ${String(index + 1).padStart(2, "0")}: ${title.title}`}>
                             <span className={`${styles.posterFrame} ${styles.mobileTopTenPoster}`}>
                               {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}

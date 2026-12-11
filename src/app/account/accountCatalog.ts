@@ -292,6 +292,16 @@ export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMe
   return mediaFilter === "all" ? titles.sort((a, b) => b.popularity - a.popularity) : titles;
 }
 
+export async function loadTitleByImdbId(imdbId: string, signal?: AbortSignal): Promise<AccountTitle | null> {
+  const results = await tmdb<{ movie_results?: TmdbListItem[] }>(
+    "/find/" + encodeURIComponent(imdbId),
+    { external_source: "imdb_id" },
+    signal,
+  );
+  const movie = results.movie_results?.[0];
+  return movie ? loadTitleDetails(toAccountTitle(movie, "movie"), signal) : null;
+}
+
 export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitle[]> {
   const [moviePage, seriesPage] = await Promise.all([
     tmdb<TmdbPage>("/movie/now_playing", { page: "1", region: "US" }, signal),

@@ -3159,7 +3159,14 @@
     background-color: #000 !important;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome::before {
-    display: none;
+    background: radial-gradient(ellipse 132% 118% at 92% 0%, rgba(35,59,93,.68) 0%, rgba(29,45,67,.38) 48%, rgba(0,0,0,0) 100%);
+    content: "";
+    display: block;
+    height: min(calc(62svh + 180px), 720px);
+    inset: -60px 0 auto;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 83%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 83%, transparent 100%);
+    pointer-events: none;
   }
   .homeFeaturedHero {
     height: min(55svh, 480px);
@@ -3178,12 +3185,28 @@
   .homeHeroPlayer,
   .homeHeroBrand,
   .homeHeroSound,
-  .homeHeroTitleLogo,
   .homeHeroMeta,
-  .homeHeroOverview,
   .homeHeroIndicators,
   .homeHeroLoading {
     display: none !important;
+  }
+  .homeHeroTitleLogo {
+    display: block;
+    margin: 0 auto 12px;
+    max-height: 88px;
+    max-width: 88%;
+    object-position: center;
+  }
+  .homeHeroMobileFallbackTitle {
+    color: #fff;
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+    font-size: clamp(26px, 8vw, 34px);
+    font-weight: 800;
+    line-height: 1.08;
+    margin: 0 auto 12px;
+    max-width: 15ch;
+    text-align: center;
+    text-shadow: 0 3px 12px rgba(0,0,0,.75);
   }
   .homeHeroMobileMeta {
     align-items: center;
@@ -3198,14 +3221,32 @@
     text-shadow: 0 2px 8px rgba(0,0,0,.65);
   }
   .homeHeroMobileMeta span[aria-hidden="true"] { opacity: .8; }
+  .homeHeroMobileMetaType { color: #fff; }
+  .homeHeroOverview {
+    color: rgba(255,255,255,.88);
+    display: -webkit-box !important;
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 0 0 14px;
+    max-width: 34ch;
+    overflow: hidden;
+    text-align: center;
+    text-shadow: 0 2px 9px rgba(0,0,0,.72);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
   .homeHeroScrim {
     background: linear-gradient(0deg, rgba(0,0,0,.58), transparent 48%);
   }
   .homeHeroCopy {
+    align-items: center;
     bottom: 16px;
+    display: flex;
+    flex-direction: column;
     left: 16px;
     max-width: none;
     right: 16px;
+    text-align: center;
   }
   .homeHeroActions {
     gap: 8px;
