@@ -50,6 +50,42 @@ type AccountYouTubeApi = {
   ) => AccountYouTubePlayer;
 };
 
+function heroRgbFromHue(hue: number): string {
+  const saturation = 0.72;
+  const value = 0.66;
+  const chroma = value * saturation;
+  const section = hue / 60;
+  const x = chroma * (1 - Math.abs((section % 2) - 1));
+  const [red, green, blue] = section < 1 ? [chroma, x, 0]
+    : section < 2 ? [x, chroma, 0]
+      : section < 3 ? [0, chroma, x]
+        : section < 4 ? [0, x, chroma]
+          : section < 5 ? [x, 0, chroma]
+            : [chroma, 0, x];
+  const match = value - chroma;
+  return [red, green, blue].map((channel) => Math.round((channel + match) * 255)).join(", ");
+}
+
+function heroHueForTitle(titleKey: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < titleKey.length; index += 1) {
+    hash ^= titleKey.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 360;
+}
+
+function keepHeroHueDistinct(hue: number, previousHue: number | null): number {
+  if (previousHue === null) return hue;
+  const distance = (candidate: number) => {
+    const delta = Math.abs(candidate - previousHue);
+    return Math.min(delta, 360 - delta);
+  };
+  if (distance(hue) >= 54) return hue;
+  const shifted = (hue + 137.5) % 360;
+  return distance(shifted) >= 54 ? shifted : (previousHue + 72) % 360;
+}
+
 declare global {
   interface Window {
     YT?: AccountYouTubeApi;
@@ -288,6 +324,11 @@ export default function AccountExperience() {
   const homeHeroGenerationRef = useRef(0);
   const mobileHeroInitialSelectionMadeRef = useRef(false);
   const mobileHeroSkipPersistRef = useRef(false);
+  const mobileHeroInitialTitleKeyRef = useRef("");
+  const mobileHeroInitialColorReadyRef = useRef(false);
+  const homeHeroAmbientHueRef = useRef<number | null>(null);
+  const homeHeroPreviousHueRef = useRef<number | null>(null);
+  const homeHeroAmbientTitleKeyRef = useRef("");
   const homeHeroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
@@ -700,6 +741,7 @@ export default function AccountExperience() {
       .filter((candidate) => candidate.key !== previousTitleKey);
     const choices = candidates.length ? candidates : homeHeroDisplayTitles.map((title, index) => ({ index, key: `${title.mediaType}:${title.id}` }));
     const selected = choices[Math.floor(Math.random() * choices.length)];
+    mobileHeroInitialTitleKeyRef.current = selected.key;
     mobileHeroSkipPersistRef.current = true;
     setHomeHeroIndex(selected.index);
     try {
@@ -725,7 +767,36 @@ export default function AccountExperience() {
   useEffect(() => {
     if (!isMobileViewport) return;
     const artworkUrl = homeHeroTitle?.backdropUrl ?? homeHeroTitle?.posterUrl;
+    if (!homeHeroKey) return;
+    if (mobileHeroInitialTitleKeyRef.current && !mobileHeroInitialColorReadyRef.current) {
+      if (homeHeroKey !== mobileHeroInitialTitleKeyRef.current) return;
+      mobileHeroInitialColorReadyRef.current = true;
+    }
+    const titleChanged = homeHeroAmbientTitleKeyRef.current !== homeHeroKey;
+    if (titleChanged) {
+      let previousHue = homeHeroAmbientHueRef.current;
+      if (previousHue === null) {
+        try {
+          const savedHueValue = window.localStorage.getItem("midsnack:mobile-home-hero-last-hue");
+          const savedHue = savedHueValue === null ? null : Number(savedHueValue);
+          previousHue = savedHue !== null && Number.isFinite(savedHue) ? savedHue : null;
+        } catch {
+          previousHue = null;
+        }
+      }
+      homeHeroPreviousHueRef.current = previousHue;
+      homeHeroAmbientTitleKeyRef.current = homeHeroKey;
+      const fallbackHue = keepHeroHueDistinct(heroHueForTitle(homeHeroKey), previousHue);
+      homeHeroAmbientHueRef.current = fallbackHue;
+      setHomeHeroAmbientRgb(heroRgbFromHue(fallbackHue));
+      try {
+        window.localStorage.setItem("midsnack:mobile-home-hero-last-hue", String(fallbackHue));
+      } catch {
+        // The title-based color still updates when browser storage is unavailable.
+      }
+    }
     if (!artworkUrl) return;
+    const previousTitleHue = homeHeroPreviousHueRef.current;
     let cancelled = false;
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -764,19 +835,22 @@ export default function AccountExperience() {
           bin.green += green * weight;
           bin.blue += blue * weight;
         }
-        const dominant = hueBins.reduce((best, bin) => bin.weight > best.weight ? bin : best, { weight: 0, red: 0, green: 0, blue: 0 });
-        if (!dominant.weight) return;
-        let red = dominant.red / dominant.weight;
-        let green = dominant.green / dominant.weight;
-        let blue = dominant.blue / dominant.weight;
-        const gray = (red + green + blue) / 3;
-        red = gray + (red - gray) * 1.22;
-        green = gray + (green - gray) * 1.22;
-        blue = gray + (blue - gray) * 1.22;
-        const peak = Math.max(red, green, blue);
-        const scale = peak > 178 ? 178 / peak : peak < 116 ? 116 / Math.max(peak, 1) : 1;
-        const rgb = [red, green, blue].map((channel) => Math.max(28, Math.min(178, Math.round(channel * scale))));
-        if (!cancelled) setHomeHeroAmbientRgb(rgb.join(", "));
+        const orderedHues = hueBins
+          .map((bin, index) => ({ bin, hue: index * 30 + 15 }))
+          .sort((left, right) => right.bin.weight - left.bin.weight);
+        const dominant = orderedHues.find((entry) => entry.bin.weight > 0 && (previousTitleHue === null || Math.min(Math.abs(entry.hue - previousTitleHue), 360 - Math.abs(entry.hue - previousTitleHue)) >= 54));
+        if (!dominant) return;
+        const sampledHue = keepHeroHueDistinct(dominant.hue, previousTitleHue);
+        const sampledRgb = heroRgbFromHue(sampledHue);
+        if (!cancelled) {
+          homeHeroAmbientHueRef.current = sampledHue;
+          setHomeHeroAmbientRgb(sampledRgb);
+          try {
+            window.localStorage.setItem("midsnack:mobile-home-hero-last-hue", String(sampledHue));
+          } catch {
+            // Keep the current artwork-matched color without persistent storage.
+          }
+        }
       } catch {
         // Some remote art hosts block canvas sampling; keep the last usable color.
       }
@@ -787,7 +861,7 @@ export default function AccountExperience() {
       image.onload = null;
       image.onerror = null;
     };
-  }, [homeHeroTitle?.backdropUrl, homeHeroTitle?.posterUrl, isMobileViewport]);
+  }, [homeHeroKey, homeHeroTitle?.backdropUrl, homeHeroTitle?.posterUrl, isMobileViewport]);
   const homeHeroMetaItems = homeHeroTitle ? [
     ...(homeHeroTitle.genres.slice(0, 3).length ? homeHeroTitle.genres.slice(0, 3) : [homeHeroTitle.mediaType === "tv" ? "Series" : "Film"]),
     homeHeroTitle.year || "New",
