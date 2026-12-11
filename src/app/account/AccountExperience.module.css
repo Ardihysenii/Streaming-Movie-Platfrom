@@ -2055,38 +2055,6 @@
   .accountLanding .desktopSearchItem:hover { background: transparent; }
   .accountLanding .desktopSearchItem svg { height: 21px; width: 21px; }
   .accountLanding .headerSearchInput { background: rgba(9,10,12,.96); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; height: 42px; position: absolute; right: 82px; top: 48px; width: min(62vw, 240px); z-index: 2; }
-  .accountLanding .mobileNav {
-    align-items: center;
-    background: #101112;
-    display: flex;
-    gap: 8px;
-    min-height: 58px;
-    overflow-x: auto;
-    padding: 0 16px;
-    scrollbar-width: none;
-    white-space: nowrap;
-  }
-  .accountLanding .mobileNav::-webkit-scrollbar { display: none; }
-  .accountLanding .mobileNav:not(.mobileNavOpen) { display: none; }
-  .accountLanding .mobileNav button,
-  .accountLanding .mobileNavLink {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: 24px;
-    color: rgba(255,255,255,.68);
-    cursor: pointer;
-    display: inline-flex;
-    flex: 0 0 auto;
-    font: inherit;
-    font-size: .82rem;
-    font-weight: 650;
-    justify-content: center;
-    min-height: 38px;
-    padding: 0 12px;
-    text-decoration: none;
-  }
-  .accountLanding .mobileNav .mobileNavActive { background: #383a3d; color: #fff; }
   .accountLanding .catalogHome { padding: 12px 12px 68px; }
   .homeFeaturedHero { height: min(78svh, 760px); min-height: 590px; }
   .homeHeroCover { object-position: 58% center; }
@@ -2794,8 +2762,6 @@
     height: min(calc(78svh + 184px), 944px);
     inset-block-start: -84px;
   }
-  .accountLanding .mobileNav { display: flex; }
-  .accountLanding .mobileNav:not(.mobileNavOpen) { display: none; }
   .accountLanding .homeBrand { left: auto; position: relative; top: auto; transform: none; }
   .accountLanding .homeHeroSound { display: none; }
 }
@@ -2888,52 +2854,6 @@
   }
   .accountLanding .headerIconButton svg { height: 24px; width: 24px; }
   .accountLanding .headerAccountButton svg { height: 24px; width: 24px; }
-  .accountLanding .mobileNav,
-  .accountLanding .mobileNav:not(.mobileNavOpen) {
-    align-items: center;
-    background: transparent;
-    box-sizing: border-box;
-    display: flex;
-    gap: 8px;
-    height: 38px;
-    justify-content: space-between;
-    margin: 8px 0 12px;
-    min-height: 38px;
-    min-width: 0;
-    overflow-x: clip !important;
-    overflow-y: visible;
-    overscroll-behavior: none;
-    padding: 0 16px;
-    scrollbar-width: none;
-    touch-action: pan-y;
-    white-space: nowrap;
-    width: 100%;
-  }
-  .accountLanding .mobileNav button:first-child,
-  .accountLanding .mobileNavLink { display: none; }
-  .accountLanding .mobileNav button,
-  .accountLanding .mobileNavLink {
-    backdrop-filter: blur(12px) saturate(145%);
-    -webkit-backdrop-filter: blur(12px) saturate(145%);
-    background: rgba(145,158,181,.25);
-    border: 1px solid rgba(225,234,250,.28);
-    border-radius: 13px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 10px rgba(225,235,255,.045), 0 2px 8px rgba(0,0,0,.14);
-    color: rgba(255,255,255,.95);
-    font-family: Montserrat, Outfit, Inter, system-ui, -apple-system, sans-serif;
-    font-size: 14.5px;
-    font-weight: 500;
-    flex: 1 1 0;
-    height: 36px;
-    min-height: 36px;
-    min-width: 0;
-    justify-content: center;
-    padding: 0 16px;
-    touch-action: manipulation;
-    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
-  }
-  .accountLanding .mobileNav button:hover { background: rgba(165,178,201,.3); border-color: rgba(235,242,255,.36); color: #fff; }
-  .accountLanding .mobileNav .mobileNavActive { background: rgba(174,188,213,.34); border-color: rgba(238,244,255,.42); color: #fff; font-weight: 500; }
   .mobileNavDesktopLabel { display: none; }
   .mobileNavCompactLabel { display: inline; }
   .accountLanding .catalogHome { padding: 0 16px 112px; }
@@ -3140,11 +3060,13 @@
 }
 
 @media (max-width: 768px) {
-  .accountLanding .mobileNav,
-  .accountLanding .mobileNav:not(.mobileNavOpen) {
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav {
     align-items: stretch;
-    background: transparent;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0 !important;
     box-sizing: border-box;
+    box-shadow: none !important;
     display: grid;
     gap: 4px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3157,17 +3079,18 @@
     touch-action: pan-y;
     width: auto;
   }
-  .accountLanding .mobileNav button:first-child,
-  .accountLanding .mobileNavLink { display: none; }
-  .accountLanding .mobileNav button {
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav button:first-child,
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNavLink { display: none; }
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav button {
     align-items: center;
     backdrop-filter: blur(12px) saturate(140%);
     -webkit-backdrop-filter: blur(12px) saturate(140%);
-    background: rgba(148,163,184,.3);
-    border: 1px solid rgba(203,213,225,.16);
+    background: rgba(148, 163, 184, 0.3) !important;
+    border: 1px solid rgba(203, 213, 225, 0.16) !important;
     border-radius: 10px;
     box-sizing: border-box;
-    color: rgba(255,255,255,.94);
+    box-shadow: none !important;
+    color: rgba(255, 255, 255, 0.94) !important;
     display: flex;
     flex: initial;
     font-family: Montserrat, Outfit, Inter, system-ui, sans-serif;
@@ -3188,11 +3111,11 @@
     white-space: nowrap;
     width: 100%;
   }
-  .accountLanding .mobileNav button::before {
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav button::before {
     background: linear-gradient(
-      rgba(255,255,255,.55),
-      rgba(255,255,255,.34) 50%,
-      rgba(255,255,255,.12) 76%,
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0.34) 50%,
+      rgba(255, 255, 255, 0.12) 76%,
       transparent
     );
     border-radius: inherit;
@@ -3206,12 +3129,13 @@
     pointer-events: none;
     position: absolute;
   }
-  .accountLanding .mobileNav button:hover,
-  .accountLanding .mobileNav button:active,
-  .accountLanding .mobileNav .mobileNavActive {
-    background: rgba(148,163,184,.3);
-    border-color: rgba(203,213,225,.16);
-    color: rgba(255,255,255,.94);
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav button:hover,
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav button:active,
+  .accountLanding.appFrame:not(.appFrameSelected) .mobileNav .mobileNavActive {
+    background: rgba(148, 163, 184, 0.3) !important;
+    border-color: rgba(203, 213, 225, 0.16) !important;
+    box-shadow: none !important;
+    color: rgba(255, 255, 255, 0.94) !important;
     font-weight: 600;
   }
 }
