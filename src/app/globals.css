@@ -12443,6 +12443,18 @@ body:has(.hero) .site-header .header-actions {
 /* Keep the phone logo unchanged; push Search actions to the far right. */
 @media (max-width: 680px) { .site-header .header-actions { margin-left: auto; } }
 
+/* Keep the settings control beside Search in the first-platform mobile header. */
+@media (max-width: 680px) {
+  body:has(.hero) .site-header .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  body:has(.hero) .site-header .header-actions .icon-button.settings-button {
+    display: inline-flex;
+  }
+}
+
 /* Phone details only: keep trailer sound away from the Play/My List row. */
 @media (max-width: 680px) {
   .detail-page .detail-trailer-audio { top: calc(var(--header-height) + 22px); bottom: auto; }
