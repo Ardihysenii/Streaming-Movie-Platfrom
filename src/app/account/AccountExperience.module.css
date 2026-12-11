@@ -3171,6 +3171,7 @@
   .homeFeaturedHero {
     height: min(55svh, 480px);
     min-height: 420px;
+    touch-action: pan-y;
   }
   .homeHeroArtwork,
   .homeHeroCover {

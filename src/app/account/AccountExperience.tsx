@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
@@ -284,6 +284,8 @@ export default function AccountExperience() {
   const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
   const homeTrailerMutedRef = useRef(true);
   const homeHeroGenerationRef = useRef(0);
+  const homeHeroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
@@ -680,6 +682,43 @@ export default function AccountExperience() {
       ? [`${homeHeroTitle.seasons.length} ${homeHeroTitle.seasons.length === 1 ? "Season" : "Seasons"}`]
       : []),
   ] : [];
+  const handleHomeHeroTouchStart = useCallback((event: ReactTouchEvent<HTMLElement>) => {
+    if (!isMobileViewport || event.touches.length !== 1) {
+      homeHeroTouchStartRef.current = null;
+      return;
+    }
+    homeHeroTouchStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }, [isMobileViewport]);
+  const handleHomeHeroTouchEnd = useCallback((event: ReactTouchEvent<HTMLElement>) => {
+    const start = homeHeroTouchStartRef.current;
+    homeHeroTouchStartRef.current = null;
+    if (!isMobileViewport || !start || homeHeroDisplayTitles.length < 2) return;
+    const end = event.changedTouches[0];
+    if (!end) return;
+    const deltaX = end.clientX - start.x;
+    const deltaY = end.clientY - start.y;
+    if (Math.abs(deltaX) < 44 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return;
+
+    ignoreHomeHeroClickRef.current = true;
+    window.setTimeout(() => { ignoreHomeHeroClickRef.current = false; }, 700);
+    homeHeroGenerationRef.current += 1;
+    try {
+      homeTrailerPlayerRef.current?.destroy();
+    } catch {
+      // A mobile swipe can race with trailer teardown after a viewport resize.
+    }
+    homeTrailerPlayerRef.current = null;
+    setHomeTrailerStarted(false);
+    setHomeTrailerReady(false);
+    setHomeHeroIndex((index) => (index + (deltaX < 0 ? 1 : -1) + homeHeroDisplayTitles.length) % homeHeroDisplayTitles.length);
+  }, [homeHeroDisplayTitles.length, isMobileViewport]);
+  const handleHomeHeroTouchCancel = useCallback(() => { homeHeroTouchStartRef.current = null; }, []);
+  const handleHomeHeroClickCapture = useCallback((event: ReactMouseEvent<HTMLElement>) => {
+    if (!ignoreHomeHeroClickRef.current) return;
+    ignoreHomeHeroClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
   const chosenTitles = useMemo(() => {
     const movies = new Map<string, AccountTitle>();
     const series = new Map<string, AccountTitle>();
@@ -1191,10 +1230,17 @@ export default function AccountExperience() {
             <section className={styles.catalogHome} aria-label="Browse movies and series">
               {activeSection !== "search" ? (
                 <>
-                  <section className={styles.homeFeaturedHero} aria-label={homeHeroTitle ? `Featured title: ${homeHeroTitle.title}` : "Featured titles"}>
+                  <section
+                    className={styles.homeFeaturedHero}
+                    aria-label={homeHeroTitle ? `Featured title: ${homeHeroTitle.title}` : "Featured titles"}
+                    onTouchStart={handleHomeHeroTouchStart}
+                    onTouchEnd={handleHomeHeroTouchEnd}
+                    onTouchCancel={handleHomeHeroTouchCancel}
+                    onClickCapture={handleHomeHeroClickCapture}
+                  >
                     {homeHeroTitle?.backdropUrl || homeHeroTitle?.posterUrl ? (
                       <picture key={homeHeroKey} className={styles.homeHeroArtwork}>
-                        {homeHeroTitle.posterUrl ? <source media="(max-width: 768px)" srcSet={homeHeroTitle.posterUrl} /> : null}
+                        {homeHeroTitle.backdropUrl || homeHeroTitle.posterUrl ? <source media="(max-width: 768px)" srcSet={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!} /> : null}
                         <img
                           className={styles.homeHeroCover}
                           src={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!}
