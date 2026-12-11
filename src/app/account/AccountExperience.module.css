@@ -2799,7 +2799,7 @@
     height: 60px;
     justify-content: flex-start;
     min-height: 60px;
-    padding: 0 16px;
+    padding: 0 16px 0 24px;
     transition: background-color .3s ease, backdrop-filter .3s ease, box-shadow .3s ease;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar.homeTopbarScrolled,
@@ -2810,7 +2810,7 @@
     box-shadow: 0 4px 18px rgba(0,0,0,.28);
   }
   .accountLanding .homeBrand { margin: 0; }
-  .accountLanding .homeBrand img { max-height: 28px; width: 106px; }
+  .accountLanding .homeBrand img { max-height: 24px; width: 92px; }
   .accountLanding .mobileMenuButton { display: none; }
   .accountLanding .accountHeaderActions {
     gap: 16px;
@@ -3166,7 +3166,7 @@
     background-color: #000 !important;
   }
   .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome::before {
-    background: radial-gradient(ellipse 132% 118% at 92% 0%, rgba(35,59,93,.68) 0%, rgba(29,45,67,.38) 48%, rgba(0,0,0,0) 100%);
+    background: radial-gradient(ellipse 132% 118% at 92% 0%, rgba(var(--home-hero-ambient-rgb, 35, 59, 93), .84) 0%, rgba(var(--home-hero-ambient-rgb, 35, 59, 93), .5) 48%, rgba(0,0,0,0) 100%);
     content: "";
     display: block;
     height: min(calc(62svh + 180px), 720px);

@@ -251,10 +251,12 @@ export default function AccountExperience() {
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [mobileHeroLeadReady, setMobileHeroLeadReady] = useState(false);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
   const [mobileTopTenLead, setMobileTopTenLead] = useState<AccountTitle | null>(null);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
+  const [homeHeroAmbientRgb, setHomeHeroAmbientRgb] = useState("35, 59, 93");
   const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
   const [homeTrailerStarted, setHomeTrailerStarted] = useState(false);
   const [homeTrailerReady, setHomeTrailerReady] = useState(false);
@@ -284,6 +286,8 @@ export default function AccountExperience() {
   const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
   const homeTrailerMutedRef = useRef(true);
   const homeHeroGenerationRef = useRef(0);
+  const mobileHeroInitialSelectionMadeRef = useRef(false);
+  const mobileHeroSkipPersistRef = useRef(false);
   const homeHeroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
@@ -496,14 +500,21 @@ export default function AccountExperience() {
       setIsMobileViewport(mobileQuery.matches);
       controller?.abort();
       controller = null;
-      if (!mobileQuery.matches) return;
+      if (!mobileQuery.matches) {
+        setMobileHeroLeadReady(true);
+        return;
+      }
+      setMobileHeroLeadReady(false);
       const requestController = new AbortController();
       controller = requestController;
       loadTitleByImdbId("tt32558705", requestController.signal)
         .then((title) => {
           if (!requestController.signal.aborted) setMobileTopTenLead(title);
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          if (!requestController.signal.aborted) setMobileHeroLeadReady(true);
+        });
     };
     syncViewportAndLead();
     mobileQuery.addEventListener("change", syncViewportAndLead);
@@ -674,6 +685,109 @@ export default function AccountExperience() {
   const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";
   const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
   const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
+  useEffect(() => {
+    if (!isMobileViewport || !mobileHeroLeadReady || loadingTopMovies || homeHeroDisplayTitles.length < 2 || mobileHeroInitialSelectionMadeRef.current) return;
+    mobileHeroInitialSelectionMadeRef.current = true;
+    const storageKey = "midsnack:mobile-home-hero-last-title";
+    let previousTitleKey = "";
+    try {
+      previousTitleKey = window.localStorage.getItem(storageKey) ?? "";
+    } catch {
+      // Continue with a random starting title when browser storage is unavailable.
+    }
+    const candidates = homeHeroDisplayTitles
+      .map((title, index) => ({ index, key: `${title.mediaType}:${title.id}` }))
+      .filter((candidate) => candidate.key !== previousTitleKey);
+    const choices = candidates.length ? candidates : homeHeroDisplayTitles.map((title, index) => ({ index, key: `${title.mediaType}:${title.id}` }));
+    const selected = choices[Math.floor(Math.random() * choices.length)];
+    mobileHeroSkipPersistRef.current = true;
+    setHomeHeroIndex(selected.index);
+    try {
+      window.localStorage.setItem(storageKey, selected.key);
+    } catch {
+      // The page still gets a randomized title if browser storage is unavailable.
+    }
+  }, [homeHeroDisplayTitles, isMobileViewport, loadingTopMovies, mobileHeroLeadReady]);
+
+  useEffect(() => {
+    if (mobileHeroSkipPersistRef.current) {
+      mobileHeroSkipPersistRef.current = false;
+      return;
+    }
+    if (!isMobileViewport || !mobileHeroInitialSelectionMadeRef.current || !homeHeroKey) return;
+    try {
+      window.localStorage.setItem("midsnack:mobile-home-hero-last-title", homeHeroKey);
+    } catch {
+      // Keep the hero functional when browser storage is unavailable.
+    }
+  }, [homeHeroKey, isMobileViewport]);
+
+  useEffect(() => {
+    if (!isMobileViewport) return;
+    const artworkUrl = homeHeroTitle?.backdropUrl ?? homeHeroTitle?.posterUrl;
+    if (!artworkUrl) return;
+    let cancelled = false;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.decoding = "async";
+    image.onload = () => {
+      if (cancelled) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 32;
+        canvas.height = 32;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return;
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const hueBins = Array.from({ length: 12 }, () => ({ weight: 0, red: 0, green: 0, blue: 0 }));
+        for (let offset = 0; offset < pixels.length; offset += 4) {
+          const red = pixels[offset];
+          const green = pixels[offset + 1];
+          const blue = pixels[offset + 2];
+          const high = Math.max(red, green, blue);
+          const low = Math.min(red, green, blue);
+          const saturation = high === 0 ? 0 : (high - low) / high;
+          if (high < 42 || high > 225 || saturation < 0.28) continue;
+          const delta = high - low;
+          let hue = 0;
+          if (delta > 0) {
+            if (high === red) hue = ((green - blue) / delta) % 6;
+            else if (high === green) hue = (blue - red) / delta + 2;
+            else hue = (red - green) / delta + 4;
+            hue = (hue * 60 + 360) % 360;
+          }
+          const bin = hueBins[Math.floor(hue / 30) % hueBins.length];
+          const weight = saturation * (0.5 + high / 255);
+          bin.weight += weight;
+          bin.red += red * weight;
+          bin.green += green * weight;
+          bin.blue += blue * weight;
+        }
+        const dominant = hueBins.reduce((best, bin) => bin.weight > best.weight ? bin : best, { weight: 0, red: 0, green: 0, blue: 0 });
+        if (!dominant.weight) return;
+        let red = dominant.red / dominant.weight;
+        let green = dominant.green / dominant.weight;
+        let blue = dominant.blue / dominant.weight;
+        const gray = (red + green + blue) / 3;
+        red = gray + (red - gray) * 1.22;
+        green = gray + (green - gray) * 1.22;
+        blue = gray + (blue - gray) * 1.22;
+        const peak = Math.max(red, green, blue);
+        const scale = peak > 178 ? 178 / peak : peak < 116 ? 116 / Math.max(peak, 1) : 1;
+        const rgb = [red, green, blue].map((channel) => Math.max(28, Math.min(178, Math.round(channel * scale))));
+        if (!cancelled) setHomeHeroAmbientRgb(rgb.join(", "));
+      } catch {
+        // Some remote art hosts block canvas sampling; keep the last usable color.
+      }
+    };
+    image.src = artworkUrl;
+    return () => {
+      cancelled = true;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [homeHeroTitle?.backdropUrl, homeHeroTitle?.posterUrl, isMobileViewport]);
   const homeHeroMetaItems = homeHeroTitle ? [
     ...(homeHeroTitle.genres.slice(0, 3).length ? homeHeroTitle.genres.slice(0, 3) : [homeHeroTitle.mediaType === "tv" ? "Series" : "Film"]),
     homeHeroTitle.year || "New",
@@ -1234,7 +1348,7 @@ export default function AccountExperience() {
               ) : null}
             </div>
           ) : (
-            <section className={styles.catalogHome} aria-label="Browse movies and series">
+            <section className={styles.catalogHome} aria-label="Browse movies and series" style={{ "--home-hero-ambient-rgb": homeHeroAmbientRgb } as CSSProperties}>
               {activeSection !== "search" ? (
                 <>
                   <section
