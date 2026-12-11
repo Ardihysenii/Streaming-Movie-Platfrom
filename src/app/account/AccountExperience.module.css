@@ -3186,9 +3186,17 @@
   .homeHeroBrand,
   .homeHeroSound,
   .homeHeroMeta,
+  .homeHeroOverview,
   .homeHeroIndicators,
   .homeHeroLoading {
     display: none !important;
+  }
+  .accountLanding .homeHeroTopTenBadge {
+    border-radius: 7px;
+    left: auto;
+    right: 14px;
+    top: 14px;
+    z-index: 2;
   }
   .homeHeroTitleLogo {
     display: block;
@@ -3256,10 +3264,16 @@
   .homeHeroPlay,
   .homeHeroMyList:global(.wishlist-toggle) {
     flex: 1 1 0;
-    height: 44px;
-    min-height: 44px;
+    height: 40px;
+    min-height: 40px;
     min-width: 0;
     padding: 0 12px;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay,
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle) {
+    font-weight: 700;
+    height: 40px;
+    min-height: 40px;
   }
   .homeHeroPlay { font-size: 15px; }
   .homeHeroMyList:global(.wishlist-toggle) {

@@ -250,6 +250,7 @@ export default function AccountExperience() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [topMovies, setTopMovies] = useState<AccountTitle[]>([]);
   const [mobileTopTenLead, setMobileTopTenLead] = useState<AccountTitle | null>(null);
   const [newReleases, setNewReleases] = useState<AccountTitle[]>([]);
@@ -487,14 +488,27 @@ export default function AccountExperience() {
   }, []);
 
   useEffect(() => {
-    if (!window.matchMedia("(max-width: 768px)").matches) return;
-    const controller = new AbortController();
-    loadTitleByImdbId("tt32558705", controller.signal)
-      .then((title) => {
-        if (!controller.signal.aborted) setMobileTopTenLead(title);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
+    const mobileQuery = window.matchMedia("(max-width: 768px)");
+    let controller: AbortController | null = null;
+    const syncViewportAndLead = () => {
+      setIsMobileViewport(mobileQuery.matches);
+      controller?.abort();
+      controller = null;
+      if (!mobileQuery.matches) return;
+      const requestController = new AbortController();
+      controller = requestController;
+      loadTitleByImdbId("tt32558705", requestController.signal)
+        .then((title) => {
+          if (!requestController.signal.aborted) setMobileTopTenLead(title);
+        })
+        .catch(() => undefined);
+    };
+    syncViewportAndLead();
+    mobileQuery.addEventListener("change", syncViewportAndLead);
+    return () => {
+      mobileQuery.removeEventListener("change", syncViewportAndLead);
+      controller?.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -650,7 +664,12 @@ export default function AccountExperience() {
     if (activeSection === "latest" && visibleNewReleases.length) return visibleNewReleases;
     return visibleTopTitles;
   }, [activeSection, genreShelves, visibleNewReleases, visibleTopTitles]);
-  const homeHeroBaseTitle = homeHeroTitles[homeHeroIndex] ?? homeHeroTitles[0] ?? null;
+  const homeHeroDisplayTitles = useMemo(() => {
+    if (!isMobileViewport || !mobileTopTenLead || mediaFilter === "tv" || activeSection === "anime" || activeSection === "latest" || activeSection === "search") return homeHeroTitles;
+    return [mobileTopTenLead, ...homeHeroTitles.filter((title) => title.id !== mobileTopTenLead.id || title.mediaType !== mobileTopTenLead.mediaType)].slice(0, 10);
+  }, [activeSection, homeHeroTitles, isMobileViewport, mediaFilter, mobileTopTenLead]);
+  const homeHeroBaseTitle = homeHeroDisplayTitles[homeHeroIndex] ?? homeHeroDisplayTitles[0] ?? null;
+  const homeHeroIsTop01 = Boolean(isMobileViewport && mobileTopTenLead && homeHeroIndex === 0 && homeHeroBaseTitle?.id === mobileTopTenLead.id && activeSection !== "anime" && activeSection !== "latest" && mediaFilter !== "tv");
   const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";
   const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
   const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
@@ -774,7 +793,7 @@ export default function AccountExperience() {
         const advance = () => {
           if (cancelled || generation !== homeHeroGenerationRef.current) return;
           homeHeroGenerationRef.current += 1;
-          setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroTitles.length));
+          setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroDisplayTitles.length));
         };
         try {
           const player = new youtube.Player(host, {
@@ -825,7 +844,7 @@ export default function AccountExperience() {
       homeTrailerPlayerRef.current = null;
       setHomeTrailerReady(false);
     };
-  }, [activeSection, homeHeroIndex, homeHeroTitles.length, homeHeroTitle?.trailerKey, homeTrailerStarted, selectedGenre]);
+  }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, homeHeroTitle?.trailerKey, homeTrailerStarted, selectedGenre]);
 
   useEffect(() => {
     const mobileHeroQuery = window.matchMedia("(max-width: 768px)");
@@ -1191,6 +1210,7 @@ export default function AccountExperience() {
                       </div>
                     ) : null}
                     <div className={styles.homeHeroScrim} aria-hidden="true" />
+                    {homeHeroIsTop01 ? <span className={styles.homeHeroTopTenBadge}>TOP 01</span> : null}
                     <div className={styles.homeHeroBrand}><img src="/account/midsnack-logo.png" alt="MidSnack" /></div>
                     {homeHeroTitle ? (
                       <button
@@ -1260,14 +1280,14 @@ export default function AccountExperience() {
                         </>
                       ) : null}
                     </div>
-                    {homeHeroTitles.length ? (
+                    {homeHeroDisplayTitles.length ? (
                       <nav className={styles.homeHeroIndicators} aria-label="Choose featured title">
-                        {homeHeroTitles.slice(0, 10).map((title, index) => (
+                        {homeHeroDisplayTitles.slice(0, 10).map((title, index) => (
                           <button
                             key={`${title.mediaType}:${title.id}`}
                             type="button"
                             className={index === homeHeroIndex ? styles.homeHeroIndicatorActive : ""}
-                            aria-label={`Show ${index + 1} of ${homeHeroTitles.length}: ${title.title}`}
+                            aria-label={`Show ${index + 1} of ${homeHeroDisplayTitles.length}: ${title.title}`}
                             aria-current={index === homeHeroIndex ? "true" : undefined}
                             onClick={() => {
                               if (index === homeHeroIndex) return;
