@@ -716,11 +716,12 @@ export default function AccountExperience() {
     setHomeTrailerStarted(false);
     setHomeTrailerReady(false);
     if (!homeHeroBaseTitle || activeSection === "search") return;
+    const mobileHero = window.matchMedia("(max-width: 768px)").matches;
 
     let cancelled = false;
     let startTimer: number | null = null;
     if (cachedHomeHeroTitle) {
-      if (cachedHomeHeroTitle.trailerKey) {
+      if (cachedHomeHeroTitle.trailerKey && !mobileHero) {
         startTimer = window.setTimeout(() => {
           if (!cancelled) setHomeTrailerStarted(true);
         }, 2400);
@@ -746,7 +747,7 @@ export default function AccountExperience() {
 
   useEffect(() => {
     const trailerKey = homeHeroTitle?.trailerKey;
-    if (!homeTrailerStarted || !trailerKey || !homeTrailerHostRef.current || activeSection === "search" || selectedGenre) return;
+    if (window.matchMedia("(max-width: 768px)").matches || !homeTrailerStarted || !trailerKey || !homeTrailerHostRef.current || activeSection === "search" || selectedGenre) return;
     let cancelled = false;
     const generation = homeHeroGenerationRef.current;
     loadAccountYouTubeApi()
@@ -808,6 +809,25 @@ export default function AccountExperience() {
       setHomeTrailerReady(false);
     };
   }, [activeSection, homeHeroIndex, homeHeroTitles.length, homeHeroTitle?.trailerKey, homeTrailerStarted, selectedGenre]);
+
+  useEffect(() => {
+    const mobileHeroQuery = window.matchMedia("(max-width: 768px)");
+    const stopMobileTrailer = () => {
+      if (!mobileHeroQuery.matches) return;
+      homeHeroGenerationRef.current += 1;
+      try {
+        homeTrailerPlayerRef.current?.destroy();
+      } catch {
+        // The trailer may already be tearing down during a viewport change.
+      }
+      homeTrailerPlayerRef.current = null;
+      setHomeTrailerStarted(false);
+      setHomeTrailerReady(false);
+    };
+    stopMobileTrailer();
+    mobileHeroQuery.addEventListener("change", stopMobileTrailer);
+    return () => mobileHeroQuery.removeEventListener("change", stopMobileTrailer);
+  }, []);
 
   return (
     <main className={styles.accountBackdrop} style={ambientStyle}>
@@ -1137,14 +1157,16 @@ export default function AccountExperience() {
                 <>
                   <section className={styles.homeFeaturedHero} aria-label={homeHeroTitle ? `Featured title: ${homeHeroTitle.title}` : "Featured titles"}>
                     {homeHeroTitle?.backdropUrl || homeHeroTitle?.posterUrl ? (
-                      <img
-                        key={homeHeroKey}
-                        className={styles.homeHeroCover}
-                        src={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!}
-                        alt=""
-                        fetchPriority="high"
-                        decoding="async"
-                      />
+                      <picture key={homeHeroKey} className={styles.homeHeroArtwork}>
+                        {homeHeroTitle.posterUrl ? <source media="(max-width: 768px)" srcSet={homeHeroTitle.posterUrl} /> : null}
+                        <img
+                          className={styles.homeHeroCover}
+                          src={homeHeroTitle.backdropUrl ?? homeHeroTitle.posterUrl!}
+                          alt=""
+                          fetchPriority="high"
+                          decoding="async"
+                        />
+                      </picture>
                     ) : null}
                     {homeTrailerStarted && homeHeroTitle?.trailerKey ? (
                       <div className={`${styles.homeHeroPlayer} ${homeTrailerReady ? styles.homeHeroPlayerReady : ""}`} aria-hidden="true">

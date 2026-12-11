@@ -1814,6 +1814,7 @@
   position: relative;
 }
 .homeHeroCover,
+.homeHeroArtwork,
 .homeHeroPlayer,
 .homeHeroScrim {
   height: 100%;
@@ -1821,11 +1822,12 @@
   position: absolute;
   width: 100%;
 }
+.homeHeroArtwork { z-index: -3; }
 .homeHeroCover {
   animation: homeHeroCoverEnter 900ms cubic-bezier(.2,.7,.2,1) both;
   object-fit: cover;
   object-position: center 40%;
-  z-index: -3;
+  z-index: 0;
 }
 .homeHeroPlayer {
   container-type: size;
@@ -3137,5 +3139,77 @@
     box-shadow: none !important;
     color: rgba(255, 255, 255, 0.94) !important;
     font-weight: 600;
+  }
+}
+
+@media (max-width: 768px) {
+  :global(html[data-account-home="true"]),
+  :global(body[data-account-home="true"]) {
+    background: #000 !important;
+  }
+  .accountBackdrop {
+    background: #000 !important;
+    background-color: #000 !important;
+    background-image: none !important;
+  }
+  .accountBackdrop::before { background: #000 !important; }
+  .accountLanding,
+  .accountLanding.appFrameHome:not(.appFrameSelected) {
+    background: #000 !important;
+    background-color: #000 !important;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome::before {
+    display: none;
+  }
+  .homeFeaturedHero {
+    height: min(55svh, 480px);
+    min-height: 420px;
+  }
+  .homeHeroArtwork,
+  .homeHeroCover {
+    height: 100%;
+    inset: 0;
+    width: 100%;
+  }
+  .homeHeroCover {
+    object-fit: cover;
+    object-position: center center;
+  }
+  .homeHeroPlayer,
+  .homeHeroBrand,
+  .homeHeroSound,
+  .homeHeroTitleLogo,
+  .homeHeroMeta,
+  .homeHeroOverview,
+  .homeHeroIndicators,
+  .homeHeroLoading {
+    display: none !important;
+  }
+  .homeHeroScrim {
+    background: linear-gradient(0deg, rgba(0,0,0,.58), transparent 48%);
+  }
+  .homeHeroCopy {
+    bottom: 16px;
+    left: 16px;
+    max-width: none;
+    right: 16px;
+  }
+  .homeHeroActions {
+    gap: 8px;
+    margin-top: 0;
+    width: 100%;
+  }
+  .homeHeroPlay,
+  .homeHeroMyList:global(.wishlist-toggle) {
+    flex: 1 1 0;
+    height: 44px;
+    min-height: 44px;
+    min-width: 0;
+    padding: 0 12px;
+  }
+  .homeHeroPlay { font-size: 15px; }
+  .homeHeroMyList:global(.wishlist-toggle) {
+    font-size: 14px;
+    width: auto;
   }
 }
