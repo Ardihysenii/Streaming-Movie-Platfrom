@@ -1140,11 +1140,7 @@ export default function AccountExperience() {
                     <div className={styles.homeHeroCopy} key={`copy:${homeHeroKey}`}>
                       {homeHeroTitle?.titleLogoUrl ? (
                         <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
-                      ) : homeHeroTitle ? (
-                        <h1>{homeHeroTitle.title}</h1>
-                      ) : (
-                        <h1>{loadingTopMovies ? "Discover your next story" : "Your next favorite is waiting"}</h1>
-                      )}
+                      ) : null}
                       {homeHeroTitle ? (
                         <>
                           <p className={styles.homeHeroMeta}>
