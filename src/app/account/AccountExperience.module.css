@@ -2897,7 +2897,8 @@
     height: 38px;
     margin: 8px 0 12px;
     min-height: 38px;
-    overflow-x: auto;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
     padding: 0 16px;
     scrollbar-width: none;
     white-space: nowrap;
@@ -2906,19 +2907,20 @@
   .accountLanding .mobileNavLink { display: none; }
   .accountLanding .mobileNav button,
   .accountLanding .mobileNavLink {
-    background: rgba(255,255,255,.10);
-    border-radius: 20px;
-    color: rgba(255,255,255,.82);
+    background: rgba(255,255,255,.13);
+    border: 0;
+    border-radius: 18px;
+    color: rgba(255,255,255,.96);
     font-family: Montserrat, Outfit, Inter, system-ui, -apple-system, sans-serif;
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 500;
-    height: 38px;
-    min-height: 38px;
-    padding: 0 17px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
     transition: background-color .2s ease, color .2s ease;
   }
-  .accountLanding .mobileNav button:hover { background: rgba(255,255,255,.14); color: #fff; }
-  .accountLanding .mobileNav .mobileNavActive { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
+  .accountLanding .mobileNav button:hover { background: rgba(255,255,255,.13); color: rgba(255,255,255,.96); }
+  .accountLanding .mobileNav .mobileNavActive { background: rgba(255,255,255,.22); color: #fff; font-weight: 500; }
   .mobileNavDesktopLabel { display: none; }
   .mobileNavCompactLabel { display: inline; }
   .accountLanding .catalogHome { padding: 0 16px 112px; }
