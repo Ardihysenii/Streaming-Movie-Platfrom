@@ -3138,3 +3138,80 @@
     width: 3px;
   }
 }
+
+@media (max-width: 768px) {
+  .accountLanding .mobileNav,
+  .accountLanding .mobileNav:not(.mobileNavOpen) {
+    align-items: stretch;
+    background: transparent;
+    box-sizing: border-box;
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: 42px;
+    margin: -6px 24px 12px;
+    min-height: 42px;
+    min-width: 0;
+    overflow: visible;
+    padding: 0;
+    touch-action: pan-y;
+    width: auto;
+  }
+  .accountLanding .mobileNav button:first-child,
+  .accountLanding .mobileNavLink { display: none; }
+  .accountLanding .mobileNav button {
+    align-items: center;
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    background: rgba(148,163,184,.3);
+    border: 1px solid rgba(203,213,225,.16);
+    border-radius: 10px;
+    box-sizing: border-box;
+    color: rgba(255,255,255,.94);
+    display: flex;
+    flex: initial;
+    font-family: Montserrat, Outfit, Inter, system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    height: 42px;
+    justify-content: center;
+    line-height: 1.1;
+    min-height: 42px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 4px;
+    position: relative;
+    text-align: center;
+    text-overflow: clip;
+    touch-action: manipulation;
+    transition: none;
+    white-space: nowrap;
+    width: 100%;
+  }
+  .accountLanding .mobileNav button::before {
+    background: linear-gradient(
+      rgba(255,255,255,.55),
+      rgba(255,255,255,.34) 50%,
+      rgba(255,255,255,.12) 76%,
+      transparent
+    );
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    padding: 1px;
+    pointer-events: none;
+    position: absolute;
+  }
+  .accountLanding .mobileNav button:hover,
+  .accountLanding .mobileNav button:active,
+  .accountLanding .mobileNav .mobileNavActive {
+    background: rgba(148,163,184,.3);
+    border-color: rgba(203,213,225,.16);
+    color: rgba(255,255,255,.94);
+    font-weight: 600;
+  }
+}
