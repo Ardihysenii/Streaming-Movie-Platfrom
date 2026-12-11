@@ -3176,10 +3176,12 @@
     pointer-events: none;
   }
   .homeFeaturedHero {
+    box-sizing: border-box;
     height: min(64svh, 550px);
-    margin: 0 24px 0 8px;
+    margin: 0 auto;
     min-height: 470px;
     touch-action: pan-y;
+    width: calc(100vw - 48px);
   }
   .homeHeroArtwork,
   .homeHeroCover {
