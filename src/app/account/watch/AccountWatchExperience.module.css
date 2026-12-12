@@ -177,20 +177,22 @@
   height: 76px;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255,255,255,.88);
+  border: 1px solid rgba(255,255,255,.34);
   border-radius: 50%;
-  color: #101114;
-  background: rgba(255,255,255,.94);
-  box-shadow: 0 10px 40px rgba(0,0,0,.48), 0 0 0 9px rgba(255,255,255,.14);
+  color: #fff;
+  background: rgba(12,14,18,.72);
+  box-shadow: 0 10px 32px rgba(0,0,0,.46), inset 0 1px rgba(255,255,255,.12);
+  backdrop-filter: blur(12px) saturate(1.25);
   opacity: 0;
   pointer-events: auto;
   transform: translate(-50%,-50%) scale(.94);
   transition: opacity .2s ease, transform .2s ease, background .2s ease;
   cursor: pointer;
 }
+.controlsVisible .centerPlay,
 .isPaused .centerPlay,
 .centerPlay:focus-visible { opacity: 1; transform: translate(-50%,-50%) scale(1); }
-.centerPlay:hover { background: #fff; box-shadow: 0 12px 44px rgba(0,0,0,.48), 0 0 0 10px rgba(255,255,255,.15); }
+.centerPlay:hover { background: rgba(22,25,31,.9); box-shadow: 0 12px 40px rgba(0,0,0,.5), inset 0 1px rgba(255,255,255,.18); }
 .centerPlay svg { width: 24px; height: 24px; }
 
 .controlPanel {
@@ -251,6 +253,37 @@
 .controlButton svg { width: 20px; height: 20px; }
 .volume::-webkit-slider-runnable-track { height: 3px; border-radius: 4px; background: rgba(255,255,255,.44); }
 .volume::-moz-range-track { height: 3px; border-radius: 4px; background: rgba(255,255,255,.44); }
+
+/* Account player chrome: one clean timeline and two compact control clusters. */
+.controlScrim {
+  height: clamp(200px, 30vh, 320px);
+  background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.2) 34%, rgba(0,0,0,.78) 70%, #050609 100%);
+}
+.providerControlsMask {
+  height: clamp(126px, 18vh, 190px);
+  background: linear-gradient(180deg, transparent 0%, rgba(2,3,5,.56) 22%, rgba(2,3,5,.97) 60%, #020305 100%);
+}
+.controlPanel { gap: 0; margin: 0 34px 24px; padding: 0; }
+.progressRow { grid-template-columns: 42px minmax(0,1fr) 42px; gap: 14px; color: rgba(255,255,255,.86); font-size: 10px; font-weight: 600; }
+.progress { height: 24px; }
+.progress::-webkit-slider-runnable-track { height: 2px; }
+.progress:hover::-webkit-slider-runnable-track { height: 4px; }
+.progress::-moz-range-track,.progress::-moz-range-progress { height: 2px; }
+.controlRow { min-height: 54px; }
+.controlGroup:first-child { gap: 13px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.controlGroup:last-child { gap: 5px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.controlButton { width: 42px; height: 42px; border: 0; border-radius: 50%; color: rgba(255,255,255,.9); background: transparent; box-shadow: none; }
+.controlButton:hover,.activeControl { color: #fff; border-color: transparent; background: rgba(255,255,255,.14); }
+.controlGroup:first-child .controlButton:first-child { width: 46px; height: 46px; border: 0; border-radius: 50%; color: #08090c; background: #fff; box-shadow: 0 5px 22px rgba(0,0,0,.32); }
+.controlGroup:first-child .controlButton:first-child:hover { color: #000; background: rgba(255,255,255,.88); }
+.controlGroup:last-child .controlButton { width: 42px; height: 42px; border: 0; border-radius: 50%; color: rgba(255,255,255,.88); background: transparent; }
+.controlGroup:last-child .controlButton:hover,.controlGroup:last-child .activeControl { color: #fff; background: rgba(255,255,255,.14); }
+.controlButton svg { width: 22px; height: 22px; }
+.controlButton:has(svg[viewBox="0 0 28 24"]) { width: 38px; }
+.controlGroup:first-child .controlButton:first-child svg { width: 19px; height: 19px; }
+.volume { width: 82px; }
+.volume::-webkit-slider-thumb { border-color: rgba(255,255,255,.92); background: #fff; }
+.volume::-moz-range-thumb { border-color: rgba(255,255,255,.92); background: #fff; }
 
 .settingsMenu {
   position: absolute;
@@ -437,6 +470,18 @@
   .credits { font-size: 10px; }
   .movieDescription { padding: 3px 2px 24px; }
   .movieDescription p { font-size: 12px; line-height: 1.6; }
+  .providerControlsMask { height: 138px; }
+  .controlScrim { height: 190px; }
+  .controlPanel { margin: 0 10px 12px; }
+  .progressRow { grid-template-columns: 32px minmax(0,1fr) 32px; gap: 7px; font-size: 8px; }
+  .controlRow { min-height: 42px; }
+  .controlGroup:first-child { gap: 2px; }
+  .controlGroup:last-child { gap: 0; }
+  .controlButton,.controlGroup:last-child .controlButton { width: 34px; height: 34px; }
+  .controlGroup:first-child .controlButton:first-child { width: 38px; height: 38px; }
+  .controlButton:has(svg[viewBox="0 0 28 24"]) { width: 31px; }
+  .controlButton svg { width: 19px; height: 19px; }
+  .volume { width: 48px; }
 }
 
 @media (max-width: 380px) {

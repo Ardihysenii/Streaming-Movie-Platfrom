@@ -45,9 +45,9 @@ function PlayerIcon({ name }: { name: "play" | "pause" | "back" | "forward" | "v
   const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
   if (name === "play") return <svg {...common} fill="currentColor" stroke="none"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 7.1a1.2 1.2 0 0 1 0 2L8.6 20.1c-.7.4-1.6-.1-1.6-.9V4.8Z" /></svg>;
   if (name === "pause") return <svg {...common} fill="currentColor" stroke="none"><path d="M7 5.3c0-.7.6-1.3 1.3-1.3h1.4C10.4 4 11 4.6 11 5.3v13.4c0 .7-.6 1.3-1.3 1.3H8.3c-.7 0-1.3-.6-1.3-1.3V5.3Zm6 0c0-.7.6-1.3 1.3-1.3h1.4c.7 0 1.3.6 1.3 1.3v13.4c0 .7-.6 1.3-1.3 1.3h-1.4c-.7 0-1.3-.6-1.3-1.3V5.3Z" /></svg>;
-  if (name === "back" || name === "forward") return <svg {...common}><path d={name === "back" ? "M4 8V4m0 4h4M5.1 15a7 7 0 1 0 .8-6.7L4 8" : "M20 8V4m0 4h-4m3 7a7 7 0 1 1-.8-6.7L20 8"} /><path d={name === "back" ? "M12 8v4l-2 1" : "M12 8v4l2 1"} /></svg>;
+  if (name === "back" || name === "forward") return <svg {...common} viewBox="0 0 28 24"><path d={name === "back" ? "M9 5 4.5 8.5 9 12M5 8.5h8a7 7 0 0 1 0 14" : "M19 5l4.5 3.5L19 12m4-3.5h-8a7 7 0 0 0 0 14"} /><text x="14" y="16.5" fill="currentColor" stroke="none" fontSize="7" fontWeight="700" textAnchor="middle">10</text></svg>;
   if (name === "volume" || name === "muted") return <svg {...common}><path d="M11 5 6 9H3v6h3l5 4V5Z" />{name === "volume" ? <><path d="M15 9a5 5 0 0 1 0 6" /><path d="M18 6a9 9 0 0 1 0 12" /></> : <><path d="m16 9 5 6m0-6-5 6" /></>}</svg>;
-  if (name === "settings") return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4L17 17.4a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2A1.7 1.7 0 0 0 5.4 5.8l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2A1.7 1.7 0 0 0 17 3.4l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" transform="translate(1 1) scale(.92)" /></svg>;
+  if (name === "settings") return <svg {...common}><circle cx="12" cy="12" r="3.1" /><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l1.4-1.1-1.5-2.6-1.7.6a7.7 7.7 0 0 0-2.6-1.5L14.7 4h-3.1l-.3 1.9a7.7 7.7 0 0 0-2.6 1.5L7 6.8 5.5 9.4l1.4 1.1a7.8 7.8 0 0 0 0 3l-1.4 1.1L7 17.2l1.7-.6a7.7 7.7 0 0 0 2.6 1.5l.3 1.9h3.1l.3-1.9a7.7 7.7 0 0 0 2.6-1.5l1.7.6 1.5-2.6-1.4-1.1Z" /></svg>;
   return name === "fullscreen" ? <svg {...common}><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" /></svg> : <svg {...common}><path d="M8 4H4v4m12 12h4v-4M4 16v4h4m12-12V4h-4" /></svg>;
 }
 
@@ -447,8 +447,8 @@ export default function AccountWatchExperience() {
               <div className={styles.controlRow}>
                 <div className={styles.controlGroup}>
                   <button className={styles.controlButton} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}><PlayerIcon name={isPlaying ? "pause" : "play"} /></button>
-                  <button className={styles.controlButton} type="button" onClick={() => seekBy(-10)} aria-label="Back 10 seconds"><PlayerIcon name="back" /><small>10</small></button>
-                  <button className={styles.controlButton} type="button" onClick={() => seekBy(10)} aria-label="Forward 10 seconds"><PlayerIcon name="forward" /><small>10</small></button>
+                  <button className={styles.controlButton} type="button" onClick={() => seekBy(-10)} aria-label="Back 10 seconds"><PlayerIcon name="back" /></button>
+                  <button className={styles.controlButton} type="button" onClick={() => seekBy(10)} aria-label="Forward 10 seconds"><PlayerIcon name="forward" /></button>
                   <button className={styles.controlButton} type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}><PlayerIcon name={muted ? "muted" : "volume"} /></button>
                   <input className={styles.volume} type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(event) => changeVolume(Number(event.target.value))} aria-label="Volume" />
                 </div>
@@ -532,7 +532,7 @@ export default function AccountWatchExperience() {
                 >
                   <span className={accountStyles.episodeNumber}>{episode.episodeNumber}.</span>
                   {episode.stillUrl ? <img className={accountStyles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" /> : <span className={accountStyles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>}
-                  <span className={accountStyles.episodeDetails}><strong>{episode.name}</strong>{episode.overview ? <span className={accountStyles.episodeOverview}>{episode.overview}</span> : null}</span>
+                  <span className={accountStyles.episodeDetails}><strong>{episode.name}</strong></span>
                 </Link>
               )) : null}
             </div>
