@@ -477,18 +477,20 @@ export default function AccountWatchExperience() {
           </div>
         </section>
 
-        <section className={styles.titlePanel} aria-label="Now watching">
-          <div className={styles.poster}>{title?.poster_path ? <Image src={imageUrl(title.poster_path, "w342")} alt={`${title.title} poster`} fill sizes="(max-width: 680px) 64px, 92px" /> : null}</div>
-          <div className={styles.titleCopy}>
-            <div className={styles.titleLine}><h1>{title?.title ?? (mediaType === "tv" ? "Loading series…" : "Loading movie…")}</h1>{releaseYear ? <span>{releaseYear}</span> : null}</div>
-            <div className={styles.facts}><span>{mediaType === "tv" ? "Series" : "Film"}</span>{runtimeLabel ? <span>{runtimeLabel}</span> : null}{mediaType === "tv" ? <span>S{String(seasonNumber).padStart(2, "0")} · E{String(episodeNumber).padStart(2, "0")}</span> : null}{title && title.vote_average > 0 ? <span className={styles.rating}>★ {title.vote_average.toFixed(1)}</span> : null}</div>
-            {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The VidFast player can still try this ID.</p> : null}
-          </div>
-          <aside className={styles.titleAside}>
-            {title?.genres.length ? <ul>{title.genres.slice(0, 4).map((genre) => <li key={genre.id}>{genre.name}</li>)}</ul> : null}
-            {title && (title.cast.length || credits.length) ? <div className={styles.credits}>{title.cast.length ? <p><strong>Starring</strong> {title.cast.slice(0, 5).map((person) => person.name).join(", ")}</p> : null}{credits.length ? <p><strong>{creditsLabel}</strong> {credits.map((person) => person.name).join(", ")}</p> : null}</div> : null}
-          </aside>
-        </section>
+        {mediaType === "movie" ? (
+          <section className={styles.titlePanel} aria-label="Now watching">
+            <div className={styles.poster}>{title?.poster_path ? <Image src={imageUrl(title.poster_path, "w342")} alt={`${title.title} poster`} fill sizes="(max-width: 680px) 64px, 92px" /> : null}</div>
+            <div className={styles.titleCopy}>
+              <div className={styles.titleLine}><h1>{title?.title ?? "Loading movie…"}</h1>{releaseYear ? <span>{releaseYear}</span> : null}</div>
+              <div className={styles.facts}><span>Film</span>{runtimeLabel ? <span>{runtimeLabel}</span> : null}{title && title.vote_average > 0 ? <span className={styles.rating}>★ {title.vote_average.toFixed(1)}</span> : null}</div>
+              {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The VidFast player can still try this ID.</p> : null}
+            </div>
+            <aside className={styles.titleAside}>
+              {title?.genres.length ? <ul>{title.genres.slice(0, 4).map((genre) => <li key={genre.id}>{genre.name}</li>)}</ul> : null}
+              {title && title.cast.length ? <div className={styles.credits}><p><strong>Starring</strong> {title.cast.slice(0, 5).map((person) => person.name).join(", ")}</p></div> : null}
+            </aside>
+          </section>
+        ) : null}
 
         {mediaType === "movie" && title?.overview ? (
           <section className={styles.movieDescription} aria-labelledby="account-watch-description-title">
@@ -532,7 +534,7 @@ export default function AccountWatchExperience() {
                 >
                   <span className={accountStyles.episodeNumber}>{episode.episodeNumber}.</span>
                   {episode.stillUrl ? <img className={accountStyles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" /> : <span className={accountStyles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>}
-                  <span className={accountStyles.episodeDetails}><strong>{episode.name}</strong></span>
+                  <span className={accountStyles.episodeDetails}><strong>{episode.name}</strong>{episode.overview ? <span className={accountStyles.episodeOverview}>{episode.overview}</span> : null}</span>
                 </Link>
               )) : null}
             </div>
