@@ -423,7 +423,7 @@ export default function AccountWatchExperience() {
           />
           {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
           <div className={styles.providerControlsMask} aria-hidden="true" />
-          <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>
+          <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}${!isPlaying ? ` ${styles.isPaused}` : ""}`}>
             <button className={styles.centerPlay} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}>
               <PlayerIcon name={isPlaying ? "pause" : "play"} />
             </button>
@@ -499,7 +499,7 @@ export default function AccountWatchExperience() {
         ) : null}
 
         {title && "seasons" in title ? (
-          <section className={accountStyles.episodesSection} aria-labelledby="account-watch-episodes-title" style={{ "--episode-accent": titleAccent } as React.CSSProperties}>
+          <section className={accountStyles.episodesSection} aria-labelledby="account-watch-episodes-title" style={{ "--episode-accent": titleAccent, background: "transparent" } as React.CSSProperties}>
             <header className={accountStyles.episodesHeader}>
               <h2 id="account-watch-episodes-title">{title.seasons.find((season) => season.season_number === selectedSeason)?.name ?? `Season ${selectedSeason}`}</h2>
               {title.seasons.length ? (
