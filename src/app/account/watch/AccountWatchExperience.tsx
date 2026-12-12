@@ -13,6 +13,7 @@ import accountStyles from "../AccountExperience.module.css";
 import styles from "./AccountWatchExperience.module.css";
 
 const VIDFAST_ORIGIN = "https://vidfast.vc";
+const VIDFAST_PROXY_ORIGIN = process.env.NEXT_PUBLIC_VIDFAST_PROXY_ORIGIN?.replace(/\/+$/, "");
 type WatchDetails = MovieDetails | SeriesDetails;
 type PlayerMessage = {
   type?: string;
@@ -30,6 +31,8 @@ export default function AccountWatchExperience() {
   const seasonNumber = Math.max(1, Number(searchParams.get("season")) || 1);
   const episodeNumber = Math.max(1, Number(searchParams.get("episode")) || 1);
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
+  const useProxy = searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
+  const playerOrigin = useProxy ? VIDFAST_PROXY_ORIGIN! : VIDFAST_ORIGIN;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const currentTimeRef = useRef(0);
@@ -131,12 +134,12 @@ export default function AccountWatchExperience() {
       theme: "E50914",
     });
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
-    return `${VIDFAST_ORIGIN}${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, settings.autoplayPlayer]);
+    return `${playerOrigin}${path}?${params.toString()}`;
+  }, [episodeNumber, id, mediaType, playerOrigin, resumeAt, seasonNumber, settings.autoplayPlayer]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
-      if (event.origin !== VIDFAST_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
+      if (event.origin !== playerOrigin || event.source !== frameRef.current?.contentWindow) return;
       let message: PlayerMessage | null = null;
       if (typeof event.data === "string") {
         try { message = JSON.parse(event.data) as PlayerMessage; } catch { return; }
@@ -161,7 +164,7 @@ export default function AccountWatchExperience() {
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, []);
+  }, [playerOrigin]);
 
   const saveProgress = useCallback(() => {
     const watched = currentTimeRef.current;
