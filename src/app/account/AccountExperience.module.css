@@ -1363,6 +1363,7 @@
   line-height: 1.15;
   margin: 0;
 }
+.homepageShelf .accountShelfHeading h2 { transform: translateY(8px); }
 .continueShelf .accountShelfHeading > div > span { display: none; }
 .continueRail { align-items: start; display: grid; gap: clamp(12px, .75vw, 14px); grid-auto-columns: clamp(230px, 19.5vw, 370px); grid-auto-flow: column; overflow-x: auto; overflow-y: hidden; padding: 8px 3px 16px; scroll-snap-type: x proximity; scrollbar-width: none; }
 .continueCard { color: inherit; min-width: 0; scroll-snap-align: start; text-decoration: none; }

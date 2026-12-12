@@ -902,6 +902,33 @@ export default function AccountExperience() {
     ];
   }, [currentUpcomingSeries, genreShelves, homepageComfortTitles, netflixSeriesTitles, newReleases, topMovies, trendingTodayTitles, visibleMobileTopTitles]);
 
+  const visibleHomepageShelves = useMemo(() => {
+    if (activeSection === "home") return homepageShelves;
+
+    const animeTitles = genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? [];
+    const animeKeys = new Set(animeTitles.map((title) => `${title.mediaType}:${title.id}`));
+    const popularKeys = new Set([
+      ...trendingTodayTitles,
+      ...newReleases,
+      ...topMovies,
+      ...currentUpcomingSeries,
+    ].map((title) => `${title.mediaType}:${title.id}`));
+    const requestedMediaType = activeSection === "tv" ? "tv" : activeSection === "movies" ? "movie" : null;
+
+    return homepageShelves
+      .map((shelf) => ({
+        ...shelf,
+        titles: shelf.titles.filter((title) => {
+          const key = `${title.mediaType}:${title.id}`;
+          if (requestedMediaType) return title.mediaType === requestedMediaType;
+          if (activeSection === "anime") return animeKeys.has(key);
+          if (activeSection === "latest") return popularKeys.has(key);
+          return true;
+        }),
+      }))
+      .filter((shelf) => shelf.titles.length > 0);
+  }, [activeSection, currentUpcomingSeries, genreShelves, homepageShelves, newReleases, topMovies, trendingTodayTitles]);
+
   useEffect(() => {
     if (!genreShelves.length) return;
     const timer = window.setTimeout(() => {
@@ -1529,7 +1556,7 @@ export default function AccountExperience() {
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
                   <div className={styles.homepageShelves}>
-                    {homepageShelves.map((shelf) => (
+                    {visibleHomepageShelves.map((shelf) => (
                       <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf}`} key={shelf.id} aria-labelledby={`homepage-shelf-${shelf.id}`}>
                         <div className={styles.accountShelfHeading}>
                           <div><h2 id={`homepage-shelf-${shelf.id}`}>{shelf.heading}</h2></div>
