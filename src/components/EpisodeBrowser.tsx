@@ -14,9 +14,11 @@ import styles from "./EpisodeBrowser.module.css";
 export function EpisodeBrowser({
   series,
   initialSeasonNumber,
+  watchPath = "/watch/",
 }: {
   series: SeriesDetails;
   initialSeasonNumber?: number;
+  watchPath?: string;
 }) {
   const initialSeason = series.seasons.find((season) => season.season_number === initialSeasonNumber)
     ?? series.seasons.find((season) => season.season_number === 1)
@@ -172,7 +174,7 @@ export function EpisodeBrowser({
             return (
               <Link
                 className={`episode-card${isNextEpisode ? ` ${styles.nextEpisode}` : ""}`}
-                href={`/watch/?id=${encodeURIComponent(String(series.tmdb_id ?? series.id))}&imdbId=${encodeURIComponent(String(series.id))}&type=tv&season=${episode.season_number}&episode=${episode.episode_number}`}
+                href={`${watchPath}?id=${encodeURIComponent(String(series.tmdb_id ?? series.id))}&imdbId=${encodeURIComponent(String(series.id))}&type=tv&season=${episode.season_number}&episode=${episode.episode_number}`}
                 key={episode.id}
               >
                 <div className="episode-copy">

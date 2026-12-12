@@ -129,8 +129,8 @@ function loadAccountYouTubeApi() {
 function watchHref(title: AccountTitle, seasonNumber = 1, episodeNumber = 1) {
   const id = encodeURIComponent(String(title.id));
   return title.mediaType === "tv"
-    ? `/watch/?id=${id}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`
-    : `/watch/?id=${id}`;
+    ? `/account/watch/?id=${id}&type=tv&season=${seasonNumber}&episode=${episodeNumber}`
+    : `/account/watch/?id=${id}`;
 }
 
 function AccountShelfRail({
