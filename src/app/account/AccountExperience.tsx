@@ -904,8 +904,13 @@ export default function AccountExperience() {
   }, [currentUpcomingSeries, genreShelves, homepageComfortTitles, netflixSeriesTitles, newReleases, topMovies, trendingTodayTitles, visibleMobileTopTitles]);
 
   const visibleHomepageShelves = useMemo(() => {
-    const animeTitles = genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? [];
+    const animeTitles = [...(genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? [])]
+      .sort((a, b) => b.popularity - a.popularity);
     const animeKeys = new Set(animeTitles.map((title) => `${title.mediaType}:${title.id}`));
+    const allCandidateTitles = Array.from(new Map(
+      homepageShelves.flatMap((shelf) => shelf.titles).map((title) => [`${title.mediaType}:${title.id}`, title]),
+    ).values());
+    const popularityPool = [...allCandidateTitles].sort((a, b) => b.popularity - a.popularity);
     const popularKeys = new Set([
       ...trendingTodayTitles,
       ...newReleases,
@@ -913,24 +918,32 @@ export default function AccountExperience() {
       ...currentUpcomingSeries,
     ].map((title) => `${title.mediaType}:${title.id}`));
     const requestedMediaType = activeSection === "tv" ? "tv" : activeSection === "movies" ? "movie" : null;
+    const fallbackPool = activeSection === "anime"
+      ? animeTitles
+      : activeSection === "latest"
+        ? popularityPool
+        : allCandidateTitles.filter((title) => !requestedMediaType || title.mediaType === requestedMediaType);
 
     const seen = new Set<string>();
     return homepageShelves
       .map((shelf) => {
         const titles: AccountTitle[] = [];
-        for (const title of shelf.titles) {
+        const primaryTitles = activeSection === "anime" && (shelf.id === "top-ten" || shelf.id === "trending-today")
+          ? animeTitles
+          : activeSection === "latest"
+            ? shelf.titles.filter((title) => popularKeys.has(`${title.mediaType}:${title.id}`))
+            : shelf.titles;
+        for (const title of [...primaryTitles, ...fallbackPool]) {
           if (titles.length >= 10) break;
           const key = `${title.mediaType}:${title.id}`;
           if (seen.has(key)) continue;
           if (requestedMediaType && title.mediaType !== requestedMediaType) continue;
           if (activeSection === "anime" && !animeKeys.has(key)) continue;
-          if (activeSection === "latest" && !popularKeys.has(key)) continue;
           seen.add(key);
           titles.push(title);
         }
         return { ...shelf, titles };
-      })
-      .filter((shelf) => shelf.titles.length > 0);
+      });
   }, [activeSection, currentUpcomingSeries, genreShelves, homepageShelves, newReleases, topMovies, trendingTodayTitles]);
 
   useEffect(() => {

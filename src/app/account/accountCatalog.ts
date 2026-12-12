@@ -387,6 +387,7 @@ async function discoverBestGenre(
   genre: AccountGenre,
   signal: AbortSignal,
   sortMode: AccountSortMode,
+  pageCount = 1,
 ) {
   const genreIds = mediaType === "movie" ? genre.movieGenres : genre.tvGenres;
   if (!genreIds.length) return [] as TmdbListItem[];
@@ -397,21 +398,22 @@ async function discoverBestGenre(
       : "vote_average.desc",
     "vote_count.gte": mediaType === "movie" ? "150" : "100",
     with_genres: genreIds.join("|"),
-    page: "1",
   };
   if (mediaType === "movie") params["release_date.lte"] = currentDate();
   else params["first_air_date.lte"] = currentDate();
   if (genre.animeOnly) params.with_original_language = "ja";
-  const result = await tmdb<TmdbPage>("/discover/" + mediaType, params, signal);
-  return rankTitles(result.results ?? [], mediaType, sortMode);
+  const pages = await Promise.all(Array.from({ length: pageCount }, (_, index) =>
+    tmdb<TmdbPage>("/discover/" + mediaType, { ...params, page: String(index + 1) }, signal),
+  ));
+  return rankTitles(pages.flatMap((page) => page.results ?? []), mediaType, sortMode);
 }
 
 export async function loadGenreShelves(sortMode: AccountSortMode, signal: AbortSignal): Promise<AccountGenreShelf[]> {
   return Promise.all(ACCOUNT_GENRES.map(async (genre) => {
     const config = ACCOUNT_GENRE_SPOTLIGHTS[genre.id];
     const [movieItems, tvItems] = await Promise.all([
-      discoverBestGenre("movie", genre, signal, sortMode),
-      discoverBestGenre("tv", genre, signal, sortMode),
+      discoverBestGenre("movie", genre, signal, sortMode, genre.animeOnly ? 8 : 2),
+      discoverBestGenre("tv", genre, signal, sortMode, genre.animeOnly ? 8 : 2),
     ]);
     const [movieSpotlight, tvSpotlight] = await Promise.all([
       resolveGenreSpotlight("movie", config.movie, movieItems, signal),
