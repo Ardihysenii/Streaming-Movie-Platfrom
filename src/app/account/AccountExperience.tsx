@@ -668,7 +668,9 @@ export default function AccountExperience() {
   }, [activeSection, mediaFilter, mobileTopTenLead, visibleTopTitles]);
   const homeHeroTitles = useMemo(() => {
     if (activeSection === "anime") {
-      return (genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? []).slice(0, 10);
+      return [...(genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? [])]
+        .sort((a, b) => b.popularity - a.popularity)
+        .slice(0, 20);
     }
     if (activeSection === "latest" && visibleNewReleases.length) return visibleNewReleases;
     return visibleTopTitles;
@@ -877,34 +879,31 @@ export default function AccountExperience() {
       ...genreShelves.flatMap((shelf) => shelf.titles),
     ]);
     const awardRank = (titles: AccountTitle[]) => [...titles]
-      .sort((a, b) => b.rating - a.rating || b.popularity - a.popularity)
-      .slice(0, 10);
-    const currentAndUpcomingTv = currentUpcomingSeries.filter((title) => title.mediaType === "tv").slice(0, 10);
-    const firstEpisodePicks = topMovies.filter((title) => title.mediaType === "tv").slice(0, 10);
-    const familyAndComedy = uniqueTitles([...homepageComfortTitles.family, ...homepageComfortTitles.comedy]).slice(0, 10);
+      .sort((a, b) => b.rating - a.rating || b.popularity - a.popularity);
+    const currentAndUpcomingTv = currentUpcomingSeries.filter((title) => title.mediaType === "tv");
+    const firstEpisodePicks = topMovies.filter((title) => title.mediaType === "tv");
+    const familyAndComedy = uniqueTitles([...homepageComfortTitles.family, ...homepageComfortTitles.comedy]);
     return [
       { id: "current-upcoming-tv", heading: "Current & upcoming TV Shows", titles: currentAndUpcomingTv },
       { id: "first-episodes", heading: "First Episodes you can't miss", titles: firstEpisodePicks },
       { id: "top-ten", heading: "Top 10 on MidSnack", titles: visibleMobileTopTitles.slice(0, 10) },
-      { id: "trending-today", heading: "Trending Today", titles: trendingTodayTitles.slice(0, 10) },
-      { id: "crime-series", heading: "Crime Series", titles: (byGenre.get("crime") ?? []).filter((title) => title.mediaType === "tv").slice(0, 10) },
-      { id: "intense-thrills", heading: "Intense Thrills", titles: (byGenre.get("thriller") ?? []).slice(0, 10) },
+      { id: "trending-today", heading: "Trending Today", titles: trendingTodayTitles },
+      { id: "crime-series", heading: "Crime Series", titles: (byGenre.get("crime") ?? []).filter((title) => title.mediaType === "tv") },
+      { id: "intense-thrills", heading: "Intense Thrills", titles: byGenre.get("thriller") ?? [] },
       { id: "chill-relax", heading: "Chill & Relax", titles: familyAndComedy },
-      { id: "action-packed", heading: "Action Packed", titles: (byGenre.get("action") ?? []).slice(0, 10) },
-      { id: "heartwarming", heading: "Heartwarming", titles: homepageComfortTitles.family.slice(0, 10) },
-      { id: "netflix-series", heading: "Netflix Series", titles: netflixSeriesTitles.slice(0, 10) },
-      { id: "comedy", heading: "Comedy", titles: homepageComfortTitles.comedy.slice(0, 10) },
-      { id: "sci-fi", heading: "Sci-Fi", titles: (byGenre.get("fantasy") ?? []).slice(0, 10) },
-      { id: "drama", heading: "Drama", titles: (byGenre.get("drama") ?? []).slice(0, 10) },
-      { id: "animation", heading: "Animation", titles: (byGenre.get("anime") ?? []).slice(0, 10) },
+      { id: "action-packed", heading: "Action Packed", titles: byGenre.get("action") ?? [] },
+      { id: "heartwarming", heading: "Heartwarming", titles: homepageComfortTitles.family },
+      { id: "netflix-series", heading: "Netflix Series", titles: netflixSeriesTitles },
+      { id: "comedy", heading: "Comedy", titles: homepageComfortTitles.comedy },
+      { id: "sci-fi", heading: "Sci-Fi", titles: byGenre.get("fantasy") ?? [] },
+      { id: "drama", heading: "Drama", titles: byGenre.get("drama") ?? [] },
+      { id: "animation", heading: "Animation", titles: byGenre.get("anime") ?? [] },
       { id: "award-movies", heading: "Award-Worthy Movies", titles: awardRank(allTitles.filter((title) => title.mediaType === "movie")) },
       { id: "award-tv", heading: "Award-Worthy TV Shows", titles: awardRank(allTitles.filter((title) => title.mediaType === "tv")) },
     ];
   }, [currentUpcomingSeries, genreShelves, homepageComfortTitles, netflixSeriesTitles, newReleases, topMovies, trendingTodayTitles, visibleMobileTopTitles]);
 
   const visibleHomepageShelves = useMemo(() => {
-    if (activeSection === "home") return homepageShelves;
-
     const animeTitles = genreShelves.find((shelf) => shelf.genre.id === "anime")?.titles ?? [];
     const animeKeys = new Set(animeTitles.map((title) => `${title.mediaType}:${title.id}`));
     const popularKeys = new Set([
@@ -915,17 +914,22 @@ export default function AccountExperience() {
     ].map((title) => `${title.mediaType}:${title.id}`));
     const requestedMediaType = activeSection === "tv" ? "tv" : activeSection === "movies" ? "movie" : null;
 
+    const seen = new Set<string>();
     return homepageShelves
-      .map((shelf) => ({
-        ...shelf,
-        titles: shelf.titles.filter((title) => {
+      .map((shelf) => {
+        const titles: AccountTitle[] = [];
+        for (const title of shelf.titles) {
+          if (titles.length >= 10) break;
           const key = `${title.mediaType}:${title.id}`;
-          if (requestedMediaType) return title.mediaType === requestedMediaType;
-          if (activeSection === "anime") return animeKeys.has(key);
-          if (activeSection === "latest") return popularKeys.has(key);
-          return true;
-        }),
-      }))
+          if (seen.has(key)) continue;
+          if (requestedMediaType && title.mediaType !== requestedMediaType) continue;
+          if (activeSection === "anime" && !animeKeys.has(key)) continue;
+          if (activeSection === "latest" && !popularKeys.has(key)) continue;
+          seen.add(key);
+          titles.push(title);
+        }
+        return { ...shelf, titles };
+      })
       .filter((shelf) => shelf.titles.length > 0);
   }, [activeSection, currentUpcomingSeries, genreShelves, homepageShelves, newReleases, topMovies, trendingTodayTitles]);
 
@@ -1496,7 +1500,7 @@ export default function AccountExperience() {
                     <div className={styles.homeHeroCopy} key={`copy:${homeHeroKey}`}>
                       {homeHeroTitle?.titleLogoUrl ? (
                         <img className={styles.homeHeroTitleLogo} src={homeHeroTitle.titleLogoUrl} alt={homeHeroTitle.title} />
-                      ) : homeHeroTitle ? <h1 className={styles.homeHeroMobileFallbackTitle}>{homeHeroTitle.title}</h1> : null}
+                      ) : homeHeroTitle && homeHeroDetails[homeHeroKey] ? <h1 className={styles.homeHeroMobileFallbackTitle}>{homeHeroTitle.title}</h1> : null}
                       {homeHeroTitle ? (
                         <>
                           <p className={`${styles.homeHeroMeta} ${styles.homeHeroMobileMeta}`}>

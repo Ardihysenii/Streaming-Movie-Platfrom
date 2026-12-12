@@ -286,19 +286,19 @@ export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMe
         && Boolean(item.poster_path)
         && !(item.genre_ids ?? []).includes(16))
       .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-      .slice(0, 10)
+      .slice(0, 20)
       .map((item) => toAccountTitle(item, mediaType));
   });
   return mediaFilter === "all" ? titles.sort((a, b) => b.popularity - a.popularity) : titles;
 }
 
 export async function loadTrendingToday(signal?: AbortSignal): Promise<AccountTitle[]> {
-  const page = await tmdb<TmdbPage>("/trending/all/day", { include_adult: "false", page: "1" }, signal);
-  return (page.results ?? [])
+  const pages = await Promise.all([1, 2].map((page) => tmdb<TmdbPage>("/trending/all/day", { include_adult: "false", page: String(page) }, signal)));
+  return pages.flatMap((page) => page.results ?? [])
     .filter((item): item is TmdbListItem & { media_type: "movie" | "tv" } => item.media_type === "movie" || item.media_type === "tv")
     .filter((item) => isReleased(item, item.media_type) && Boolean(item.poster_path))
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .slice(0, 20)
+    .slice(0, 40)
     .map((item) => toAccountTitle(item, item.media_type));
 }
 
@@ -320,7 +320,6 @@ export async function loadCurrentUpcomingSeries(signal?: AbortSignal): Promise<A
   }
   return Array.from(unique.values())
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .slice(0, 20)
     .map((item) => toAccountTitle(item, "tv"));
 }
 
@@ -350,8 +349,8 @@ export async function loadHomepageComfortTitles(signal: AbortSignal): Promise<{ 
     discoverBestGenre("tv", familyGenre, signal, "popular"),
   ]);
   return {
-    comedy: [...comedyMovies.map((item) => toAccountTitle(item, "movie")), ...comedySeries.map((item) => toAccountTitle(item, "tv"))].slice(0, 20),
-    family: [...familyMovies.map((item) => toAccountTitle(item, "movie")), ...familySeries.map((item) => toAccountTitle(item, "tv"))].slice(0, 20),
+    comedy: [...comedyMovies.map((item) => toAccountTitle(item, "movie")), ...comedySeries.map((item) => toAccountTitle(item, "tv"))],
+    family: [...familyMovies.map((item) => toAccountTitle(item, "movie")), ...familySeries.map((item) => toAccountTitle(item, "tv"))],
   };
 }
 
@@ -380,7 +379,6 @@ export async function loadNewReleases(signal?: AbortSignal): Promise<AccountTitl
       const dateB = b.type === "tv" ? b.item.first_air_date ?? "" : b.item.release_date ?? "";
       return dateB.localeCompare(dateA) || (b.item.popularity ?? 0) - (a.item.popularity ?? 0);
     })
-    .slice(0, 20)
     .map(({ item, type }) => toAccountTitle(item, type));
 }
 
@@ -422,10 +420,10 @@ export async function loadGenreShelves(sortMode: AccountSortMode, signal: AbortS
     const spotlights = { movie: movieSpotlight, tv: tvSpotlight };
     return {
       genre,
-      titles: Array.from({ length: 8 }, (_, index) => [
-        movieItems[index] ? toAccountTitle(movieItems[index], "movie") : null,
-        tvItems[index] ? toAccountTitle(tvItems[index], "tv") : null,
-      ]).flatMap((pair) => pair.filter((title): title is AccountTitle => title !== null)),
+      titles: [
+        ...movieItems.map((item) => toAccountTitle(item, "movie")),
+        ...tvItems.map((item) => toAccountTitle(item, "tv")),
+      ],
       spotlight: spotlights[config.home],
       spotlights,
     };
