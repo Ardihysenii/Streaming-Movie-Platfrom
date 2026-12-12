@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EpisodeBrowser } from "@/components/EpisodeBrowser";
 import { useNovaSettings } from "@/components/Providers";
 import { getSavedProgress, saveWatchProgress } from "@/lib/storage";
 import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
 import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
+import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
 import styles from "./AccountWatchExperience.module.css";
 
 const VIDFAST_ORIGIN = "https://vidfast.vc";
@@ -79,6 +79,10 @@ export default function AccountWatchExperience() {
   const [subtitleLanguage, setSubtitleLanguage] = useState(settings.subtitleLanguage || "en");
   const [server, setServer] = useState("auto");
   const [castState, setCastState] = useState<"idle" | "connecting" | "connected">("idle");
+  const [selectedSeason, setSelectedSeason] = useState(seasonNumber);
+  const [episodes, setEpisodes] = useState<AccountEpisode[]>([]);
+  const [episodesLoading, setEpisodesLoading] = useState(false);
+  const [episodesError, setEpisodesError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -102,6 +106,34 @@ export default function AccountWatchExperience() {
     setCurrentTime(saved);
     currentTimeRef.current = saved;
   }, [id, progressId]);
+
+  useEffect(() => {
+    setSelectedSeason(seasonNumber);
+  }, [id, seasonNumber]);
+
+  useEffect(() => {
+    if (mediaType !== "tv" || !id || !Number.isFinite(Number(id))) {
+      setEpisodes([]);
+      setEpisodesLoading(false);
+      setEpisodesError("");
+      return;
+    }
+    const controller = new AbortController();
+    setEpisodes([]);
+    setEpisodesLoading(true);
+    setEpisodesError("");
+    loadSeriesEpisodes(Number(id), selectedSeason, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setEpisodes(result);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setEpisodesError(error instanceof Error ? error.message : "Could not load episodes.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setEpisodesLoading(false);
+      });
+    return () => controller.abort();
+  }, [id, mediaType, selectedSeason]);
 
   const playerUrl = useMemo(() => {
     if (!id) return "";
@@ -358,6 +390,7 @@ export default function AccountWatchExperience() {
             }}
           />
           {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
+          <div className={styles.providerControlsMask} aria-hidden="true" />
           <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>
             <button className={styles.centerPlay} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}>
               <PlayerIcon name={isPlaying ? "pause" : "play"} />
@@ -426,7 +459,37 @@ export default function AccountWatchExperience() {
           </aside>
         </section>
 
-        {title && "seasons" in title ? <section className={styles.episodes} aria-label="Episode selection"><EpisodeBrowser series={title} initialSeasonNumber={seasonNumber} watchPath="/account/watch/" /></section> : null}
+        {title && "seasons" in title ? (
+          <section className={styles.episodeSection} aria-labelledby="account-watch-episodes-title">
+            <header className={styles.episodeHeader}>
+              <div className={styles.episodeHeading}><span>CONTINUE THE STORY</span><h2 id="account-watch-episodes-title">Episodes</h2></div>
+              {title.seasons.length ? (
+                <label className={styles.seasonPicker}><span>Season</span><select value={selectedSeason} onChange={(event) => setSelectedSeason(Number(event.target.value))} aria-label="Choose season">
+                  {title.seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || `Season ${season.season_number}`}</option>)}
+                </select></label>
+              ) : null}
+            </header>
+            <div className={styles.episodeList} aria-busy={episodesLoading}>
+              {episodesLoading ? <p className={styles.episodeMessage}>Loading episodes…</p> : null}
+              {!episodesLoading && episodesError ? <p className={styles.episodeMessage}>{episodesError}</p> : null}
+              {!episodesLoading && !episodesError && episodes.length === 0 ? <p className={styles.episodeMessage}>No episodes are available for this season.</p> : null}
+              {!episodesLoading && !episodesError ? episodes.map((episode) => (
+                <Link
+                  className={`${styles.episodeCard}${episode.episodeNumber === episodeNumber && selectedSeason === seasonNumber ? ` ${styles.currentEpisode}` : ""}`}
+                  href={`/account/watch/?id=${encodeURIComponent(id)}&type=tv&season=${selectedSeason}&episode=${episode.episodeNumber}`}
+                  key={episode.id}
+                  aria-current={episode.episodeNumber === episodeNumber && selectedSeason === seasonNumber ? "true" : undefined}
+                  aria-label={`Play season ${selectedSeason}, episode ${episode.episodeNumber}: ${episode.name}`}
+                >
+                  <span className={styles.episodeNumber}>{String(episode.episodeNumber).padStart(2, "0")}</span>
+                  {episode.stillUrl ? <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" /> : <span className={styles.episodeStillFallback}>EPISODE {String(episode.episodeNumber).padStart(2, "0")}</span>}
+                  <span className={styles.episodeDetails}><strong>{episode.name}</strong>{episode.airDate ? <small>{episode.airDate.slice(0, 4)}</small> : null}{episode.overview ? <span>{episode.overview}</span> : null}</span>
+                  <span className={styles.episodePlay} aria-hidden="true"><PlayerIcon name="play" /></span>
+                </Link>
+              )) : null}
+            </div>
+          </section>
+        ) : null}
       </div>
     </main>
   );
