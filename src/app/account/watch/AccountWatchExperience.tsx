@@ -2,78 +2,84 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EpisodeBrowser } from "@/components/EpisodeBrowser";
 import { useNovaSettings } from "@/components/Providers";
-import { getSavedProgress } from "@/lib/storage";
+import { getSavedProgress, saveWatchProgress } from "@/lib/storage";
 import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
-import type { MovieDetails, SeriesDetails } from "@/lib/types";
-import "../../watch/WatchSurround.css";
-import "../../watch/WatchReference.css";
+import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
 import styles from "./AccountWatchExperience.module.css";
 
-const SESSION_CHECK_ATTEMPTS = 3;
+const VIDFAST_ORIGIN = "https://vidfast.vc";
+const SUBTITLE_LANGUAGES = [
+  ["en", "English"], ["sq", "Albanian"], ["ar", "Arabic"], ["de", "German"],
+  ["es", "Spanish"], ["fr", "French"], ["it", "Italian"], ["ja", "Japanese"],
+  ["ko", "Korean"], ["nl", "Dutch"], ["pl", "Polish"], ["pt", "Portuguese"],
+  ["ru", "Russian"], ["tr", "Turkish"], ["zh", "Chinese"],
+] as const;
+
 type WatchDetails = MovieDetails | SeriesDetails;
+type PlayerMessage = {
+  type?: string;
+  event?: string;
+  data?: Record<string, unknown>;
+  status?: Record<string, unknown>;
+  [key: string]: unknown;
+};
+
+function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const wholeSeconds = Math.floor(seconds);
+  const hours = Math.floor(wholeSeconds / 3600);
+  const minutes = Math.floor((wholeSeconds % 3600) / 60);
+  const remainder = wholeSeconds % 60;
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`
+    : `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
+function PlayerIcon({ name }: { name: "play" | "pause" | "back" | "forward" | "volume" | "muted" | "settings" | "fullscreen" | "exitFullscreen" }) {
+  const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (name === "play") return <svg {...common} fill="currentColor" stroke="none"><path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 7.1a1.2 1.2 0 0 1 0 2L8.6 20.1c-.7.4-1.6-.1-1.6-.9V4.8Z" /></svg>;
+  if (name === "pause") return <svg {...common} fill="currentColor" stroke="none"><path d="M7 5.3c0-.7.6-1.3 1.3-1.3h1.4C10.4 4 11 4.6 11 5.3v13.4c0 .7-.6 1.3-1.3 1.3H8.3c-.7 0-1.3-.6-1.3-1.3V5.3Zm6 0c0-.7.6-1.3 1.3-1.3h1.4c.7 0 1.3.6 1.3 1.3v13.4c0 .7-.6 1.3-1.3 1.3h-1.4c-.7 0-1.3-.6-1.3-1.3V5.3Z" /></svg>;
+  if (name === "back" || name === "forward") return <svg {...common}><path d={name === "back" ? "M4 8V4m0 4h4M5.1 15a7 7 0 1 0 .8-6.7L4 8" : "M20 8V4m0 4h-4m3 7a7 7 0 1 1-.8-6.7L20 8"} /><path d={name === "back" ? "M12 8v4l-2 1" : "M12 8v4l2 1"} /></svg>;
+  if (name === "volume" || name === "muted") return <svg {...common}><path d="M11 5 6 9H3v6h3l5 4V5Z" />{name === "volume" ? <><path d="M15 9a5 5 0 0 1 0 6" /><path d="M18 6a9 9 0 0 1 0 12" /></> : <><path d="m16 9 5 6m0-6-5 6" /></>}</svg>;
+  if (name === "settings") return <svg {...common}><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4L17 17.4a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2A1.7 1.7 0 0 0 5.4 5.8l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2A1.7 1.7 0 0 0 17 3.4l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" transform="translate(1 1) scale(.92)" /></svg>;
+  return name === "fullscreen" ? <svg {...common}><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" /></svg> : <svg {...common}><path d="M8 4H4v4m12 12h4v-4M4 16v4h4m12-12V4h-4" /></svg>;
+}
 
 export default function AccountWatchExperience() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { settings } = useNovaSettings();
   const id = searchParams.get("id")?.trim() ?? "";
-  const imdbId = searchParams.get("imdbId")?.trim() ?? "";
   const mediaType = searchParams.get("type") === "tv" ? "tv" : "movie";
   const seasonNumber = Math.max(1, Number(searchParams.get("season")) || 1);
   const episodeNumber = Math.max(1, Number(searchParams.get("episode")) || 1);
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
-  const [authorized, setAuthorized] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
-  const [sessionCheckAttempt, setSessionCheckAttempt] = useState(0);
-  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
+
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const shellRef = useRef<HTMLElement>(null);
+  const hideControlsTimerRef = useRef<number | null>(null);
+  const currentTimeRef = useRef(0);
+  const durationRef = useRef(0);
+  const volumeBeforeMuteRef = useRef(0.8);
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
   const [resumeAt, setResumeAt] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(0.8);
+  const [muted, setMuted] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [subtitleLanguage, setSubtitleLanguage] = useState(settings.subtitleLanguage || "en");
+  const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    let retryTimer: number | undefined;
-    const controller = new AbortController();
-
-    const checkSession = async (attempt: number) => {
-      try {
-        const response = await fetch("/api/account", { cache: "no-store", signal: controller.signal });
-        if (response.status === 401 || response.status === 403) {
-          router.replace("/");
-          return;
-        }
-        if (!response.ok) throw new Error(`Session check failed (${response.status}).`);
-        if (!active) return;
-        setAuthorized(true);
-        setSessionCheckFailed(false);
-        setCheckingSession(false);
-      } catch {
-        if (!active || controller.signal.aborted) return;
-        if (attempt + 1 < SESSION_CHECK_ATTEMPTS) {
-          retryTimer = window.setTimeout(() => void checkSession(attempt + 1), 350 * (attempt + 1));
-          return;
-        }
-        setSessionCheckFailed(true);
-        setCheckingSession(false);
-      }
-    };
-
-    setCheckingSession(true);
-    setSessionCheckFailed(false);
-    void checkSession(0);
-    return () => {
-      active = false;
-      controller.abort();
-      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-    };
-  }, [router, sessionCheckAttempt]);
-
-  useEffect(() => {
-    if (!authorized || !id) return;
+    if (!id) return;
     const controller = new AbortController();
     setTitle(null);
     setDetailsError(false);
@@ -84,12 +90,15 @@ export default function AccountWatchExperience() {
       if (!controller.signal.aborted) setDetailsError(true);
     });
     return () => controller.abort();
-  }, [authorized, id, mediaType]);
+  }, [id, mediaType]);
 
   useEffect(() => {
-    if (!authorized || !id) return;
-    setResumeAt(getSavedProgress(progressId));
-  }, [authorized, id, progressId]);
+    if (!id) return;
+    const saved = getSavedProgress(progressId);
+    setResumeAt(saved);
+    setCurrentTime(saved);
+    currentTimeRef.current = saved;
+  }, [id, progressId]);
 
   const playerUrl = useMemo(() => {
     if (!id) return "";
@@ -102,33 +111,168 @@ export default function AccountWatchExperience() {
       title: "false",
       poster: "false",
       theme: "E50914",
-      sub: settings.subtitleLanguage || "en",
+      sub: subtitleLanguage,
+      hideServer: "true",
+      fullscreenButton: "false",
     });
+    if (mediaType === "tv") {
+      params.set("nextButton", "true");
+      params.set("autoNext", "true");
+    }
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
-    return `https://vidfast.vc${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, settings.autoplayPlayer, settings.subtitleLanguage]);
+    return `${VIDFAST_ORIGIN}${path}?${params.toString()}`;
+  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, settings.autoplayPlayer, subtitleLanguage]);
 
-  if (checkingSession) {
-    return <main className="watch-page watch-page-cinema watch-page-immersive"><p role="status">Checking your account…</p></main>;
-  }
-  if (!authorized) {
-    return (
-      <main className={`watch-page watch-page-cinema watch-page-immersive ${styles.pageMessage}`}>
-        <h1>Couldn’t verify your account</h1>
-        <p>{sessionCheckFailed ? "Check your connection, then try again." : "Returning to sign in…"}</p>
-        {sessionCheckFailed ? <button className={styles.retryButton} type="button" onClick={() => setSessionCheckAttempt((attempt) => attempt + 1)}>Try again</button> : null}
-      </main>
-    );
-  }
-  if (!id || (mediaType === "tv" && (!searchParams.get("season") || !searchParams.get("episode")))) {
-    return (
-      <main className={`watch-page watch-page-cinema watch-page-immersive ${styles.pageMessage}`}>
-        <h1>Choose a title to play</h1>
-        <p>The movie or episode link is missing its title information.</p>
-        <Link className="watch-cinema-details" href="/account/">Back to MidSnack</Link>
-      </main>
-    );
-  }
+  const sendCommand = useCallback((command: string, values: Record<string, string | number | boolean> = {}) => {
+    frameRef.current?.contentWindow?.postMessage({ command, ...values }, VIDFAST_ORIGIN);
+  }, []);
+
+  const updateControlsVisibility = useCallback(() => {
+    setControlsVisible(true);
+    if (hideControlsTimerRef.current !== null) window.clearTimeout(hideControlsTimerRef.current);
+    if (isPlaying && !settingsOpen) {
+      hideControlsTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3200);
+    }
+  }, [isPlaying, settingsOpen]);
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
+      if (event.origin !== VIDFAST_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
+      let message: PlayerMessage | null = null;
+      if (typeof event.data === "string") {
+        try { message = JSON.parse(event.data) as PlayerMessage; } catch { return; }
+      } else if (event.data && typeof event.data === "object") {
+        message = event.data;
+      }
+      if (!message) return;
+
+      const payload = message.data && typeof message.data === "object"
+        ? message.data
+        : message.status && typeof message.status === "object"
+          ? message.status
+          : message;
+      const eventName = String(payload.event ?? message.event ?? payload.type ?? message.type ?? "").toLowerCase();
+      const nextTime = Number(payload.currentTime ?? payload.time ?? payload.timestamp);
+      const nextDuration = Number(payload.duration);
+      if (Number.isFinite(nextTime) && nextTime >= 0) {
+        currentTimeRef.current = nextTime;
+        setCurrentTime(nextTime);
+      }
+      if (Number.isFinite(nextDuration) && nextDuration > 0) {
+        durationRef.current = nextDuration;
+        setDuration(nextDuration);
+      }
+      if (typeof payload.volume === "number") setVolume(Math.min(1, Math.max(0, payload.volume)));
+      if (typeof payload.muted === "boolean") setMuted(payload.muted);
+      if (typeof payload.playing === "boolean") setIsPlaying(payload.playing);
+      if (eventName.includes("ready") || eventName === "playerstatus" || eventName === "status") setPlayerReady(true);
+      if (eventName === "play" || eventName === "playing") {
+        setIsPlaying(true);
+        setPlayerReady(true);
+      }
+      if (eventName === "pause" || eventName === "paused") setIsPlaying(false);
+      if (eventName === "ended") setIsPlaying(false);
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
+  useEffect(() => {
+    const updateFullscreen = () => setFullscreen(document.fullscreenElement === shellRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  const saveProgress = useCallback(() => {
+    const watched = currentTimeRef.current;
+    if (!title || watched <= 0) return;
+    const identity: Movie = {
+      ...title,
+      id: mediaType === "tv" ? progressId : id,
+      tmdb_id: Number(id) || undefined,
+      media_type: mediaType,
+      ...(mediaType === "tv" ? {
+        series_id: id,
+        season_number: seasonNumber,
+        episode_number: episodeNumber,
+        title: `${title.title} · S${String(seasonNumber).padStart(2, "0")} E${String(episodeNumber).padStart(2, "0")}`,
+      } : {}),
+    };
+    const total = durationRef.current || (title.runtime > 0 ? title.runtime * 60 : 45 * 60);
+    saveWatchProgress(identity, watched, total);
+  }, [episodeNumber, id, mediaType, progressId, seasonNumber, title]);
+
+  useEffect(() => {
+    const interval = window.setInterval(saveProgress, 10000);
+    const flush = () => saveProgress();
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+      saveProgress();
+    };
+  }, [saveProgress]);
+
+  useEffect(() => () => {
+    if (hideControlsTimerRef.current !== null) window.clearTimeout(hideControlsTimerRef.current);
+  }, []);
+
+  const togglePlayback = () => {
+    sendCommand(isPlaying ? "pause" : "play");
+    setIsPlaying(!isPlaying);
+    updateControlsVisibility();
+  };
+
+  const seekBy = (amount: number) => {
+    const target = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, currentTimeRef.current + amount));
+    currentTimeRef.current = target;
+    setCurrentTime(target);
+    sendCommand("seek", { time: target });
+    updateControlsVisibility();
+  };
+
+  const changeSeek = (value: number) => {
+    currentTimeRef.current = value;
+    setCurrentTime(value);
+    sendCommand("seek", { time: value });
+    updateControlsVisibility();
+  };
+
+  const changeVolume = (value: number) => {
+    const next = Math.max(0, Math.min(1, value));
+    setVolume(next);
+    setMuted(next === 0);
+    if (next > 0) volumeBeforeMuteRef.current = next;
+    sendCommand("volume", { level: next });
+  };
+
+  const toggleMute = () => {
+    if (muted || volume === 0) {
+      const next = volumeBeforeMuteRef.current || 0.8;
+      setMuted(false);
+      setVolume(next);
+      sendCommand("volume", { level: next });
+    } else {
+      volumeBeforeMuteRef.current = volume;
+      setMuted(true);
+      setVolume(0);
+      sendCommand("volume", { level: 0 });
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (shell.requestFullscreen) await shell.requestFullscreen();
+      else sendCommand("fullscreen");
+    } catch {
+      sendCommand("fullscreen");
+    }
+  };
 
   const releaseYear = title?.release_date?.slice(0, 4) ?? "";
   const runtimeLabel = title && title.runtime > 0
@@ -136,68 +280,122 @@ export default function AccountWatchExperience() {
     : "";
   const credits = title && "directors" in title ? title.directors : title && "creators" in title ? title.creators : [];
   const creditsLabel = title && "directors" in title ? "Director" : "Creator";
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  if (!id || (mediaType === "tv" && (!searchParams.get("season") || !searchParams.get("episode")))) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.message}><h1>Choose a title to play</h1><p>The movie or episode link is missing its title information.</p><Link href="/account/">Back to MidSnack</Link></div>
+      </main>
+    );
+  }
 
   return (
-    <main className="watch-page watch-page-cinema watch-page-immersive watch-page-reference">
-      <div className="watch-film-backdrop" aria-hidden="true">
-        {title?.backdrop_path || title?.poster_path ? <Image src={imageUrl(title.backdrop_path ?? title.poster_path ?? "", "w780")} alt="" fill sizes="100vw" loading="lazy" /> : null}
+    <main className={styles.page}>
+      <div className={styles.ambient} aria-hidden="true">
+        {title?.backdrop_path || title?.poster_path ? <Image src={imageUrl(title.backdrop_path ?? title.poster_path ?? "", "w1280")} alt="" fill sizes="100vw" priority /> : null}
       </div>
-      <header className="watch-header watch-cinema-header">
-        <Link className="back-link watch-cinema-back" href="/account/" aria-label="Back to MidSnack" title="Back to MidSnack">
-          <span aria-hidden="true">←</span>
-          <span className="watch-back-label">MidSnack</span>
-        </Link>
-        <Link className="watch-cinema-brand" href="/account/" aria-label="MidSnack home">
-          <span className="watch-cinema-brand-mark" aria-hidden="true" />
-          <span className="watch-cinema-brand-name">MID<span>SNACK</span></span>
-          <span className="watch-cinema-brand-label">Cinema</span>
-        </Link>
+      <header className={styles.header}>
+        <Link className={styles.backLink} href="/account/" aria-label="Back to MidSnack"><span aria-hidden="true">←</span><span>Back</span></Link>
+        <Link className={styles.brand} href="/account/" aria-label="MidSnack home">MID<span>SNACK</span></Link>
+        <div className={styles.headerTitle}>{title?.title ?? "Now playing"}</div>
+        <div className={styles.headerActions}><span>{mediaType === "tv" ? `S${String(seasonNumber).padStart(2, "0")} · E${String(episodeNumber).padStart(2, "0")}` : "MOVIE"}</span></div>
       </header>
 
-      <section className="player-shell provider-player-shell" aria-label={title ? `Playing ${title.title}` : "Video player"}>
-        <iframe
-          key={playerUrl}
-          className={styles.vidfastFrame}
-          src={playerUrl}
-          title={title ? `VidFast player for ${title.title}` : "VidFast player"}
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="no-referrer"
-          loading="eager"
-        />
-      </section>
-
-      <section className="watch-cinema-info watch-film-info" aria-label="Now watching">
-        <div className="watch-film-poster">
-          {title?.poster_path ? <Image src={imageUrl(title.poster_path, "w342")} alt={`${title.title} poster`} fill sizes="(max-width: 680px) 64px, 84px" /> : null}
-        </div>
-        <div className="watch-cinema-title-group">
-          <div className="watch-film-title-line"><h1>{title?.title ?? (mediaType === "tv" ? "Loading episode…" : "Loading movie…")}</h1>{releaseYear ? <span className="watch-film-year">{releaseYear}</span> : null}</div>
-          <div className="watch-cinema-facts">
-            <span className="watch-cinema-type">{mediaType === "tv" ? "Series" : "Film"}</span>
-            {runtimeLabel ? <span>{runtimeLabel}</span> : null}
-            {mediaType === "tv" ? <span className="watch-cinema-episode">S{String(seasonNumber).padStart(2, "0")} · E{String(episodeNumber).padStart(2, "0")}</span> : null}
-            {title && title.vote_average > 0 ? <span className="watch-cinema-rating">★ {title.vote_average.toFixed(1)}</span> : null}
+      <div className={styles.content}>
+        <section
+          ref={shellRef}
+          className={`${styles.playerShell}${fullscreen ? ` ${styles.isFullscreen}` : ""}`}
+          aria-label={title ? `Playing ${title.title}` : "Video player"}
+          onPointerMove={updateControlsVisibility}
+          onFocus={updateControlsVisibility}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === " ") { event.preventDefault(); togglePlayback(); }
+            if (event.key === "ArrowLeft") { event.preventDefault(); seekBy(-10); }
+            if (event.key === "ArrowRight") { event.preventDefault(); seekBy(10); }
+          }}
+          tabIndex={0}
+        >
+          <iframe
+            ref={frameRef}
+            key={playerUrl}
+            className={styles.vidfastFrame}
+            src={playerUrl}
+            title={title ? `VidFast player for ${title.title}` : "VidFast player"}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+            loading="eager"
+            onLoad={() => {
+              setPlayerReady(true);
+              window.setTimeout(() => sendCommand("getStatus"), 500);
+            }}
+          />
+          {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
+          <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>
+            <button className={styles.centerPlay} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}>
+              <PlayerIcon name={isPlaying ? "pause" : "play"} />
+            </button>
+            <div className={styles.controlScrim} aria-hidden="true" />
+            <div className={styles.controlPanel}>
+              <div className={styles.progressRow}>
+                <span>{formatTime(currentTime)}</span>
+                <input
+                  className={styles.progress}
+                  type="range"
+                  min={0}
+                  max={Math.max(duration, 1)}
+                  step={1}
+                  value={Math.min(currentTime, duration || currentTime)}
+                  onChange={(event) => changeSeek(Number(event.target.value))}
+                  style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}
+                  aria-label="Seek video"
+                />
+                <span>{formatTime(duration)}</span>
+              </div>
+              <div className={styles.controlRow}>
+                <div className={styles.controlGroup}>
+                  <button className={styles.controlButton} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}><PlayerIcon name={isPlaying ? "pause" : "play"} /></button>
+                  <button className={styles.controlButton} type="button" onClick={() => seekBy(-10)} aria-label="Back 10 seconds"><PlayerIcon name="back" /><small>10</small></button>
+                  <button className={styles.controlButton} type="button" onClick={() => seekBy(10)} aria-label="Forward 10 seconds"><PlayerIcon name="forward" /><small>10</small></button>
+                  <button className={styles.controlButton} type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}><PlayerIcon name={muted ? "muted" : "volume"} /></button>
+                  <input className={styles.volume} type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(event) => changeVolume(Number(event.target.value))} aria-label="Volume" />
+                </div>
+                <div className={styles.controlGroup}>
+                  <button className={`${styles.controlButton} ${settingsOpen ? styles.activeControl : ""}`} type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Player settings" aria-expanded={settingsOpen}><PlayerIcon name="settings" /></button>
+                  <button className={styles.controlButton} type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}><PlayerIcon name={fullscreen ? "exitFullscreen" : "fullscreen"} /></button>
+                </div>
+              </div>
+            </div>
+            {settingsOpen ? (
+              <div className={styles.settingsMenu} role="dialog" aria-label="Player settings">
+                <div className={styles.settingsHeading}><strong>Player settings</strong><button type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button></div>
+                <label><span>Subtitles</span><select value={subtitleLanguage} onChange={(event) => { setResumeAt(Math.floor(currentTimeRef.current)); setSubtitleLanguage(event.target.value); }}>
+                  {SUBTITLE_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                </select></label>
+                <p>VidFast selects the available stream automatically.</p>
+              </div>
+            ) : null}
           </div>
-          {title?.overview ? <p className="watch-cinema-overview">{title.overview}</p> : null}
-          {detailsError ? <p role="status">Title details are unavailable, but the player can still try the selected TMDB ID.</p> : null}
-        </div>
-        <div className="watch-film-sidebar">
-          {title?.genres.length ? <ul className="watch-film-genres" aria-label="Genres">{title.genres.slice(0, 4).map((genre) => <li key={genre.id}>{genre.name}</li>)}</ul> : null}
-          {title && (title.cast.length || credits.length) ? (
-            <dl className="watch-film-credits">
-              {title.cast.length ? <div><dt>Starring</dt><dd>{title.cast.slice(0, 5).map((person) => person.name).join(", ")}</dd></div> : null}
-              {credits.length ? <div><dt>{creditsLabel}</dt><dd>{credits.map((person) => person.name).join(", ")}</dd></div> : null}
-            </dl>
-          ) : null}
-        </div>
-      </section>
-
-      {title && "seasons" in title ? (
-        <section className="inner-page-content watch-cinema-episodes" aria-label="Episode selection">
-          <EpisodeBrowser series={title} initialSeasonNumber={seasonNumber} watchPath="/account/watch/" />
         </section>
-      ) : null}
+
+        <section className={styles.titlePanel} aria-label="Now watching">
+          <div className={styles.poster}>{title?.poster_path ? <Image src={imageUrl(title.poster_path, "w342")} alt={`${title.title} poster`} fill sizes="(max-width: 680px) 64px, 92px" /> : null}</div>
+          <div className={styles.titleCopy}>
+            <div className={styles.titleLine}><h1>{title?.title ?? (mediaType === "tv" ? "Loading series…" : "Loading movie…")}</h1>{releaseYear ? <span>{releaseYear}</span> : null}</div>
+            <div className={styles.facts}><span>{mediaType === "tv" ? "Series" : "Film"}</span>{runtimeLabel ? <span>{runtimeLabel}</span> : null}{mediaType === "tv" ? <span>S{String(seasonNumber).padStart(2, "0")} · E{String(episodeNumber).padStart(2, "0")}</span> : null}{title && title.vote_average > 0 ? <span className={styles.rating}>★ {title.vote_average.toFixed(1)}</span> : null}</div>
+            {title?.overview ? <p className={styles.overview}>{title.overview}</p> : null}
+            {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The VidFast player can still try this ID.</p> : null}
+          </div>
+          <aside className={styles.titleAside}>
+            {title?.genres.length ? <ul>{title.genres.slice(0, 4).map((genre) => <li key={genre.id}>{genre.name}</li>)}</ul> : null}
+            {title && (title.cast.length || credits.length) ? <div className={styles.credits}>{title.cast.length ? <p><strong>Starring</strong> {title.cast.slice(0, 5).map((person) => person.name).join(", ")}</p> : null}{credits.length ? <p><strong>{creditsLabel}</strong> {credits.map((person) => person.name).join(", ")}</p> : null}</div> : null}
+          </aside>
+        </section>
+
+        {title && "seasons" in title ? <section className={styles.episodes} aria-label="Episode selection"><EpisodeBrowser series={title} initialSeasonNumber={seasonNumber} watchPath="/account/watch/" /></section> : null}
+      </div>
     </main>
   );
 }
