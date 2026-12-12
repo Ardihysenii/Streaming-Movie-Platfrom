@@ -577,7 +577,11 @@
   .spinner { animation-duration: 1.8s; }
 }
 
-/* VidFast-inspired account player: clean picture area with a separate black toolbar strip. */
+/* VidFast-inspired account player: keep provider chrome below the visible player viewport. */
+.vidfastFrame {
+  inset: 0 auto auto 0;
+  height: calc(100% + clamp(116px, 15vh, 164px));
+}
 .playerTopBar {
   position: absolute;
   z-index: 4;
@@ -623,9 +627,9 @@
 }
 .progressRow { display: block; height: 17px; margin: 0 0 12px; }
 .progress { display: block; height: 17px; }
-.progress::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, #d9c681 var(--progress), rgba(255,255,255,.48) var(--progress)); }
+.progress::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, #e50914 var(--progress), rgba(255,255,255,.48) var(--progress)); }
 .progress::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.48); }
-.progress::-moz-range-progress { height: 4px; background: #d9c681; }
+.progress::-moz-range-progress { height: 4px; background: #e50914; }
 .progress::-webkit-slider-thumb { width: 13px; height: 13px; margin-top: -4.5px; border: 0; background: #fff; }
 .progress::-moz-range-thumb { width: 13px; height: 13px; border: 0; background: #fff; }
 .controlRow { min-height: 48px; }
