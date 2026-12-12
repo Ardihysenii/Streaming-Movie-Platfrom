@@ -163,8 +163,8 @@
   position: absolute;
   z-index: 2;
   inset: auto 0 0;
-  height: 86px;
-  background: linear-gradient(180deg, transparent 0%, rgba(3,4,7,.72) 34%, #030407 100%);
+  height: 126px;
+  background: linear-gradient(180deg, transparent 0%, rgba(3,4,7,.64) 24%, rgba(3,4,7,.96) 65%, #030407 100%);
   pointer-events: none;
 }
 .centerPlay {
@@ -173,15 +173,15 @@
   top: 50%;
   left: 50%;
   display: grid;
-  width: 58px;
-  height: 58px;
+  width: 68px;
+  height: 68px;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255,255,255,.34);
+  border: 1px solid rgba(255,255,255,.76);
   border-radius: 50%;
-  color: #fff;
-  background: rgba(10,11,15,.52);
-  box-shadow: 0 8px 28px rgba(0,0,0,.32);
+  color: #101114;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 10px 40px rgba(0,0,0,.42), 0 0 0 8px rgba(255,255,255,.12);
   opacity: 0;
   pointer-events: auto;
   transform: translate(-50%,-50%) scale(.94);
@@ -191,15 +191,16 @@
 .controlsVisible .centerPlay,
 .playerShell:hover .centerPlay,
 .centerPlay:focus-visible { opacity: 1; transform: translate(-50%,-50%) scale(1); }
-.centerPlay:hover { background: rgba(20,22,28,.84); }
+.centerPlay:hover { background: #fff; box-shadow: 0 12px 44px rgba(0,0,0,.48), 0 0 0 10px rgba(255,255,255,.15); }
+.centerPlay svg { width: 24px; height: 24px; }
 
 .controlPanel {
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 7px;
+  gap: 4px;
   margin: 0 22px 18px;
-  padding: 10px 2px 2px;
+  padding: 8px 0 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -212,33 +213,38 @@
 .progress,
 .volume { width: 100%; height: 18px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
 .progress { --progress: 0%; }
-.progress::-webkit-slider-runnable-track { height: 3px; border-radius: 5px; background: linear-gradient(to right, var(--title-accent, #e50914) var(--progress), rgba(255,255,255,.42) var(--progress)); }
+.progress::-webkit-slider-runnable-track { height: 3px; border-radius: 5px; background: linear-gradient(to right, var(--title-accent, #e50914) var(--progress), rgba(255,255,255,.44) var(--progress)); }
 .progress::-moz-range-track { height: 4px; border-radius: 5px; background: rgba(255,255,255,.38); }
 .progress::-moz-range-progress { height: 3px; border-radius: 5px; background: var(--title-accent, #e50914); }
 .progress::-webkit-slider-thumb,.volume::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; appearance: none; border: 2px solid #fff; border-radius: 50%; background: var(--title-accent, var(--watch-accent)); box-shadow: 0 1px 6px #0009; }
 .progress::-moz-range-thumb,.volume::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--title-accent, var(--watch-accent)); box-shadow: 0 1px 6px #0009; }
 .controlRow,.controlGroup { display: flex; align-items: center; }
 .controlRow { justify-content: space-between; min-height: 38px; }
-.controlGroup { gap: 10px; }
+.controlGroup { gap: 8px; }
 .controlButton {
   position: relative;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   place-items: center;
   padding: 0;
   border: 0;
+  border: 1px solid rgba(255,255,255,.16);
   border-radius: 50%;
   color: rgba(255,255,255,.9);
-  background: transparent;
-  transition: color .16s ease, background .16s ease, transform .16s ease;
+  background: rgba(5,7,10,.42);
+  box-shadow: 0 4px 14px rgba(0,0,0,.24);
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
   cursor: pointer;
 }
-.controlButton:hover,.activeControl { color: #fff; background: rgba(255,255,255,.14); }
+.controlButton:hover,.activeControl { color: #fff; border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.16); }
 .controlButton:active { transform: scale(.94); }
 .controlButton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .controlButton small { position: absolute; right: 0; bottom: 1px; font-size: 8px; font-weight: 700; }
 .volume { width: 96px; }
+.controlGroup:first-child .controlButton:first-child { width: 44px; height: 44px; border: 0; color: #111; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.controlGroup:first-child .controlButton:first-child:hover { color: #000; background: rgba(255,255,255,.88); }
+.controlButton svg { width: 20px; height: 20px; }
 .volume::-webkit-slider-runnable-track { height: 3px; border-radius: 4px; background: rgba(255,255,255,.44); }
 .volume::-moz-range-track { height: 3px; border-radius: 4px; background: rgba(255,255,255,.44); }
 

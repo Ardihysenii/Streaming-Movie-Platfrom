@@ -180,6 +180,7 @@ export default function AccountWatchExperience() {
       hideServer: "true",
       fullscreenButton: "false",
       chromecast: "false",
+      controls: "false",
     });
     if (mediaType === "tv") {
       params.set("nextButton", "true");
