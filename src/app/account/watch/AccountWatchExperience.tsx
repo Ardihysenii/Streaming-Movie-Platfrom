@@ -15,7 +15,7 @@ import styles from "./AccountWatchExperience.module.css";
 const VIDFAST_ORIGIN = "https://vidfast.vc";
 const VIDFAST_SERVERS = ["Proxy-01", "Proxy-02", "Proxy-03", "Proxy-04", "Proxy-05", "Proxy-06"];
 const SUBTITLE_LANGUAGES = [
-  ["en", "English"], ["sq", "Albanian"], ["ar", "Arabic"], ["de", "German"],
+  ["off", "Off"], ["en", "English"], ["sq", "Albanian"], ["ar", "Arabic"], ["de", "German"],
   ["es", "Spanish"], ["fr", "French"], ["it", "Italian"], ["ja", "Japanese"],
   ["ko", "Korean"], ["nl", "Dutch"], ["pl", "Polish"], ["pt", "Portuguese"],
   ["ru", "Russian"], ["tr", "Turkish"], ["zh", "Chinese"],
@@ -79,6 +79,7 @@ export default function AccountWatchExperience() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [subtitleLanguage, setSubtitleLanguage] = useState(settings.subtitleLanguage || "en");
   const [server, setServer] = useState("auto");
+  const [autoNext, setAutoNext] = useState(true);
   const [castState, setCastState] = useState<"idle" | "connecting" | "connected">("idle");
   const [selectedSeason, setSelectedSeason] = useState(seasonNumber);
   const [episodes, setEpisodes] = useState<AccountEpisode[]>([]);
@@ -180,16 +181,15 @@ export default function AccountWatchExperience() {
       hideServer: "true",
       fullscreenButton: "false",
       chromecast: "false",
-      controls: "false",
     });
     if (mediaType === "tv") {
       params.set("nextButton", "true");
-      params.set("autoNext", "true");
+      params.set("autoNext", autoNext ? "true" : "false");
     }
     if (server !== "auto") params.set("server", server);
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${VIDFAST_ORIGIN}${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, server, settings.autoplayPlayer, subtitleLanguage]);
+  }, [autoNext, episodeNumber, id, mediaType, resumeAt, seasonNumber, server, settings.autoplayPlayer, subtitleLanguage]);
 
   const sendCommand = useCallback((command: string, values: Record<string, string | number | boolean> = {}) => {
     frameRef.current?.contentWindow?.postMessage({ command, ...values }, VIDFAST_ORIGIN);
@@ -369,6 +369,13 @@ export default function AccountWatchExperience() {
   const credits = title && "directors" in title ? title.directors : title && "creators" in title ? title.creators : [];
   const creditsLabel = title && "directors" in title ? "Director" : "Creator";
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const nextEpisodeHref = (() => {
+    if (!title || !("seasons" in title)) return "";
+    const followingEpisode = selectedSeason === seasonNumber ? episodes.find((episode) => episode.episodeNumber > episodeNumber) : undefined;
+    if (followingEpisode) return `/account/watch/?id=${encodeURIComponent(id)}&type=tv&season=${seasonNumber}&episode=${followingEpisode.episodeNumber}`;
+    const followingSeason = title.seasons.filter((season) => season.season_number > seasonNumber && season.season_number >= 0).sort((a, b) => a.season_number - b.season_number)[0];
+    return followingSeason ? `/account/watch/?id=${encodeURIComponent(id)}&type=tv&season=${followingSeason.season_number}&episode=1` : "";
+  })();
 
   if (!id || (mediaType === "tv" && (!searchParams.get("season") || !searchParams.get("episode")))) {
     return (
@@ -403,6 +410,10 @@ export default function AccountWatchExperience() {
             if (event.key === " ") { event.preventDefault(); togglePlayback(); }
             if (event.key === "ArrowLeft") { event.preventDefault(); seekBy(-10); }
             if (event.key === "ArrowRight") { event.preventDefault(); seekBy(10); }
+            if (event.key === "ArrowUp") { event.preventDefault(); changeVolume(Math.min(1, volume + 0.05)); }
+            if (event.key === "ArrowDown") { event.preventDefault(); changeVolume(Math.max(0, volume - 0.05)); }
+            if (event.key.toLowerCase() === "m") { event.preventDefault(); toggleMute(); }
+            if (event.key.toLowerCase() === "f") { event.preventDefault(); void toggleFullscreen(); }
           }}
           tabIndex={0}
         >
@@ -422,10 +433,8 @@ export default function AccountWatchExperience() {
             }}
           />
           {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
-          <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}${!isPlaying ? ` ${styles.isPaused}` : ""}`}>
-            <button className={styles.centerPlay} type="button" onClick={togglePlayback} aria-label={isPlaying ? "Pause" : "Play"}>
-              <PlayerIcon name={isPlaying ? "pause" : "play"} />
-            </button>
+          {mediaType === "tv" && nextEpisodeHref && duration > 0 && progressPercent >= 90 ? <Link className={styles.nextUpButton} href={nextEpisodeHref}><span>Next episode</span><strong>{selectedSeason === seasonNumber ? episodes.find((episode) => episode.episodeNumber > episodeNumber)?.name ?? "Continue series" : "Continue series"}</strong><span aria-hidden="true">▶</span></Link> : null}
+          <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>
             <div className={styles.controlScrim} aria-hidden="true" />
             <div className={styles.controlPanel}>
               <div className={styles.progressRow}>
@@ -434,9 +443,9 @@ export default function AccountWatchExperience() {
                   className={styles.progress}
                   type="range"
                   min={0}
-                  max={Math.max(duration, 1)}
+                  max={duration || 1}
                   step={1}
-                  value={Math.min(currentTime, duration || currentTime)}
+                  value={duration > 0 ? Math.min(currentTime, duration) : 0}
                   onChange={(event) => changeSeek(Number(event.target.value))}
                   style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}
                   aria-label="Seek video"
@@ -470,7 +479,8 @@ export default function AccountWatchExperience() {
                   <option value="auto">Automatic</option>
                   {VIDFAST_SERVERS.map((item) => <option key={item} value={item}>{item.replace("-", " ")}</option>)}
                 </select></label>
-                <p>Changing subtitles or servers reconnects at your current position.</p>
+                {mediaType === "tv" ? <label className={styles.autoNextSetting}><span>Autoplay next episode</span><input type="checkbox" checked={autoNext} onChange={(event) => { setResumeAt(Math.floor(currentTimeRef.current)); setAutoNext(event.target.checked); }} /></label> : null}
+                <p>Changing playback options reconnects at your current position.</p>
               </div>
             ) : null}
           </div>
