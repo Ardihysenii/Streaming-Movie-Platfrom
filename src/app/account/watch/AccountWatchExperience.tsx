@@ -424,7 +424,6 @@ export default function AccountWatchExperience() {
             src={playerUrl}
             title={title ? `VidFast player for ${title.title}` : "VidFast player"}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            sandbox="allow-scripts allow-same-origin allow-presentation"
             allowFullScreen
             referrerPolicy="no-referrer"
             loading="eager"
@@ -433,6 +432,7 @@ export default function AccountWatchExperience() {
               window.setTimeout(() => sendCommand("getStatus"), 500);
             }}
           />
+          <div className={styles.providerControlMask} aria-hidden="true" />
           {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
           {mediaType === "tv" && nextEpisodeHref && duration > 0 && progressPercent >= 90 ? <Link className={styles.nextUpButton} href={nextEpisodeHref}><span>Next episode</span><strong>{selectedSeason === seasonNumber ? episodes.find((episode) => episode.episodeNumber > episodeNumber)?.name ?? "Continue series" : "Continue series"}</strong><span aria-hidden="true">▶</span></Link> : null}
           <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>

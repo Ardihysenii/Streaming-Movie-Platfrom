@@ -139,6 +139,15 @@
 .spinner { width: 18px; height: 18px; border: 2px solid #ffffff38; border-top-color: var(--watch-accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.providerControlMask {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: clamp(112px, 15vh, 150px);
+  background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.86) 24%, #050609 58%);
+  pointer-events: none;
+}
+
 .playerChrome {
   position: absolute;
   z-index: 3;
