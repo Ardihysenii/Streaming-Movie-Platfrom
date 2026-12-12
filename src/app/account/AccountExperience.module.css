@@ -1335,6 +1335,24 @@
 .accountTopTenMeta > span { color: rgba(255,255,255,.48); font-size: .64rem; }
 .accountTopTenMeta i { color: #ed193b; font-style: normal; margin-left: 8px; }
 .afterTopTenShelf { margin: 0 0 clamp(8px, .5vw, 12px); }
+.homepageShelves { display: flex; flex-direction: column; gap: clamp(8px, .5vw, 12px); }
+.homepageShelves > .homepageShelf { margin: 0; }
+.homepageTopTenPoster { border: 1px solid rgba(255,255,255,.12); }
+.homepageTopTenBadge {
+  align-items: center;
+  background: #e50914;
+  border-radius: 0 0 7px 0;
+  color: #fff;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 800;
+  height: 25px;
+  left: 0;
+  letter-spacing: .04em;
+  padding: 0 6px;
+  position: absolute;
+  top: 0;
+}
 .accountShelfHeading { align-items: end; display: flex; justify-content: space-between; margin: 0 0 15px; }
 .accountShelfHeading > div > span { color: #df3151; font-size: .55rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .accountShelfHeading h2, .homeGenreShelf .shelfHeading h2 {
@@ -3287,4 +3305,13 @@
     font-size: 14px;
     width: auto;
   }
+}
+
+@media (max-width: 768px) {
+  .accountLanding .homepageShelves { gap: 2px; }
+  .accountLanding .homepageShelves > .homepageShelf { margin: 0; }
+  .accountLanding .homepageShelves .posterRail { padding-bottom: 0; }
+  .accountLanding .homepageShelves .posterCaption,
+  .accountLanding .homepageShelves .posterOverlay { display: none; }
+  .accountLanding .homepageShelves .posterFallback { color: transparent; }
 }

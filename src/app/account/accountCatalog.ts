@@ -292,6 +292,69 @@ export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMe
   return mediaFilter === "all" ? titles.sort((a, b) => b.popularity - a.popularity) : titles;
 }
 
+export async function loadTrendingToday(signal?: AbortSignal): Promise<AccountTitle[]> {
+  const page = await tmdb<TmdbPage>("/trending/all/day", { include_adult: "false", page: "1" }, signal);
+  return (page.results ?? [])
+    .filter((item): item is TmdbListItem & { media_type: "movie" | "tv" } => item.media_type === "movie" || item.media_type === "tv")
+    .filter((item) => isReleased(item, item.media_type) && Boolean(item.poster_path))
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, 20)
+    .map((item) => toAccountTitle(item, item.media_type));
+}
+
+export async function loadCurrentUpcomingSeries(signal?: AbortSignal): Promise<AccountTitle[]> {
+  const [onAirPage, upcomingPage] = await Promise.all([
+    tmdb<TmdbPage>("/tv/on_the_air", { page: "1" }, signal),
+    tmdb<TmdbPage>("/discover/tv", {
+      include_adult: "false",
+      sort_by: "first_air_date.asc",
+      "vote_count.gte": "10",
+      "first_air_date.gte": currentDate(),
+      "first_air_date.lte": `${new Date().getFullYear() + 1}-12-31`,
+      page: "1",
+    }, signal),
+  ]);
+  const unique = new Map<number, TmdbListItem>();
+  for (const item of [...(onAirPage.results ?? []), ...(upcomingPage.results ?? [])]) {
+    if (!item.adult && item.poster_path && item.first_air_date) unique.set(item.id, item);
+  }
+  return Array.from(unique.values())
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, 20)
+    .map((item) => toAccountTitle(item, "tv"));
+}
+
+export async function loadNetflixSeries(signal?: AbortSignal): Promise<AccountTitle[]> {
+  const page = await tmdb<TmdbPage>("/discover/tv", {
+    include_adult: "false",
+    sort_by: "popularity.desc",
+    "vote_count.gte": "50",
+    "first_air_date.lte": currentDate(),
+    with_watch_providers: "8",
+    watch_region: "US",
+    with_watch_monetization_types: "flatrate|free|ads",
+    page: "1",
+  }, signal);
+  return rankTitles(page.results ?? [], "tv", "popular")
+    .slice(0, 20)
+    .map((item) => toAccountTitle(item, "tv"));
+}
+
+export async function loadHomepageComfortTitles(signal: AbortSignal): Promise<{ comedy: AccountTitle[]; family: AccountTitle[] }> {
+  const comedyGenre: AccountGenre = { id: "homepage-comedy", label: "Comedy", eyebrow: "", movieGenres: [35], tvGenres: [35] };
+  const familyGenre: AccountGenre = { id: "homepage-family", label: "Family", eyebrow: "", movieGenres: [10751], tvGenres: [10751] };
+  const [comedyMovies, comedySeries, familyMovies, familySeries] = await Promise.all([
+    discoverBestGenre("movie", comedyGenre, signal, "popular"),
+    discoverBestGenre("tv", comedyGenre, signal, "popular"),
+    discoverBestGenre("movie", familyGenre, signal, "popular"),
+    discoverBestGenre("tv", familyGenre, signal, "popular"),
+  ]);
+  return {
+    comedy: [...comedyMovies.map((item) => toAccountTitle(item, "movie")), ...comedySeries.map((item) => toAccountTitle(item, "tv"))].slice(0, 20),
+    family: [...familyMovies.map((item) => toAccountTitle(item, "movie")), ...familySeries.map((item) => toAccountTitle(item, "tv"))].slice(0, 20),
+  };
+}
+
 export async function loadTitleByImdbId(imdbId: string, signal?: AbortSignal): Promise<AccountTitle | null> {
   const results = await tmdb<{ movie_results?: TmdbListItem[] }>(
     "/find/" + encodeURIComponent(imdbId),
