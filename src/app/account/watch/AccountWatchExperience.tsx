@@ -424,6 +424,7 @@ export default function AccountWatchExperience() {
             src={playerUrl}
             title={title ? `VidFast player for ${title.title}` : "VidFast player"}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             allowFullScreen
             referrerPolicy="no-referrer"
             loading="eager"
