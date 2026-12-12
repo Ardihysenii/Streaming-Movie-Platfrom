@@ -7,7 +7,7 @@
   isolation: isolate;
   min-height: 100vh;
   overflow: clip;
-  padding: 0 32px 80px;
+  padding: 0 clamp(20px, 2.9vw, 56px) 80px;
   color: var(--watch-text);
   background: var(--watch-page);
   font-family: Montserrat, Outfit, Inter, system-ui, sans-serif;
@@ -94,14 +94,13 @@
   letter-spacing: .12em;
 }
 
-.content { width: min(100%, 1480px); margin: 0 auto; }
+.content { width: min(100%, 1808px); margin: 0 auto; }
 
 .playerShell {
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: min(76vh, 840px);
+  height: clamp(620px, 43vw, 775px);
   overflow: hidden;
   border: 1px solid rgba(220,238,255,.22);
   border-radius: 18px;
@@ -198,14 +197,14 @@
   position: relative;
   z-index: 1;
   display: grid;
-  gap: 4px;
-  margin: 0 16px 12px;
-  padding: 8px 14px 7px;
-  border: 1px solid rgba(255,255,255,.15);
-  border-radius: 14px;
-  background: rgba(8,10,14,.55);
-  box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
-  backdrop-filter: blur(14px) saturate(1.25);
+  gap: 7px;
+  margin: 0 22px 18px;
+  padding: 10px 2px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
   pointer-events: auto;
 }
 .progressRow { display: grid; grid-template-columns: 42px minmax(0,1fr) 42px; align-items: center; gap: 12px; color: rgba(255,255,255,.8); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -213,29 +212,29 @@
 .progress,
 .volume { width: 100%; height: 18px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
 .progress { --progress: 0%; }
-.progress::-webkit-slider-runnable-track { height: 4px; border-radius: 5px; background: linear-gradient(to right, #e50914 var(--progress), rgba(255,255,255,.38) var(--progress)); }
+.progress::-webkit-slider-runnable-track { height: 3px; border-radius: 5px; background: linear-gradient(to right, var(--title-accent, #e50914) var(--progress), rgba(255,255,255,.42) var(--progress)); }
 .progress::-moz-range-track { height: 4px; border-radius: 5px; background: rgba(255,255,255,.38); }
-.progress::-moz-range-progress { height: 4px; border-radius: 5px; background: #e50914; }
-.progress::-webkit-slider-thumb,.volume::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; appearance: none; border: 2px solid #fff; border-radius: 50%; background: var(--watch-accent); box-shadow: 0 1px 6px #0009; }
-.progress::-moz-range-thumb,.volume::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--watch-accent); box-shadow: 0 1px 6px #0009; }
+.progress::-moz-range-progress { height: 3px; border-radius: 5px; background: var(--title-accent, #e50914); }
+.progress::-webkit-slider-thumb,.volume::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; appearance: none; border: 2px solid #fff; border-radius: 50%; background: var(--title-accent, var(--watch-accent)); box-shadow: 0 1px 6px #0009; }
+.progress::-moz-range-thumb,.volume::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--title-accent, var(--watch-accent)); box-shadow: 0 1px 6px #0009; }
 .controlRow,.controlGroup { display: flex; align-items: center; }
 .controlRow { justify-content: space-between; min-height: 38px; }
 .controlGroup { gap: 10px; }
 .controlButton {
   position: relative;
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 50%;
   color: rgba(255,255,255,.9);
   background: transparent;
   transition: color .16s ease, background .16s ease, transform .16s ease;
   cursor: pointer;
 }
-.controlButton:hover,.activeControl { color: #fff; background: rgba(255,255,255,.12); }
+.controlButton:hover,.activeControl { color: #fff; background: rgba(255,255,255,.14); }
 .controlButton:active { transform: scale(.94); }
 .controlButton:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .controlButton small { position: absolute; right: 0; bottom: 1px; font-size: 8px; font-weight: 700; }
@@ -284,6 +283,10 @@
 .facts > span + span::before { position: absolute; top: 50%; left: 0; width: 1px; height: 12px; background: rgba(255,255,255,.25); content: ""; transform: translateY(-50%); }
 .rating { color: #f0c778 !important; }
 .overview { display: -webkit-box; max-width: 760px; margin: 13px 0 0; overflow: hidden; color: rgba(255,255,255,.73); font-size: 14px; line-height: 1.75; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.movieDescription { padding: 4px 4px 30px; max-width: 900px; }
+.movieDescription > span { color: rgba(255,255,255,.48); font-size: 9px; font-weight: 750; letter-spacing: .18em; }
+.movieDescription h2 { margin: 8px 0 10px; color: #fff; font-size: clamp(18px,1.7vw,24px); font-weight: 750; letter-spacing: -.025em; }
+.movieDescription p { max-width: 760px; margin: 0; color: rgba(255,255,255,.74); font-size: 14px; line-height: 1.7; }
 .errorText { color: #ffb1b1; font-size: 12px; }
 .titleAside { min-width: 0; }
 .titleAside ul { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0 0 14px; list-style: none; }
@@ -346,7 +349,9 @@
 }
 .episodeCard:hover,.episodeCard:focus-visible { border-color: rgba(255,255,255,.2); background: #1d2024; outline: none; }
 .episodeCard:active { transform: scale(.995); }
-.currentEpisode { border-color: rgba(229,9,20,.5); background: linear-gradient(105deg,rgba(229,9,20,.13),rgba(255,255,255,.025)),#171619; }
+.currentEpisode { border-color: color-mix(in srgb, var(--title-accent, #e50914) 55%, transparent); background: color-mix(in srgb, var(--title-accent, #e50914) 15%, #171619); }
+.nextEpisode { border-color: color-mix(in srgb, var(--episode-accent, #e50914) 70%, transparent) !important; background: linear-gradient(100deg, color-mix(in srgb, var(--episode-accent, #e50914) 22%, transparent), rgba(255,255,255,.035)), #17191d !important; box-shadow: inset 3px 0 0 var(--episode-accent, #e50914), 0 8px 24px color-mix(in srgb, var(--episode-accent, #e50914) 16%, transparent); }
+.nextEpisode .episodeNumber { color: var(--episode-accent, #fff); }
 .episodeNumber { justify-self: center; color: rgba(255,255,255,.74); font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 800; }
 .episodeStill,.episodeStillFallback { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 7px; object-fit: cover; background: #101114; }
 .episodeStillFallback { display: grid; place-items: center; color: rgba(255,255,255,.44); font-size: 10px; font-weight: 750; letter-spacing: .1em; }
@@ -365,6 +370,7 @@
 
 @media (max-width: 900px) {
   .page { padding-inline: 22px; }
+  .playerShell { height: min(78svh, 760px); min-height: 590px; }
   .header { gap: 17px; min-height: 74px; }
   .titlePanel { grid-template-columns: 78px minmax(0,1fr); gap: 18px; }
   .poster { width: 78px; }
@@ -372,16 +378,16 @@
 }
 
 @media (max-width: 600px) {
-  .page { padding: 0 14px 52px; }
+  .page { padding: 0 16px 52px; }
   .header { grid-template-columns: auto 1fr auto; gap: 12px; min-height: 64px; }
   .backLink { gap: 4px; font-size: 11px; }
   .backLink > span:first-child { font-size: 21px; }
   .brand { grid-column: 2; justify-self: center; font-size: 17px; }
   .headerTitle { display: none; }
   .headerActions { grid-column: 3; font-size: 8px; }
-  .playerShell { aspect-ratio: 16 / 10; border-radius: 13px; }
+  .playerShell { height: min(62svh, 500px); min-height: 420px; border-radius: 17px; }
   .providerControlsMask { height: 72px; }
-  .controlPanel { gap: 3px; margin: 0 7px 6px; padding: 4px 7px 3px; border-radius: 11px; }
+  .controlPanel { gap: 3px; margin: 0 7px 6px; padding: 4px 0 1px; border-radius: 0; }
   .controlScrim { height: 100px; }
   .progressRow { grid-template-columns: 34px minmax(0,1fr) 34px; gap: 7px; font-size: 9px; }
   .controlRow { min-height: 34px; }
@@ -416,6 +422,13 @@
   .titleAside ul { margin-bottom: 8px; }
   .titleAside li { font-size: 9px; }
   .credits { font-size: 10px; }
+  .movieDescription { padding: 3px 2px 24px; }
+  .movieDescription p { font-size: 12px; line-height: 1.6; }
+}
+
+@media (max-width: 380px) {
+  .page { padding-inline: 24px; }
+  .playerShell { height: min(64svh, 550px); min-height: 470px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

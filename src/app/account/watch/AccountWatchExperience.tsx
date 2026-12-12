@@ -9,6 +9,7 @@ import { getSavedProgress, saveWatchProgress } from "@/lib/storage";
 import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
 import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
 import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
+import accountStyles from "../AccountExperience.module.css";
 import styles from "./AccountWatchExperience.module.css";
 
 const VIDFAST_ORIGIN = "https://vidfast.vc";
@@ -84,6 +85,7 @@ export default function AccountWatchExperience() {
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [episodesError, setEpisodesError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
+  const [titleAccent, setTitleAccent] = useState("#e50914");
 
   useEffect(() => {
     if (!id) return;
@@ -98,6 +100,34 @@ export default function AccountWatchExperience() {
     });
     return () => controller.abort();
   }, [id, mediaType]);
+
+  useEffect(() => {
+    if (!title) return;
+    const fallback = `hsl(${(Number(id) * 47) % 360} 72% 54%)`;
+    setTitleAccent(fallback);
+    const image = new window.Image();
+    image.crossOrigin = "anonymous";
+    image.src = imageUrl(title.backdrop_path ?? title.poster_path ?? "", "w342");
+    image.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 24;
+        canvas.height = 24;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return;
+        context.drawImage(image, 0, 0, 24, 24);
+        const pixels = context.getImageData(0, 0, 24, 24).data;
+        let red = 0; let green = 0; let blue = 0; let count = 0;
+        for (let index = 0; index < pixels.length; index += 16) {
+          const r = pixels[index]; const g = pixels[index + 1]; const b = pixels[index + 2];
+          const max = Math.max(r, g, b); const min = Math.min(r, g, b);
+          if (max - min < 24 || max < 48) continue;
+          red += r; green += g; blue += b; count += 1;
+        }
+        if (count) setTitleAccent(`rgb(${Math.round(red / count)} ${Math.round(green / count)} ${Math.round(blue / count)})`);
+      } catch { /* Cross-origin artwork may not allow canvas sampling. */ }
+    };
+  }, [id, title]);
 
   useEffect(() => {
     if (!id) return;
@@ -362,6 +392,7 @@ export default function AccountWatchExperience() {
       <div className={styles.content}>
         <section
           ref={shellRef}
+          style={{ "--title-accent": titleAccent } as React.CSSProperties}
           className={`${styles.playerShell}${fullscreen ? ` ${styles.isFullscreen}` : ""}`}
           aria-label={title ? `Playing ${title.title}` : "Video player"}
           onPointerMove={updateControlsVisibility}
@@ -450,7 +481,6 @@ export default function AccountWatchExperience() {
           <div className={styles.titleCopy}>
             <div className={styles.titleLine}><h1>{title?.title ?? (mediaType === "tv" ? "Loading series…" : "Loading movie…")}</h1>{releaseYear ? <span>{releaseYear}</span> : null}</div>
             <div className={styles.facts}><span>{mediaType === "tv" ? "Series" : "Film"}</span>{runtimeLabel ? <span>{runtimeLabel}</span> : null}{mediaType === "tv" ? <span>S{String(seasonNumber).padStart(2, "0")} · E{String(episodeNumber).padStart(2, "0")}</span> : null}{title && title.vote_average > 0 ? <span className={styles.rating}>★ {title.vote_average.toFixed(1)}</span> : null}</div>
-            {title?.overview ? <p className={styles.overview}>{title.overview}</p> : null}
             {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The VidFast player can still try this ID.</p> : null}
           </div>
           <aside className={styles.titleAside}>
@@ -459,32 +489,49 @@ export default function AccountWatchExperience() {
           </aside>
         </section>
 
+        {mediaType === "movie" && title?.overview ? (
+          <section className={styles.movieDescription} aria-labelledby="account-watch-description-title">
+            <span>ABOUT THE FILM</span>
+            <h2 id="account-watch-description-title">{title.title}</h2>
+            <p>{title.overview}</p>
+          </section>
+        ) : null}
+
         {title && "seasons" in title ? (
-          <section className={styles.episodeSection} aria-labelledby="account-watch-episodes-title">
-            <header className={styles.episodeHeader}>
-              <div className={styles.episodeHeading}><span>CONTINUE THE STORY</span><h2 id="account-watch-episodes-title">Episodes</h2></div>
+          <section className={accountStyles.episodesSection} aria-labelledby="account-watch-episodes-title" style={{ "--episode-accent": titleAccent } as React.CSSProperties}>
+            <header className={accountStyles.episodesHeader}>
+              <h2 id="account-watch-episodes-title">{title.seasons.find((season) => season.season_number === selectedSeason)?.name ?? `Season ${selectedSeason}`}</h2>
               {title.seasons.length ? (
-                <label className={styles.seasonPicker}><span>Season</span><select value={selectedSeason} onChange={(event) => setSelectedSeason(Number(event.target.value))} aria-label="Choose season">
-                  {title.seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || `Season ${season.season_number}`}</option>)}
-                </select></label>
+                <details className={accountStyles.episodesSeasonPicker}>
+                  <summary aria-label="Choose season">
+                    <span>{title.seasons.find((season) => season.season_number === selectedSeason)?.name ?? `Season ${selectedSeason}`}</span>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                  </summary>
+                  <div className={accountStyles.episodesSeasonMenu}>
+                    {title.seasons.map((season) => (
+                      <button type="button" className={season.season_number === selectedSeason ? accountStyles.episodesSeasonActive : ""} aria-current={season.season_number === selectedSeason ? "true" : undefined} key={season.id} onClick={(event) => { setSelectedSeason(season.season_number); const picker = event.currentTarget.closest("details"); if (picker) picker.open = false; }}>
+                        {season.name || `Season ${season.season_number}`}
+                      </button>
+                    ))}
+                  </div>
+                </details>
               ) : null}
             </header>
-            <div className={styles.episodeList} aria-busy={episodesLoading}>
-              {episodesLoading ? <p className={styles.episodeMessage}>Loading episodes…</p> : null}
-              {!episodesLoading && episodesError ? <p className={styles.episodeMessage}>{episodesError}</p> : null}
-              {!episodesLoading && !episodesError && episodes.length === 0 ? <p className={styles.episodeMessage}>No episodes are available for this season.</p> : null}
+            <div className={accountStyles.episodesList} aria-busy={episodesLoading}>
+              {episodesLoading ? <p className={accountStyles.episodesMessage}>Loading episodes…</p> : null}
+              {!episodesLoading && episodesError ? <p className={accountStyles.episodesMessage}>{episodesError}</p> : null}
+              {!episodesLoading && !episodesError && episodes.length === 0 ? <p className={accountStyles.episodesMessage}>No episodes are available for this season.</p> : null}
               {!episodesLoading && !episodesError ? episodes.map((episode) => (
                 <Link
-                  className={`${styles.episodeCard}${episode.episodeNumber === episodeNumber && selectedSeason === seasonNumber ? ` ${styles.currentEpisode}` : ""}`}
+                  className={`${accountStyles.episodeCard}${selectedSeason === seasonNumber && episode.episodeNumber === episodeNumber + 1 ? ` ${styles.nextEpisode}` : ""}`}
                   href={`/account/watch/?id=${encodeURIComponent(id)}&type=tv&season=${selectedSeason}&episode=${episode.episodeNumber}`}
                   key={episode.id}
-                  aria-current={episode.episodeNumber === episodeNumber && selectedSeason === seasonNumber ? "true" : undefined}
-                  aria-label={`Play season ${selectedSeason}, episode ${episode.episodeNumber}: ${episode.name}`}
+                  aria-current={selectedSeason === seasonNumber && episode.episodeNumber === episodeNumber + 1 ? "true" : undefined}
+                  aria-label={`${selectedSeason === seasonNumber && episode.episodeNumber === episodeNumber + 1 ? "Next episode" : "Play episode"} — season ${selectedSeason}, episode ${episode.episodeNumber}: ${episode.name}`}
                 >
-                  <span className={styles.episodeNumber}>{String(episode.episodeNumber).padStart(2, "0")}</span>
-                  {episode.stillUrl ? <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" /> : <span className={styles.episodeStillFallback}>EPISODE {String(episode.episodeNumber).padStart(2, "0")}</span>}
-                  <span className={styles.episodeDetails}><strong>{episode.name}</strong>{episode.airDate ? <small>{episode.airDate.slice(0, 4)}</small> : null}{episode.overview ? <span>{episode.overview}</span> : null}</span>
-                  <span className={styles.episodePlay} aria-hidden="true"><PlayerIcon name="play" /></span>
+                  <span className={accountStyles.episodeNumber}>{episode.episodeNumber}.</span>
+                  {episode.stillUrl ? <img className={accountStyles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" /> : <span className={accountStyles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>}
+                  <span className={accountStyles.episodeDetails}><strong>{episode.name}</strong>{episode.overview ? <span className={accountStyles.episodeOverview}>{episode.overview}</span> : null}</span>
                 </Link>
               )) : null}
             </div>
