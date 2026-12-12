@@ -134,11 +134,6 @@ export default function AccountWatchExperience() {
     return `${VIDFAST_ORIGIN}${path}?${params.toString()}`;
   }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, settings.autoplayPlayer]);
 
-  const attachFrame = useCallback((element: HTMLIFrameElement | null) => {
-    frameRef.current = element;
-    if (element) element.setAttribute("credentialless", "");
-  }, []);
-
   useEffect(() => {
     const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
       if (event.origin !== VIDFAST_ORIGIN || event.source !== frameRef.current?.contentWindow) return;
@@ -232,16 +227,13 @@ export default function AccountWatchExperience() {
           aria-label={title ? `Playing ${title.title}` : "Video player"}
         >
           <iframe
-            ref={attachFrame}
+            ref={frameRef}
             key={playerUrl}
             className={styles.vidfastFrame}
-            {...({ credentialless: "" } as Record<string, string>)}
             src={playerUrl}
             title={title ? `VidFast player for ${title.title}` : "VidFast player"}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
-            referrerPolicy="no-referrer"
-            loading="lazy"
           />
         </section>
 
