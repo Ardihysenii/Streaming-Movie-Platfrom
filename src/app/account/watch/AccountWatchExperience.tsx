@@ -432,14 +432,21 @@ export default function AccountWatchExperience() {
               window.setTimeout(() => sendCommand("getStatus"), 500);
             }}
           />
-          <div className={styles.providerControlMask} aria-hidden="true" />
+          <div className={styles.nativeControlCover} aria-hidden="true" />
+          <div className={styles.playerTopBar}>
+            <button className={styles.playerTopButton} type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Player options" aria-expanded={settingsOpen}>
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9.2 23.6h14.2a5.2 5.2 0 0 0 .2-10.4A7.8 7.8 0 0 0 8.8 12a5.9 5.9 0 0 0 .4 11.6Z" /></svg>
+            </button>
+            <div className={styles.playerTopTitle}><span>You're Watching</span><strong>{title?.title ?? "Now playing"}{releaseYear ? ` (${releaseYear})` : ""}</strong></div>
+            <button className={styles.playerTopButton} type="button" onClick={() => void handleCast()} aria-label="Cast to display" title="Cast to display">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h20a2 2 0 0 1 2 2v17h-8M5 21v4h4M5 15a10 10 0 0 1 10 10M5 10a15 15 0 0 1 15 15" /></svg>
+            </button>
+          </div>
           {!playerReady ? <div className={styles.loading}><span className={styles.spinner} />Connecting to VidFast</div> : null}
           {mediaType === "tv" && nextEpisodeHref && duration > 0 && progressPercent >= 90 ? <Link className={styles.nextUpButton} href={nextEpisodeHref}><span>Next episode</span><strong>{selectedSeason === seasonNumber ? episodes.find((episode) => episode.episodeNumber > episodeNumber)?.name ?? "Continue series" : "Continue series"}</strong><span aria-hidden="true">▶</span></Link> : null}
           <div className={`${styles.playerChrome}${controlsVisible ? ` ${styles.controlsVisible}` : ""}`}>
-            <div className={styles.controlScrim} aria-hidden="true" />
             <div className={styles.controlPanel}>
               <div className={styles.progressRow}>
-                <span>{formatTime(currentTime)}</span>
                 <input
                   className={styles.progress}
                   type="range"
@@ -451,7 +458,6 @@ export default function AccountWatchExperience() {
                   style={{ "--progress": `${progressPercent}%` } as React.CSSProperties}
                   aria-label="Seek video"
                 />
-                <span>{formatTime(duration)}</span>
               </div>
               <div className={styles.controlRow}>
                 <div className={styles.controlGroup}>
@@ -460,12 +466,16 @@ export default function AccountWatchExperience() {
                   <button className={styles.controlButton} type="button" onClick={() => seekBy(10)} aria-label="Forward 10 seconds"><PlayerIcon name="forward" /></button>
                   <button className={styles.controlButton} type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}><PlayerIcon name={muted ? "muted" : "volume"} /></button>
                   <input className={styles.volume} type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(event) => changeVolume(Number(event.target.value))} aria-label="Volume" />
+                  <span className={styles.timeReadout}>{formatTime(currentTime)} / {formatTime(duration)}</span>
                 </div>
                 <div className={styles.controlGroup}>
-                  <button className={`${styles.controlButton} ${castState === "connected" ? styles.activeControl : ""}`} type="button" onClick={() => void handleCast()} aria-label={castState === "connected" ? "Casting" : castState === "connecting" ? "Connecting to display" : "Cast"} title={castState === "connected" ? "Casting" : "Cast to display"}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 19h.01M3 15a6 6 0 0 1 6 6M3 10a11 11 0 0 1 11 11"/><path d="M5 4h14a2 2 0 0 1 2 2v11h-6"/></svg>
+                  <button className={`${styles.controlButton} ${subtitleLanguage !== "off" ? styles.activeControl : ""}`} type="button" onClick={() => { setResumeAt(Math.floor(currentTimeRef.current)); setSubtitleLanguage((language) => language === "off" ? (settings.subtitleLanguage || "en") : "off"); }} aria-label={subtitleLanguage === "off" ? "Turn subtitles on" : "Turn subtitles off"} title="Subtitles">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M6 10h5m-5 4h3m5-4h5m-5 4h3"/></svg>
                   </button>
                   <button className={`${styles.controlButton} ${settingsOpen ? styles.activeControl : ""}`} type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Player settings" aria-expanded={settingsOpen}><PlayerIcon name="settings" /></button>
+                  <button className={styles.controlButton} type="button" onClick={() => { window.open(window.location.href, "midsnack-player-popout", "popup,width=1100,height=700"); }} aria-label="Open player in a separate window" title="Pop out player">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="14" rx="2"/><path d="M14 20h7v-7m0 7-8-8M6 9h4"/></svg>
+                  </button>
                   <button className={styles.controlButton} type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}><PlayerIcon name={fullscreen ? "exitFullscreen" : "fullscreen"} /></button>
                 </div>
               </div>

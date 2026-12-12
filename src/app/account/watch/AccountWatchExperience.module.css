@@ -139,15 +139,6 @@
 .spinner { width: 18px; height: 18px; border: 2px solid #ffffff38; border-top-color: var(--watch-accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.providerControlMask {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
-  height: clamp(112px, 15vh, 150px);
-  background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.86) 24%, #050609 58%);
-  pointer-events: none;
-}
-
 .playerChrome {
   position: absolute;
   z-index: 3;
@@ -584,4 +575,107 @@
 @media (prefers-reduced-motion: reduce) {
   .playerChrome,.controlButton { transition-duration: .01ms; }
   .spinner { animation-duration: 1.8s; }
+}
+
+/* VidFast-inspired account player: clean picture area with a separate black toolbar strip. */
+.nativeControlCover {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 108px;
+  background: #000;
+  pointer-events: none;
+}
+.playerTopBar {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 80px;
+  padding: 0 22px;
+  color: #f5f5f5;
+  background: #000;
+}
+.playerTopButton {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: rgba(255,255,255,.82);
+  background: transparent;
+  cursor: pointer;
+}
+.playerTopButton:last-child { justify-self: end; }
+.playerTopButton svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.playerTopButton:hover { color: #fff; }
+.playerTopTitle { display: grid; gap: 4px; text-align: center; font-size: 15px; line-height: 1.1; }
+.playerTopTitle span { color: rgba(255,255,255,.72); font-weight: 500; }
+.playerTopTitle strong { color: #fff; font-size: 16px; font-weight: 600; }
+.playerChrome { z-index: 3; }
+.controlScrim { display: none; }
+.controlPanel {
+  display: grid;
+  width: 100%;
+  gap: 0;
+  margin: 0;
+  padding: 0 22px 13px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.progressRow { display: block; height: 17px; margin: 0 0 12px; }
+.progress { display: block; height: 17px; }
+.progress::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, #d9c681 var(--progress), rgba(255,255,255,.48) var(--progress)); }
+.progress::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.48); }
+.progress::-moz-range-progress { height: 4px; background: #d9c681; }
+.progress::-webkit-slider-thumb { width: 13px; height: 13px; margin-top: -4.5px; border: 0; background: #fff; }
+.progress::-moz-range-thumb { width: 13px; height: 13px; border: 0; background: #fff; }
+.controlRow { min-height: 48px; }
+.controlGroup:first-child,.controlGroup:last-child { gap: 10px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.controlButton,.controlGroup:last-child .controlButton {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  color: rgba(255,255,255,.86);
+  background: transparent;
+  box-shadow: none;
+}
+.controlButton:hover,.activeControl,.controlGroup:last-child .controlButton:hover,.controlGroup:last-child .activeControl { color: #fff; background: rgba(255,255,255,.1); }
+.controlGroup:first-child .controlButton:first-child { width: 46px; height: 46px; border: 0; border-radius: 8px; color: #eee; background: transparent; box-shadow: none; }
+.controlGroup:first-child .controlButton:first-child:hover { color: #fff; background: rgba(255,255,255,.1); }
+.controlButton svg { width: 26px; height: 26px; }
+.controlButton:has(svg[viewBox="0 0 28 24"]) { width: 40px; }
+.volume { width: 78px; }
+.volume::-webkit-slider-runnable-track,.volume::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.55); }
+.volume::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; border: 0; background: #fff; }
+.volume::-moz-range-thumb { width: 14px; height: 14px; border: 0; background: #fff; }
+.timeReadout { margin-left: 2px; color: rgba(255,255,255,.9); font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.settingsMenu { right: 22px; bottom: 112px; }
+
+@media (max-width: 600px) {
+  .nativeControlCover { height: 96px; }
+  .playerTopBar { height: 56px; padding: 0 10px; }
+  .playerTopButton { width: 42px; height: 42px; }
+  .playerTopButton svg { width: 29px; height: 29px; }
+  .playerTopTitle { gap: 3px; font-size: 12px; }
+  .playerTopTitle strong { font-size: 13px; }
+  .controlPanel { padding: 0 10px 8px; }
+  .progressRow { height: 14px; margin-bottom: 7px; }
+  .progress { height: 14px; }
+  .controlRow { min-height: 42px; }
+  .controlGroup:first-child,.controlGroup:last-child { gap: 1px; }
+  .controlButton,.controlGroup:last-child .controlButton { width: 30px; height: 34px; }
+  .controlGroup:first-child .controlButton:first-child { width: 36px; height: 38px; }
+  .controlButton svg { width: 19px; height: 19px; }
+  .controlButton:has(svg[viewBox="0 0 28 24"]) { width: 28px; }
+  .volume { width: 34px; }
+  .timeReadout { font-size: 9px; }
+  .settingsMenu { right: 10px; bottom: 100px; }
 }
