@@ -181,6 +181,7 @@ export default function AccountWatchExperience() {
       hideServer: "true",
       fullscreenButton: "false",
       chromecast: "false",
+      controls: "false",
     });
     if (mediaType === "tv") {
       params.set("nextButton", "true");
@@ -432,7 +433,6 @@ export default function AccountWatchExperience() {
               window.setTimeout(() => sendCommand("getStatus"), 500);
             }}
           />
-          <div className={styles.nativeControlCover} aria-hidden="true" />
           <div className={styles.playerTopBar}>
             <button className={styles.playerTopButton} type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Player options" aria-expanded={settingsOpen}>
               <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9.2 23.6h14.2a5.2 5.2 0 0 0 .2-10.4A7.8 7.8 0 0 0 8.8 12a5.9 5.9 0 0 0 .4 11.6Z" /></svg>

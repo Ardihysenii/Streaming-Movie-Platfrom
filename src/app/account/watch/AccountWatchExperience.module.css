@@ -578,14 +578,6 @@
 }
 
 /* VidFast-inspired account player: clean picture area with a separate black toolbar strip. */
-.nativeControlCover {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
-  height: 108px;
-  background: #000;
-  pointer-events: none;
-}
 .playerTopBar {
   position: absolute;
   z-index: 4;
@@ -660,7 +652,6 @@
 .settingsMenu { right: 22px; bottom: 112px; }
 
 @media (max-width: 600px) {
-  .nativeControlCover { height: 96px; }
   .playerTopBar { height: 56px; padding: 0 10px; }
   .playerTopButton { width: 42px; height: 42px; }
   .playerTopButton svg { width: 29px; height: 29px; }
