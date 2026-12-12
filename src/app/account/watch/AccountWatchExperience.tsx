@@ -12,6 +12,7 @@ import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
 import styles from "./AccountWatchExperience.module.css";
 
 const VIDFAST_ORIGIN = "https://vidfast.vc";
+const VIDFAST_SERVERS = ["Proxy-01", "Proxy-02", "Proxy-03", "Proxy-04", "Proxy-05", "Proxy-06"];
 const SUBTITLE_LANGUAGES = [
   ["en", "English"], ["sq", "Albanian"], ["ar", "Arabic"], ["de", "German"],
   ["es", "Spanish"], ["fr", "French"], ["it", "Italian"], ["ja", "Japanese"],
@@ -76,6 +77,8 @@ export default function AccountWatchExperience() {
   const [controlsVisible, setControlsVisible] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [subtitleLanguage, setSubtitleLanguage] = useState(settings.subtitleLanguage || "en");
+  const [server, setServer] = useState("auto");
+  const [castState, setCastState] = useState<"idle" | "connecting" | "connected">("idle");
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -114,14 +117,16 @@ export default function AccountWatchExperience() {
       sub: subtitleLanguage,
       hideServer: "true",
       fullscreenButton: "false",
+      chromecast: "false",
     });
     if (mediaType === "tv") {
       params.set("nextButton", "true");
       params.set("autoNext", "true");
     }
+    if (server !== "auto") params.set("server", server);
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${VIDFAST_ORIGIN}${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, settings.autoplayPlayer, subtitleLanguage]);
+  }, [episodeNumber, id, mediaType, resumeAt, seasonNumber, server, settings.autoplayPlayer, subtitleLanguage]);
 
   const sendCommand = useCallback((command: string, values: Record<string, string | number | boolean> = {}) => {
     frameRef.current?.contentWindow?.postMessage({ command, ...values }, VIDFAST_ORIGIN);
@@ -274,6 +279,26 @@ export default function AccountWatchExperience() {
     }
   };
 
+  const handleCast = async () => {
+    type CastConnection = { addEventListener: (type: string, listener: () => void, options?: AddEventListenerOptions) => void };
+    type CastRequest = new (urls: string[]) => { start: () => Promise<CastConnection> };
+    const PresentationRequestConstructor = (window as Window & { PresentationRequest?: CastRequest }).PresentationRequest;
+    if (!PresentationRequestConstructor) return;
+    const castUrl = new URL(playerUrl);
+    castUrl.searchParams.set("autoPlay", "true");
+    setCastState("connecting");
+    try {
+      const connection = await new PresentationRequestConstructor([castUrl.toString()]).start();
+      setCastState("connected");
+      sendCommand("pause");
+      const reset = () => setCastState("idle");
+      connection.addEventListener("close", reset, { once: true });
+      connection.addEventListener("terminate", reset, { once: true });
+    } catch {
+      setCastState("idle");
+    }
+  };
+
   const releaseYear = title?.release_date?.slice(0, 4) ?? "";
   const runtimeLabel = title && title.runtime > 0
     ? [Math.floor(title.runtime / 60) ? `${Math.floor(title.runtime / 60)}h` : "", title.runtime % 60 ? `${title.runtime % 60}m` : ""].filter(Boolean).join(" ")
@@ -363,6 +388,9 @@ export default function AccountWatchExperience() {
                   <input className={styles.volume} type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={(event) => changeVolume(Number(event.target.value))} aria-label="Volume" />
                 </div>
                 <div className={styles.controlGroup}>
+                  <button className={`${styles.controlButton} ${castState === "connected" ? styles.activeControl : ""}`} type="button" onClick={() => void handleCast()} aria-label={castState === "connected" ? "Casting" : castState === "connecting" ? "Connecting to display" : "Cast"} title={castState === "connected" ? "Casting" : "Cast to display"}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 19h.01M3 15a6 6 0 0 1 6 6M3 10a11 11 0 0 1 11 11"/><path d="M5 4h14a2 2 0 0 1 2 2v11h-6"/></svg>
+                  </button>
                   <button className={`${styles.controlButton} ${settingsOpen ? styles.activeControl : ""}`} type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Player settings" aria-expanded={settingsOpen}><PlayerIcon name="settings" /></button>
                   <button className={styles.controlButton} type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}><PlayerIcon name={fullscreen ? "exitFullscreen" : "fullscreen"} /></button>
                 </div>
@@ -374,7 +402,11 @@ export default function AccountWatchExperience() {
                 <label><span>Subtitles</span><select value={subtitleLanguage} onChange={(event) => { setResumeAt(Math.floor(currentTimeRef.current)); setSubtitleLanguage(event.target.value); }}>
                   {SUBTITLE_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                 </select></label>
-                <p>VidFast selects the available stream automatically.</p>
+                <label className={styles.serverSelect}><span>Stream server</span><select value={server} onChange={(event) => { setResumeAt(Math.floor(currentTimeRef.current)); setServer(event.target.value); }}>
+                  <option value="auto">Automatic</option>
+                  {VIDFAST_SERVERS.map((item) => <option key={item} value={item}>{item.replace("-", " ")}</option>)}
+                </select></label>
+                <p>Changing subtitles or servers reconnects at your current position.</p>
               </div>
             ) : null}
           </div>
