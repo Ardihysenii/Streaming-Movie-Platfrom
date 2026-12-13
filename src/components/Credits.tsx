@@ -60,7 +60,10 @@ export function Credits({
   const isShahflix = variant === "shahflix";
   const castRailRef = useRef<HTMLDivElement>(null);
   const scrollCast = (direction: number) => {
-    castRailRef.current?.scrollBy({ left: direction * Math.max(260, castRailRef.current.clientWidth * 0.72), behavior: "smooth" });
+    const rail = castRailRef.current;
+    if (!rail) return;
+    const amount = Math.max(260, rail.clientWidth * 0.72) * direction;
+    rail.scrollBy({ left: amount, behavior: "smooth" });
   };
 
   return (

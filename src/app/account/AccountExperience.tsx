@@ -1597,8 +1597,8 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                 <button type="button" onClick={() => void openCatalogTitle(selectedGenre.preview!, selectedGenre)}>Try again</button>
               ) : null}
             </div>
-          ) : (
-            <section className={styles.catalogHome} aria-label="Browse movies and series">
+          ) : null}
+            <section className={styles.catalogHome} aria-label="Browse movies and series" aria-hidden={selectedGenre ? true : undefined} inert={selectedGenre ? true : undefined}>
               {activeSection !== "search" ? (
                 <>
                   <section
@@ -1775,7 +1775,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                 </section>
               ) : null}
             </section>
-          )}
         </div>
       </div>
     </main>
