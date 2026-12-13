@@ -2752,7 +2752,7 @@
   background-image: none;
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome::before {
-  background: radial-gradient(ellipse 132% 118% at 92% 0%, rgba(35,59,93,.68) 0%, rgba(29,45,67,.38) 48%, rgba(24,24,24,0) 100%);
+  background: radial-gradient(ellipse 132% 118% at 92% 0%, rgba(var(--home-hero-ambient-rgb, 35, 59, 93), .84) 0%, rgba(var(--home-hero-ambient-rgb, 35, 59, 93), .5) 48%, rgba(24,24,24,0) 100%);
   content: "";
   height: min(calc(78svh + 194px), 1074px);
   inset: -94px 0 auto;
@@ -2760,6 +2760,7 @@
   mask-image: linear-gradient(180deg, #000 0%, #000 83%, transparent 100%);
   pointer-events: none;
   position: absolute;
+  transition: background .45s ease;
   z-index: -1;
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar {
@@ -2772,6 +2773,12 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 20px rgba(0,0,0,.35);
+}
+@media (min-width: 769px) {
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homepageShelves { gap: 2px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homepageShelves > .homepageShelf { margin: 0; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homepageShelves .posterCaption > span,
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homepageShelves .continueCaption > span { display: none; }
 }
 @media (max-width: 900px) {
   .accountLanding .appMainHome { padding-top: 84px; }

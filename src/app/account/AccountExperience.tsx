@@ -722,10 +722,9 @@ export default function AccountExperience() {
   }, [homeHeroKey, isMobileViewport]);
 
   useEffect(() => {
-    if (!isMobileViewport) return;
     const artworkUrl = homeHeroTitle?.backdropUrl ?? homeHeroTitle?.posterUrl;
     if (!homeHeroKey) return;
-    if (mobileHeroInitialTitleKeyRef.current && !mobileHeroInitialColorReadyRef.current) {
+    if (isMobileViewport && mobileHeroInitialTitleKeyRef.current && !mobileHeroInitialColorReadyRef.current) {
       if (homeHeroKey !== mobileHeroInitialTitleKeyRef.current) return;
       mobileHeroInitialColorReadyRef.current = true;
     }
