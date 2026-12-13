@@ -113,7 +113,30 @@ function sendLandingPage(req, res) {
 
 function forwardedHeaders(req) {
   const headers = new Headers();
-  for (const name of ["accept", "accept-language", "content-type", "range", "if-range", "if-none-match", "if-modified-since", "user-agent", "referer", "origin"]) {
+  for (const name of [
+    "accept",
+    "accept-language",
+    "content-type",
+    "range",
+    "if-range",
+    "if-none-match",
+    "if-modified-since",
+    "user-agent",
+    "referer",
+    "origin",
+    "rsc",
+    "next-action",
+    "next-router-state-tree",
+    "next-router-prefetch",
+    "next-router-segment-prefetch",
+    "next-url",
+    "x-nextjs-data",
+    "x-requested-with",
+    "sec-fetch-dest",
+    "sec-fetch-mode",
+    "sec-fetch-site",
+    "sec-fetch-user",
+  ]) {
     const value = req.headers[name];
     if (typeof value === "string") headers.set(name, value);
   }
