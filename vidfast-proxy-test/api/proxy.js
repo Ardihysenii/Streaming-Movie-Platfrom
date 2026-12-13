@@ -101,6 +101,16 @@ function getProxyOrigin(req) {
   return `${proto}://${host}`;
 }
 
+function sendLandingPage(req, res) {
+  const origin = getProxyOrigin(req);
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VidFast test proxy</title><style>html{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080a0e;color:#f5f6f8;font:16px/1.6 system-ui,sans-serif}.card{width:min(620px,calc(100% - 40px));padding:32px;border:1px solid #30343c;border-radius:20px;background:#12151b;box-sizing:border-box}h1{margin:0 0 8px;font-size:25px}p{color:#b5bdc9}a{color:#fff}code{color:#c5d1e1}.examples{display:grid;gap:10px;margin-top:22px}.examples a{padding:12px 14px;border-radius:10px;background:#202630;text-decoration:none}.examples a:hover{background:#2a3441}</style></head><body><main class="card"><h1>VidFast test proxy is running</h1><p>Open a supported movie or episode route to load the player through this test deployment.</p><div class="examples"><a href="${origin}/movie/27205?autoPlay=true">Movie example · Inception</a><a href="${origin}/tv/66732/1/1?autoPlay=true">Series example · Stranger Things S1 E1</a></div><p>Routes use <code>/movie/{TMDB-or-IMDb-ID}</code> or <code>/tv/{TMDB-or-IMDb-ID}/{season}/{episode}</code>.</p></main></body></html>`;
+  res.setHeader("content-type", "text/html; charset=utf-8");
+  res.setHeader("cache-control", "no-store");
+  res.status(200);
+  if (req.method === "HEAD") res.end();
+  else res.send(html);
+}
+
 function forwardedHeaders(req) {
   const headers = new Headers();
   for (const name of ["accept", "accept-language", "content-type", "range", "if-range", "if-none-match", "if-modified-since", "user-agent", "referer", "origin"]) {
@@ -151,7 +161,8 @@ export default async function handler(req, res) {
 
   const path = requestedPath(req);
   if (!path) {
-    res.status(404).send("Proxy path not found");
+    if (req.method === "GET" || req.method === "HEAD") sendLandingPage(req, res);
+    else res.status(404).send("Proxy path not found");
     return;
   }
 
