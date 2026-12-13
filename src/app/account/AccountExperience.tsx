@@ -1379,7 +1379,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
             </nav>
           ) : null}
 
-          {selectedGenre && featuredTitle ? (
+          {selectedGenre && featuredTitle && accountHeaderPortalTarget ? createPortal(
             <div className={styles.titlePage}>
               <button
                 type="button"
@@ -1598,7 +1598,8 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                   />
                 </div>
               ) : null}
-            </div>
+            </div>,
+            accountHeaderPortalTarget
           ) : selectedGenre ? (
             <div className={styles.loadingPanel} aria-live="polite">
               <div className={styles.loadingMark} />

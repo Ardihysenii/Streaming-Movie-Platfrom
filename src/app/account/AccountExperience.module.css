@@ -406,8 +406,8 @@
   .titlePage { padding-top: 0; }
 }
 
-/* keep the details sheet at shahflix's 850px width */
-.titlePage > * { margin-left: auto; margin-right: auto; max-width: 850px; }
+/* details sheet spans the full width */
+.titlePage > * { margin-left: auto; margin-right: auto; max-width: none; }
 
 .movieHero {
   background-color: #101113;
@@ -3508,7 +3508,7 @@
 /* ---- title page: You may like shelf ---- */
 .youMayLikeSection {
   margin: 0 auto;
-  max-width: 850px;
+  max-width: none;
   padding: 8px 86.4px 28px;
   width: 100%;
 }
