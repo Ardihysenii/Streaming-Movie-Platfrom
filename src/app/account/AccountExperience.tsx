@@ -225,17 +225,17 @@ function AccountShelfRail({
   );
 }
 
-export default function AccountExperience() {
+export default function AccountExperience({ initialSearch = "" }: { initialSearch?: string }) {
   const { setSettingsOpen } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
-  const [activeSection, setActiveSection] = useState("home");
+  const [activeSection, setActiveSection] = useState(initialSearch ? "search" : "home");
   const [mobileNavOpen, setMobileNavOpen] = useState(true);
-  const [mobileDockTab, setMobileDockTab] = useState<"home" | "browse" | "search">("home");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [mobileDockTab, setMobileDockTab] = useState<"home" | "browse" | "search">(initialSearch ? "search" : "home");
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [email, setEmail] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
@@ -1272,7 +1272,7 @@ export default function AccountExperience() {
                     }}
                   >
                     {searchOpen ? (
-                      <form className={styles.headerSearchForm} action="/search/" method="get" role="search">
+                      <form className={styles.headerSearchForm} action="/account/search/" method="get" role="search">
                         <input
                           className={styles.headerSearchInput}
                         ref={headerSearchInputRef}
@@ -1322,7 +1322,7 @@ export default function AccountExperience() {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
                   <span>Search</span>
                 </button>
-                <form ref={mobileDockSearchFormRef} className={`${styles.mobileDockSearchForm} ${searchOpen ? styles.mobileDockSearchFormOpen : ""}`} action="/search/" method="get" role="search" aria-hidden={!searchOpen}>
+                <form ref={mobileDockSearchFormRef} className={`${styles.mobileDockSearchForm} ${searchOpen ? styles.mobileDockSearchFormOpen : ""}`} action="/account/search/" method="get" role="search" aria-hidden={!searchOpen}>
                   <button type="button" className={styles.mobileDockSearchBack} onClick={() => toggleAccountSearch()} aria-label="Close search" tabIndex={searchOpen ? undefined : -1}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                   </button>

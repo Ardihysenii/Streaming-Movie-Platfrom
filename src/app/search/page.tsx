@@ -21,6 +21,21 @@ export default function SearchPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/account", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (!active || !payload?.user) return;
+        const q = new URLSearchParams(window.location.search).get("q");
+        window.location.replace(q ? `/account/search/?q=${encodeURIComponent(q)}` : "/account/search/");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const initial = params.get("q") ?? "";
     const type = params.get("type");
