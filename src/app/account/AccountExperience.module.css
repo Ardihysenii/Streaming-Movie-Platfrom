@@ -3374,3 +3374,31 @@
   box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.12);
   transform: scale(1);
 }
+
+@media (max-width: 768px) {
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay,
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle),
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle.is-saved) {
+    flex: 1 1 0;
+    height: 40px;
+    max-width: none;
+    min-height: 40px;
+    min-width: 0;
+    padding: 0 12px;
+    width: auto;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroPlay { font-size: 15px; }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle),
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle.is-saved) {
+    background: rgba(112,112,112,.92);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-size: 14px;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle):hover {
+    background: rgba(112,112,112,.92);
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) .homeHeroMyList:global(.wishlist-toggle):active {
+    background: rgba(112,112,112,.92);
+  }
+}
