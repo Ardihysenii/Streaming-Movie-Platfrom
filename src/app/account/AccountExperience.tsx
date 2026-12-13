@@ -1555,15 +1555,6 @@ export default function AccountExperience() {
                       ) : homeHeroTitle && homeHeroDetails[homeHeroKey] ? <h1 className={styles.homeHeroMobileFallbackTitle}>{homeHeroTitle.title}</h1> : null}
                       {homeHeroTitle ? (
                         <>
-                          <p className={`${styles.homeHeroMeta} ${styles.homeHeroMobileMeta}`}>
-                            <span className={styles.homeHeroMobileMetaType}>{homeHeroTitle.mediaType === "tv" ? "TV Show" : "Movie"}</span>
-                            {homeHeroTitle.genres.slice(0, 3).map((genre, index) => (
-                              <Fragment key={`${homeHeroKey}:mobile-meta:${index}`}>
-                                <span aria-hidden="true">·</span>
-                                <span>{genre}</span>
-                              </Fragment>
-                            ))}
-                          </p>
                           <p className={styles.homeHeroMeta}>
                             {homeHeroMetaItems.map((item, index) => (
                               <Fragment key={`${homeHeroKey}:meta:${index}`}>
