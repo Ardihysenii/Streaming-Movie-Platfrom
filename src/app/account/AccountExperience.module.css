@@ -3602,11 +3602,21 @@
 @media (min-width: 721px) {
   /* details opens as a sheet sliding up from the bottom */
   .titlePage {
-    animation: titlePageSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: titlePageSlideUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+  }
+  .titlePageClosing {
+    animation: titlePageSlideDown 0.56s cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
   }
   @keyframes titlePageSlideUp {
-    from { opacity: 0.4; transform: translateY(100%); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0.5; transform: translate3d(0, 100%, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes titlePageSlideDown {
+    from { opacity: 1; transform: translate3d(0, 0, 0); }
+    to { opacity: 0.5; transform: translate3d(0, 100%, 0); }
   }
 
   .titlePage .accountCredits {

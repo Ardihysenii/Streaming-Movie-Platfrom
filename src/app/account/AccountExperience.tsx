@@ -230,6 +230,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const { setSettingsOpen } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
+  const [titlePageClosing, setTitlePageClosing] = useState(false);
   const [youMayLike, setYouMayLike] = useState<AccountTitle[]>([]);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
@@ -279,6 +280,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const mobileDockSearchInputRef = useRef<HTMLInputElement | null>(null);
   const accountSearchResultsRef = useRef<HTMLElement | null>(null);
   const featureRequest = useRef<AbortController | null>(null);
+  const titlePageCloseTimer = useRef<number | null>(null);
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
@@ -347,6 +349,10 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     return () => {
       delete document.documentElement.dataset.accountHome;
       delete document.body.dataset.accountHome;
+      if (titlePageCloseTimer.current !== null) {
+        window.clearTimeout(titlePageCloseTimer.current);
+        titlePageCloseTimer.current = null;
+      }
       featureRequest.current?.abort();
       episodeRequest.current?.abort();
       clearHeroIdleTimer();
@@ -664,6 +670,11 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   }, []);
 
   const clearFeature = useCallback(() => {
+    if (titlePageCloseTimer.current !== null) {
+      window.clearTimeout(titlePageCloseTimer.current);
+      titlePageCloseTimer.current = null;
+    }
+    setTitlePageClosing(false);
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
@@ -673,7 +684,28 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     setError("");
   }, []);
 
+  const closeTitlePage = useCallback(() => {
+    if (!window.matchMedia("(min-width: 721px)").matches) {
+      clearFeature();
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return;
+    }
+
+    if (titlePageCloseTimer.current !== null) return;
+    setTitlePageClosing(true);
+    titlePageCloseTimer.current = window.setTimeout(() => {
+      titlePageCloseTimer.current = null;
+      clearFeature();
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }, 560);
+  }, [clearFeature]);
+
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
+    if (titlePageCloseTimer.current !== null) {
+      window.clearTimeout(titlePageCloseTimer.current);
+      titlePageCloseTimer.current = null;
+    }
+    setTitlePageClosing(false);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (activeSection === "search") {
       setSearchOpen(false);
@@ -1383,15 +1415,12 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
           ) : null}
 
           {selectedGenre && featuredTitle && accountHeaderPortalTarget ? createPortal(
-            <div className={styles.titlePage}>
+            <div className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}>
               <button
                 type="button"
                 className={styles.titleBackButton}
                 aria-label="Back to browsing"
-                onClick={() => {
-                  clearFeature();
-                  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-                }}
+                onClick={closeTitlePage}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
               </button>
