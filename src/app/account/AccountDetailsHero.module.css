@@ -320,6 +320,12 @@
   padding: 8px 86.4px 0;
 }
 
+@media (min-width: 721px) {
+  .synopsis .movieSummary { max-height: none; max-width: none; }
+  .synopsis .movieMeta { color: rgba(255, 255, 255, 0.72); font-size: 14px; gap: 16px; }
+  .synopsis .movieOverview { -webkit-line-clamp: 4; max-width: 700px; }
+}
+
 .compactCopy { pointer-events: auto; }
 
 .compactCopy .titleLockup { transform: translateY(var(--idle-title-y)); }

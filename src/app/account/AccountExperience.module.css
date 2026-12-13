@@ -3567,24 +3567,45 @@
   white-space: nowrap;
 }
 
-/* ---- title page: cast section matches shahflix ---- */
-.accountCredits {
-  margin: 0 auto;
-  max-width: 850px;
-  padding: 0 86.4px 40px;
-  width: 100%;
-}
-.accountCredits :global(.credits-section--shahflix .credits-heading h2) {
-  color: rgba(255, 255, 255, 0.96);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.6;
-  margin: 0;
-}
-.accountCredits :global(.credits-subtitle) {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 12px;
-  margin: 2px 0 14px;
+/* ---- title page: cast section matches the rest of the page (desktop) ---- */
+@media (min-width: 721px) {
+  /* details opens as a sheet sliding up from the bottom */
+  .titlePage {
+    animation: titlePageSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes titlePageSlideUp {
+    from { opacity: 0.4; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .titlePage .accountCredits {
+    margin: 28px auto 0;
+    padding: 0 86.4px 28px;
+  }
+  .accountCredits :global(.credits-section--shahflix .credits-heading) {
+    margin-bottom: 14px;
+    padding-left: 0;
+  }
+  .accountCredits :global(.credits-section--shahflix .credits-heading::before) {
+    display: none;
+  }
+  .accountCredits :global(.credits-section--shahflix .credits-heading h2) {
+    color: rgba(255, 255, 255, 0.96);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: normal;
+    line-height: 1.6;
+    margin: 0;
+  }
+  .accountCredits :global(.credits-section--shahflix .credits-subtitle) {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+    margin: 2px 0 0;
+  }
+  .accountCredits :global(.credits-layout--shahflix .credit-cast) { gap: 12px; }
+  .accountCredits :global(.credits-layout--shahflix .credit-person) { flex: 0 0 clamp(92px, 6.6vw, 116px); }
+  .accountCredits :global(.credits-layout--shahflix .credit-person h3) { font-size: 0.74rem; margin: 8px 0 2px; }
+  .accountCredits :global(.credits-layout--shahflix .credit-person p) { font-size: 0.64rem; }
 }
 
 @media (max-width: 720px) {
