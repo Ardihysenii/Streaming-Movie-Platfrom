@@ -3668,3 +3668,15 @@
   /* My List action matches shahflix (130x40) */
   .myListButton:global(.wishlist-toggle) { width: 130px; }
 }
+@media (min-width: 769px) {
+  .appFrameSelected .titlePage > .episodesSection { background: transparent; }
+  .appFrameSelected .titlePage > .movieHero {
+    box-shadow: 0 36px 64px -22px rgba(0,0,0,.92);
+  }
+  .appFrameSelected .titlePage > .movieHero::after {
+    background:
+      linear-gradient(90deg, rgba(5,6,8,.38) 0%, rgba(5,6,8,.08) 58%, rgba(5,6,8,.18) 100%),
+      linear-gradient(0deg, rgba(5,6,8,.6) 0%, transparent 48%, rgba(5,6,8,.13) 100%),
+      linear-gradient(180deg, transparent 72%, rgba(0,0,0,.5) 90%, rgba(0,0,0,.94) 100%);
+  }
+}
