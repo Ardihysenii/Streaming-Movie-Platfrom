@@ -608,6 +608,30 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
   };
 }
 
+export async function loadRelatedAccountTitles(title: AccountTitle, signal?: AbortSignal): Promise<AccountTitle[]> {
+  const path = `/${title.mediaType}/${title.id}`;
+  const fetchPage = (kind: "recommendations" | "similar") => tmdb<TmdbPage>(`${path}/${kind}`, { page: "1" }, signal)
+    .catch((error) => {
+      if (signal?.aborted) throw error;
+      return { results: [] };
+    });
+  const [recommended, similar] = await Promise.all([
+    fetchPage("recommendations"),
+    fetchPage("similar"),
+  ]);
+  if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
+
+  const seen = new Set<number>([title.id]);
+  return [...(recommended.results ?? []), ...(similar.results ?? [])]
+    .filter((item) => {
+      if (!item.id || item.adult || !item.poster_path || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    })
+    .map((item) => toAccountTitle(item, title.mediaType))
+    .slice(0, 14);
+}
+
 export async function loadSeriesEpisodes(
   seriesId: number,
   seasonNumber: number,

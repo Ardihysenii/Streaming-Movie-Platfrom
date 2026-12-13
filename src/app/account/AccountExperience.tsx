@@ -18,6 +18,7 @@ import {
   loadNetflixSeries,
   loadTrendingToday,
   loadSeriesEpisodes,
+  loadRelatedAccountTitles,
   searchAccountTitles,
   loadTitleByImdbId,
   loadTitleDetails,
@@ -229,6 +230,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const { setSettingsOpen } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
+  const [youMayLike, setYouMayLike] = useState<AccountTitle[]>([]);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
   const [activeSection, setActiveSection] = useState(initialSearch ? "search" : "home");
@@ -727,21 +729,22 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     setSearchQuery("");
   };
 
-  const youMayLike = useMemo(() => {
-    if (!featuredTitle) return [];
-    const wantedGenres = new Set(featuredTitle.genres.map((genre) => genre.toLowerCase()));
-    const pool: AccountTitle[] = [];
-    for (const shelf of genreShelves) {
-      if (wantedGenres.has(shelf.genre.label.toLowerCase())) pool.push(...shelf.titles);
+  useEffect(() => {
+    if (!featuredTitle) {
+      setYouMayLike([]);
+      return;
     }
-    if (!pool.length) for (const shelf of genreShelves) pool.push(...shelf.titles);
-    const seen = new Set<number>();
-    return pool.filter((title) => {
-      if (title.id === featuredTitle.id || seen.has(title.id)) return false;
-      seen.add(title.id);
-      return true;
-    }).slice(0, 14);
-  }, [featuredTitle, genreShelves]);
+    const controller = new AbortController();
+    setYouMayLike([]);
+    loadRelatedAccountTitles(featuredTitle, controller.signal)
+      .then((titles) => {
+        if (!controller.signal.aborted) setYouMayLike(titles);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setYouMayLike([]);
+      });
+    return () => controller.abort();
+  }, [featuredTitle]);
 
   const visibleNewReleases = useMemo(
     () => (mediaFilter === "all" ? newReleases : newReleases.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
