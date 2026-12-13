@@ -18,6 +18,7 @@ import {
   loadNetflixSeries,
   loadTrendingToday,
   loadSeriesEpisodes,
+  searchAccountTitles,
   loadTitleByImdbId,
   loadTitleDetails,
   loadTopMovies,
@@ -256,6 +257,9 @@ export default function AccountExperience() {
   const [homeTrailerReady, setHomeTrailerReady] = useState(false);
   const [homeTrailerMuted, setHomeTrailerMuted] = useState(true);
   const [genreShelves, setGenreShelves] = useState<AccountGenreShelf[]>([]);
+  const [accountSearchResults, setAccountSearchResults] = useState<AccountTitle[]>([]);
+  const [accountSearchLoading, setAccountSearchLoading] = useState(false);
+  const [accountSearchError, setAccountSearchError] = useState("");
   const [loadingTopMovies, setLoadingTopMovies] = useState(true);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [loadingTitle, setLoadingTitle] = useState(false);
@@ -268,6 +272,7 @@ export default function AccountExperience() {
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [episodeError, setEpisodeError] = useState("");
   const desktopSearchExpanderRef = useRef<HTMLDivElement | null>(null);
+  const accountSearchResultsRef = useRef<HTMLElement | null>(null);
   const featureRequest = useRef<AbortController | null>(null);
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
@@ -351,6 +356,7 @@ export default function AccountExperience() {
     if (!searchOpen) return;
     const closeSearchOnOutsideClick = (event: PointerEvent) => {
       if (desktopSearchExpanderRef.current?.contains(event.target as Node)) return;
+      if (accountSearchResultsRef.current?.contains(event.target as Node)) return;
       setSearchOpen(false);
       setSearchQuery("");
       setActiveSection((section) => section === "search" ? "home" : section);
@@ -572,6 +578,41 @@ export default function AccountExperience() {
   }, [sortMode]);
 
   useEffect(() => {
+    const query = searchQuery.trim();
+    if (activeSection !== "search" || !query) {
+      setAccountSearchResults([]);
+      setAccountSearchLoading(false);
+      setAccountSearchError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    setAccountSearchResults([]);
+    setAccountSearchLoading(true);
+    setAccountSearchError("");
+    const timer = window.setTimeout(() => {
+      searchAccountTitles(query, controller.signal)
+        .then((results) => {
+          if (!controller.signal.aborted) setAccountSearchResults(results);
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted) {
+            setAccountSearchResults([]);
+            setAccountSearchError(reason instanceof Error ? reason.message : "Search is unavailable right now.");
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setAccountSearchLoading(false);
+        });
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeSection, searchQuery]);
+
+  useEffect(() => {
     fetch("/api/account", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
@@ -592,6 +633,12 @@ export default function AccountExperience() {
 
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (activeSection === "search") {
+      setSearchOpen(false);
+      setSearchQuery("");
+      setActiveSection("home");
+      setMobileDockTab("home");
+    }
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
@@ -611,7 +658,7 @@ export default function AccountExperience() {
     } finally {
       if (!controller.signal.aborted) setLoadingTitle(false);
     }
-  }, []);
+  }, [activeSection]);
 
   const chooseMedia = (filter: AccountMediaFilter, section: string, nextSort: AccountSortMode = "popular") => {
     setMediaFilter(filter);
@@ -641,18 +688,6 @@ export default function AccountExperience() {
     if (opening) setSearchQuery("");
     clearFeature();
   };
-
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-  const visibleShelves = genreShelves
-    .map((shelf) => {
-      const titles = shelf.titles.filter((title) => (
-        (mediaFilter === "all" || title.mediaType === mediaFilter)
-        && (!normalizedSearch || title.title.toLowerCase().includes(normalizedSearch))
-      ));
-      return { ...shelf, titles: mediaFilter === "all" ? titles.slice(0, 8) : titles.slice(0, 8) };
-    })
-    .filter((shelf) => (activeSection !== "anime" || shelf.genre.id === "anime")
-      && (!normalizedSearch || shelf.genre.label.toLowerCase().includes(normalizedSearch) || shelf.titles.length > 0));
 
   const visibleNewReleases = useMemo(
     () => (mediaFilter === "all" ? newReleases : newReleases.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
@@ -1197,6 +1232,7 @@ export default function AccountExperience() {
                     className={`${styles.desktopSearchExpander} ${searchOpen ? styles.desktopSearchExpanderOpen : ""}`}
                     onBlurCapture={(event) => {
                       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+                      if (accountSearchResultsRef.current?.contains(event.relatedTarget as Node | null)) return;
                       setSearchOpen(false);
                       setSearchQuery("");
                       setActiveSection((section) => section === "search" ? "home" : section);
@@ -1602,31 +1638,34 @@ export default function AccountExperience() {
                 </div>
               )}
               {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
-              {activeSection === "search" ? visibleShelves.map((shelf) => (
-                <section className={activeSection === "search" ? styles.genreShelf : `${styles.genreShelf} ${styles.homeGenreShelf}`} key={shelf.genre.id} aria-labelledby={`genre-${shelf.genre.id}`}>
+              {activeSection === "search" ? (
+                <section ref={accountSearchResultsRef} className={styles.genreShelf} aria-labelledby="account-search-results-heading">
                   <div className={styles.shelfHeading}>
                     <div>
-                      <span>{shelf.genre.eyebrow}</span>
-                      <h2 id={`genre-${shelf.genre.id}`}>{shelf.genre.label}</h2>
+                      <span>SEARCH THE CATALOG</span>
+                      <h2 id="account-search-results-heading">{searchQuery.trim() ? `Results for “${searchQuery.trim()}”` : "Search titles"}</h2>
                     </div>
-                    <span className={styles.shelfNote}>{shelf.titles.length ? `${shelf.titles.length} SELECTED` : "CURATING"}</span>
+                    <span className={styles.shelfNote}>{accountSearchLoading ? "SEARCHING" : accountSearchResults.length ? `${accountSearchResults.length} TITLES` : "MOVIES · SERIES · ANIME"}</span>
                   </div>
-                  <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || (loadingCatalog ? 4 : 0)} label={`${shelf.genre.label} titles`}>
-                    {shelf.titles.map((title) => (
-                      <button type="button" className={styles.posterCard} key={title.mediaType + title.id} onClick={() => void openCatalogTitle(title, cardGenre({ ...shelf.genre, artworkUrl: null, previewTitle: title.title, preview: title }))}>
-                        <span className={styles.posterFrame}>
-                          {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
-                          <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
-                        </span>
-                        <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
-                      </button>
-                    ))}
-                    {loadingCatalog && shelf.titles.length === 0 ? Array.from({ length: 4 }, (_, index) => <span className={styles.posterSkeleton} key={index} />) : null}
-                    {!shelf.titles.length && !loadingCatalog ? <p className={styles.shelfEmpty}>More picks are on the way.</p> : null}
-                  </AccountShelfRail>
+                  {accountSearchError ? <p className={styles.catalogError} role="alert">{accountSearchError}</p> : null}
+                  {!searchQuery.trim() ? <p className={styles.shelfEmpty}>Type a movie, series, or anime title to search.</p> : null}
+                  {accountSearchLoading ? <p className={styles.shelfEmpty} role="status">Searching titles…</p> : null}
+                  {!accountSearchLoading && searchQuery.trim() && !accountSearchError && !accountSearchResults.length ? <p className={styles.shelfEmpty}>No titles found. Try another search.</p> : null}
+                  {accountSearchResults.length ? (
+                    <AccountShelfRail className={styles.posterRail} itemCount={accountSearchResults.length} label="Search results">
+                      {accountSearchResults.map((title) => (
+                        <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))}>
+                          <span className={styles.posterFrame}>
+                            {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                            <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
+                          </span>
+                          <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+                        </button>
+                      ))}
+                    </AccountShelfRail>
+                  ) : null}
                 </section>
-              )) : null}
-              {activeSection === "search" && !visibleShelves.length && !loadingCatalog ? <p className={styles.catalogError}>No titles match that search.</p> : null}
+              ) : null}
             </section>
           )}
         </div>

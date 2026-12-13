@@ -292,6 +292,21 @@ export async function loadTopMovies(signal?: AbortSignal, mediaFilter: AccountMe
   return mediaFilter === "all" ? titles.sort((a, b) => b.popularity - a.popularity) : titles;
 }
 
+export async function searchAccountTitles(query: string, signal?: AbortSignal): Promise<AccountTitle[]> {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) return [];
+  const [movies, series] = await Promise.all([
+    tmdb<TmdbPage>("/search/movie", { query: cleanQuery, page: "1", include_adult: "false" }, signal),
+    tmdb<TmdbPage>("/search/tv", { query: cleanQuery, page: "1", include_adult: "false" }, signal),
+  ]);
+  return [
+    ...(movies.results ?? []).filter((item) => !item.adult && item.poster_path).map((item) => toAccountTitle(item, "movie")),
+    ...(series.results ?? []).filter((item) => !item.adult && item.poster_path).map((item) => toAccountTitle(item, "tv")),
+  ]
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, 40);
+}
+
 export async function loadTrendingToday(signal?: AbortSignal): Promise<AccountTitle[]> {
   const pages = await Promise.all([1, 2].map((page) => tmdb<TmdbPage>("/trending/all/day", { include_adult: "false", page: String(page) }, signal)));
   return pages.flatMap((page) => page.results ?? [])

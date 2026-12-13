@@ -1512,7 +1512,7 @@
 }
 .posterCaption b {
   color: rgba(248,246,242,.88);
-  font-size: clamp(.67rem, .8vw, .84rem);
+  font-size: clamp(.75rem, .88vw, .95rem);
   font-weight: 620;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3002,7 +3002,7 @@
   .accountLanding .posterFrame,
   .accountLanding .posterOverlay { border-radius: 9px; }
   .accountLanding .posterCaption { gap: 4px; padding: 8px 1px 0; }
-  .accountLanding .posterCaption b { font-size: 12px; }
+  .accountLanding .posterCaption b { font-size: 13px; }
   .accountLanding .posterCaption > span { font-size: 10px; }
   .accountLanding .mobileTopTenPoster { border: 1px solid rgba(255,255,255,.12); }
   .accountLanding .mobileTopTenBadge {
