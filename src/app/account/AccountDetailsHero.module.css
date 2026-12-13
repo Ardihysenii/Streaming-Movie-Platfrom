@@ -1,33 +1,38 @@
+/* Details view - matches shahflix.net details page
+   Desktop: centered 850px sheet on #181818, 594px hero with bottom vignette
+   Mobile:  211px banner, content stacked below on #000 */
+
+.detailsShell {
+  background: #181818;
+  position: relative;
+  width: 100%;
+}
+
 .hero {
-  background-color: #08090b;
+  background-color: #000;
   background-position: center;
   background-size: cover;
-  height: 100vh;
-  height: 100svh;
-  height: 100dvh;
+  border-radius: 12px 12px 0 0;
+  height: 594px;
   isolation: isolate;
-  min-height: 640px;
   overflow: hidden;
   position: relative;
   width: 100%;
 }
 
-.hero::before {
-  background:
-    linear-gradient(90deg, rgba(2,4,10,.9) 0%, rgba(2,4,10,.58) 29%, rgba(2,4,10,.12) 56%, rgba(2,4,10,.56) 100%),
-    linear-gradient(0deg, rgba(2,4,10,.76) 0%, transparent 35%, rgba(2,4,10,.18) 76%, rgba(2,4,10,.42) 100%);
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-}
-
+/* bottom vignette: fades the backdrop into the page */
 .hero::after {
-  background: linear-gradient(180deg, transparent 0%, rgba(8,9,11,.32) 42%, #0c0d0f 100%);
-  bottom: -1px;
+  background: linear-gradient(
+    to top,
+    #181818 0%,
+    rgba(24, 24, 24, 0.82) 20%,
+    rgba(24, 24, 24, 0.52) 44%,
+    rgba(24, 24, 24, 0.24) 68%,
+    rgba(24, 24, 24, 0) 100%
+  );
+  bottom: 0;
   content: "";
-  height: clamp(150px, 27vh, 300px);
+  height: 226px;
   left: 0;
   pointer-events: none;
   position: absolute;
@@ -54,67 +59,63 @@
 .trailerVisible { opacity: 1; }
 
 .heroContent {
-  inset: 0;
+  bottom: 32px;
+  left: 0;
   pointer-events: none;
   position: absolute;
+  right: 0;
   z-index: 3;
+  padding: 0 86.4px;
 }
-
-.movieCopy { pointer-events: auto; }
 
 .movieCopy {
-  color: #fff;
-  left: clamp(28px, 6vw, 110px);
-  max-width: min(43vw, 680px);
-  position: absolute;
-  top: 48%;
-  transform: translateY(-50%);
+  color: rgba(255, 255, 255, 0.96);
+  max-width: 690px;
+  pointer-events: auto;
 }
 
+.heroMain { min-width: 0; }
+
 .heroRating {
-  color: rgba(255,255,255,.84);
-  font-size: clamp(.68rem, .82vw, .86rem);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: clamp(0.68rem, 0.82vw, 0.86rem);
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   margin: 0 0 20px;
 }
 
 .heroRating strong { color: #ffe08a; font-size: 1.1em; }
-.heroRating span { color: rgba(255,255,255,.68); }
+.heroRating span { color: rgba(255, 255, 255, 0.68); }
 
 .genreEyebrow {
-  color: rgba(255,255,255,.9);
-  font-size: clamp(.63rem, .78vw, .82rem);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(0.63rem, 0.78vw, 0.82rem);
   font-weight: 750;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   margin: 0 0 12px;
   text-transform: uppercase;
 }
 
 .titleLockup {
-  align-items: stretch;
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
   max-width: 100%;
-  transition: transform 720ms cubic-bezier(.2,.72,.18,1);
+  transition: transform 720ms cubic-bezier(0.2, 0.72, 0.18, 1);
   width: fit-content;
 }
 
-.heroMain { min-width: 0; }
-
 .featuredStudio {
   align-items: center;
-  align-self: center;
-  color: rgba(255,255,255,.92);
+  color: rgba(255, 255, 255, 0.92);
   display: flex;
-  justify-content: center;
   margin: 0 0 7px;
   max-width: 60%;
   min-height: 24px;
 }
 
 .featuredStudio img {
-  filter: drop-shadow(0 2px 8px rgba(0,0,0,.55));
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
   max-height: 30px;
   max-width: 148px;
   object-fit: contain;
@@ -122,24 +123,21 @@
 }
 
 .featuredStudio span {
-  font-size: .66rem;
+  font-size: 0.66rem;
   font-weight: 800;
-  letter-spacing: .12em;
-  text-align: center;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .titleTagline {
-  align-self: center;
-  color: rgba(245,237,213,.88);
-  font-size: clamp(.68rem, .86vw, .9rem);
+  color: rgba(245, 237, 213, 0.88);
+  font-size: clamp(0.68rem, 0.86vw, 0.9rem);
   font-weight: 600;
-  letter-spacing: .15em;
+  letter-spacing: 0.15em;
   line-height: 1.4;
   margin: 8px 0 0;
   max-width: 100%;
-  text-align: center;
-  text-shadow: 0 3px 18px rgba(0,0,0,.72);
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.72);
   text-transform: uppercase;
 }
 
@@ -149,30 +147,29 @@
   font-size: clamp(3rem, 6.2vw, 7.4rem);
   font-stretch: condensed;
   font-weight: 900;
-  letter-spacing: -.025em;
-  line-height: .88;
+  letter-spacing: -0.025em;
+  line-height: 0.88;
   margin: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  text-shadow: 0 6px 36px rgba(0,0,0,.56);
+  text-shadow: 0 6px 36px rgba(0, 0, 0, 0.56);
   text-transform: uppercase;
 }
 
 .movieTitleLogo {
-  align-self: center;
   display: block;
-  filter: drop-shadow(0 5px 24px rgba(0,0,0,.65));
+  filter: drop-shadow(0 5px 24px rgba(0, 0, 0, 0.65));
   height: auto;
-  max-height: clamp(64px, 14vh, 176px);
-  max-width: min(43vw, 660px);
+  max-height: 83px;
+  max-width: min(43vw, 400px);
   object-fit: contain;
-  object-position: center;
+  object-position: left;
   width: auto;
 }
 
 .movieMeta {
   align-items: center;
-  color: rgba(255,255,255,.75);
+  color: rgba(255, 255, 255, 0.75);
   display: flex;
   flex-wrap: wrap;
   font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
@@ -184,53 +181,44 @@
 }
 
 .movieMeta > span + span::before {
-  color: rgba(255,255,255,.2);
+  color: rgba(255, 255, 255, 0.2);
   content: "|";
-  font-size: .7rem;
+  font-size: 0.7rem;
   font-weight: 200;
   margin: 0 0 0 12px;
 }
 
 .movieSummary {
   max-height: 230px;
-  max-width: min(36vw, 520px);
+  max-width: 580px;
   overflow: hidden;
-  transition: max-height 620ms cubic-bezier(.2,.72,.18,1), opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
+  transition: max-height 620ms cubic-bezier(0.2, 0.72, 0.18, 1), opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
 }
 
 .movieOverview {
-  color: rgba(255,255,255,.85);
+  color: rgba(255, 255, 255, 0.85);
   display: -webkit-box;
   font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 16px;
+  font-size: 18.4px;
   font-weight: 400;
   line-height: 1.6;
   margin: 15px 0 0;
   max-width: 580px;
   overflow: hidden;
-  text-shadow: 0 4px 12px rgba(0,0,0,.8);
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
 
-.titleRule {
-  background: linear-gradient(90deg, rgba(237,25,59,.76), rgba(237,25,59,.34) 72%, transparent);
-  box-shadow: 0 0 12px rgba(237,25,59,.12);
-  height: 2px;
-  margin: 20px 0 17px;
-  max-height: 12px;
-  max-width: min(34vw, 470px);
-  overflow: hidden;
-  transition: max-height 520ms ease, margin 520ms ease, opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
-  width: 92%;
-}
+/* decorative rule from the old design - not part of the shahflix details page */
+.titleRule { display: none; }
 
 .heroButtons {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: clamp(24px, 3.2vh, 38px);
+  gap: 4px;
+  margin-top: 16px;
 }
 
 .playButton,
@@ -242,55 +230,66 @@
   cursor: pointer;
   display: inline-flex;
   font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 14px;
   font-weight: 600;
   gap: 8px;
   height: 40px;
   justify-content: center;
   min-height: 40px;
   text-decoration: none;
-  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .playButton {
-  background: rgba(255,255,255,.96);
+  background: rgba(255, 255, 255, 0.96);
   border: 0;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
   color: #0b0b0b;
   font-size: 16px;
   min-width: 110px;
   padding: 0 22px;
 }
 
-.playButton:hover,
-.myListButton:global(.wishlist-toggle):hover,
-.episodesButton:hover {
+.playButton:hover {
+  box-shadow: 0 0 0 1px #fff, inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
   transform: scale(1.07);
 }
+
+.playButton:active { transform: scale(1); }
 
 .playButton svg { fill: currentColor; height: 16.8px; width: 16.8px; }
 
 .myListButton:global(.wishlist-toggle) {
   backdrop-filter: blur(18px) saturate(1.6);
-  background: rgba(25,27,32,.62);
-  border: .8px solid rgba(255,255,255,.28);
-  box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.12);
+  background: rgba(25, 27, 32, 0.62);
+  border: 0.8px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 14px;
   padding: 0 16px;
   width: 110px;
 }
 
+.myListButton:global(.wishlist-toggle):hover {
+  background: rgba(35, 38, 44, 0.76);
+  border-color: transparent;
+  box-shadow: none;
+  transform: scale(1.07);
+}
+
+.myListButton:global(.wishlist-toggle):active { transform: scale(1); }
+
 .episodesButton {
   backdrop-filter: blur(18px) saturate(1.6);
-  background: rgba(25,27,32,.62);
-  border: .8px solid rgba(255,255,255,.28);
-  box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.12);
+  background: rgba(25, 27, 32, 0.62);
+  border: 0.8px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 14px;
   padding: 0 16px;
   width: 110px;
 }
+
+.episodesButton:hover { transform: scale(1.07); }
 
 .myListButton:global(.wishlist-toggle).is-saved { color: #fff; }
 
@@ -316,12 +315,9 @@
 
 .heroActionArea { position: relative; }
 
-.compactCopy {
-  pointer-events: auto;
-}
+.compactCopy { pointer-events: auto; }
 
 .compactCopy .titleLockup { transform: translateY(var(--idle-title-y)); }
-.compactCopy .titleRule,
 .compactCopy .movieSummary {
   opacity: 0;
   visibility: hidden;
@@ -330,21 +326,21 @@
 }
 
 @media (max-width: 900px) {
-  .movieCopy { max-width: 45vw; }
+  .heroContent { padding: 0 48px; }
+  .hero { height: 520px; }
 }
 
 @media (max-width: 720px) {
+  .detailsShell { background: #000; }
+
+  /* mobile: short banner on top, copy flows below it */
   .hero {
-    height: 100svh;
-    height: 100dvh;
-    min-height: 780px;
+    border-radius: 0;
+    height: 211px;
+    min-height: 0;
   }
 
-  .hero::before {
-    background:
-      linear-gradient(90deg, rgba(2,4,10,.58), rgba(2,4,10,.15)),
-      linear-gradient(0deg, rgba(2,4,10,.96) 0%, rgba(2,4,10,.84) 36%, rgba(2,4,10,.22) 78%, rgba(2,4,10,.4) 100%);
-  }
+  .hero::after { display: none; }
 
   .trailerFrame {
     height: max(100%, 56.25vw);
@@ -352,24 +348,23 @@
     width: max(100%, 177.78vh);
   }
 
-
-  .heroContent { inset: 0; }
-
-  .movieCopy {
-    left: 7vw;
-    max-width: 86vw;
-    top: auto;
-    transform: none;
-    bottom: max(32px, env(safe-area-inset-bottom));
+  .heroContent {
+    bottom: auto;
+    margin-top: 16px;
+    padding: 0 12px;
+    position: static;
   }
 
-  .heroRating { margin-bottom: 12px; }
-  .genreEyebrow { margin-bottom: 9px; }
+  .movieCopy {
+    max-width: none;
+    padding: 0;
+  }
+
   .movieTitle { font-size: clamp(2.8rem, 11vw, 5.2rem); }
-  .movieTitleLogo { max-height: 13vh; max-width: 86vw; }
+  .movieTitleLogo { max-height: 40px; max-width: 87px; }
   .featuredStudio { margin-bottom: 6px; min-height: 20px; }
   .featuredStudio img { max-height: 23px; max-width: 112px; }
-  .titleTagline { font-size: .61rem; letter-spacing: .11em; margin-top: 6px; }
+  .titleTagline { font-size: 0.61rem; letter-spacing: 0.11em; margin-top: 6px; }
 
   .movieMeta {
     align-items: center;
@@ -379,17 +374,15 @@
   }
 
   .movieMeta > span + span::before { margin: 0 0 0 12px; }
-  .movieSummary { max-width: 86vw; }
-  .movieOverview { font-size: 16px; line-height: 1.6; margin-top: 11px; -webkit-line-clamp: 3; }
-  .titleRule { margin: 14px 0 12px; max-width: 80vw; }
-  .heroButtons { gap: 9px; margin-top: 18px; }
-}
+  .movieSummary { max-width: none; }
+  .movieOverview { font-size: 12.48px; line-height: 1.45; margin-top: 11px; -webkit-line-clamp: 4; }
+  .heroButtons { gap: 6px; margin-top: 14px; }
 
-@media (min-width: 1024px) {
-  .movieOverview { font-size: 1.15rem; }
+  .playButton { flex: 1 1 100%; height: 42px; font-size: 15.2px; font-weight: 700; }
+  .myListButton:global(.wishlist-toggle), .episodesButton { flex: 1 1 0; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .trailerFrame, .playButton, .myListButton:global(.wishlist-toggle), .episodesButton,
-  .titleLockup, .titleRule, .movieSummary, .episodeItem { transition: none; }
+  .titleLockup, .movieSummary { transition: none; }
 }

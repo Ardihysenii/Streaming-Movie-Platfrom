@@ -1357,14 +1357,17 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
           {selectedGenre && featuredTitle ? (
             <div className={styles.titlePage}>
               <div
-                className={heroStyles.hero}
-                ref={heroViewportRef}
-                style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(90deg,rgba(8,8,9,.76) 0%,rgba(8,8,9,.42) 42%,rgba(8,8,9,.03) 100%),linear-gradient(0deg,rgba(8,8,9,.66) 0%,transparent 58%),url("${featuredTitle.backdropUrl}")` } : undefined}
+                className={heroStyles.detailsShell}
                 onPointerMove={handleHeroPointerMove}
                 onFocusCapture={handleHeroFocus}
                 onBlurCapture={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) scheduleHeroIdleTimer();
                 }}
+              >
+              <div
+                className={heroStyles.hero}
+                ref={heroViewportRef}
+                style={featuredTitle.backdropUrl ? { backgroundImage: `url("${featuredTitle.backdropUrl}")` } : undefined}
               >
                 {featuredTitle.trailerKey && trailerStarted ? (
                   <iframe
@@ -1378,6 +1381,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                     aria-hidden="true"
                   />
                 ) : null}
+              </div>
                 <div className={heroStyles.heroContent}>
                   <section className={`${heroStyles.movieCopy} ${heroCompact ? heroStyles.compactCopy : ""}`} aria-label={`${featuredTitle.title} details`}>
                     <div className={heroStyles.heroMain}>
