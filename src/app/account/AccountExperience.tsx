@@ -394,6 +394,25 @@ export default function AccountExperience() {
   }, [searchOpen]);
 
   useEffect(() => {
+    if (!searchOpen) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const updateKeyboardInset = () => {
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      root.style.setProperty("--account-dock-kb-inset", `${Math.round(inset)}px`);
+    };
+    updateKeyboardInset();
+    vv.addEventListener("resize", updateKeyboardInset);
+    vv.addEventListener("scroll", updateKeyboardInset);
+    return () => {
+      vv.removeEventListener("resize", updateKeyboardInset);
+      vv.removeEventListener("scroll", updateKeyboardInset);
+      root.style.removeProperty("--account-dock-kb-inset");
+    };
+  }, [searchOpen]);
+
+  useEffect(() => {
     setEpisodes([]);
     setEpisodeError("");
     setEpisodeSeason(featuredTitle?.seasons?.[0]?.seasonNumber ?? (featuredTitle?.mediaType === "tv" ? 1 : null));
