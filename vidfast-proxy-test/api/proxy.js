@@ -122,8 +122,6 @@ function forwardedHeaders(req) {
     "if-none-match",
     "if-modified-since",
     "user-agent",
-    "referer",
-    "origin",
     "rsc",
     "next-action",
     "next-router-state-tree",
@@ -139,6 +137,18 @@ function forwardedHeaders(req) {
   ]) {
     const value = req.headers[name];
     if (typeof value === "string") headers.set(name, value);
+  }
+
+  headers.set("origin", UPSTREAM_ORIGIN);
+  const incomingReferer = req.headers.referer;
+  try {
+    const refererUrl = new URL(typeof incomingReferer === "string" ? incomingReferer : "/", UPSTREAM_ORIGIN);
+    const playerPath = /^\/(?:movie|tv)\//.test(refererUrl.pathname)
+      ? `${refererUrl.pathname}${refererUrl.search}`
+      : "/";
+    headers.set("referer", `${UPSTREAM_ORIGIN}${playerPath}`);
+  } catch {
+    headers.set("referer", `${UPSTREAM_ORIGIN}/`);
   }
   return headers;
 }
