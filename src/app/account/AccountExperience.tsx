@@ -1158,7 +1158,7 @@ export default function AccountExperience() {
   }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre]);
 
   return (
-    <main className={styles.accountBackdrop} style={ambientStyle}>
+    <main className={`${styles.accountBackdrop} ${!selectedGenre && activeSection !== "search" ? styles.accountBackdropHome : ""}`} style={ambientStyle}>
       <div className={`${styles.appFrame} ${!selectedGenre ? styles.accountLanding : ""} ${activeSection !== "search" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
