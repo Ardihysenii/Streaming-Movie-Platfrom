@@ -1281,44 +1281,45 @@ export default function AccountExperience() {
                 </div>
               </header>
               <nav className={`${styles.mobileBottomDock} ${searchOpen ? styles.mobileBottomDockSearchOpen : ""}`} aria-label="Quick navigation">
-                <button type="button" className={mobileDockTab === "home" ? styles.mobileDockActive : ""} onClick={() => {
+                <button type="button" className={`${mobileDockTab === "home" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => {
                   chooseMedia("all", "home");
                   setSearchQuery("");
                   window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-                }} aria-label="Home" aria-current={mobileDockTab === "home" ? "page" : undefined}>
+                }} aria-label="Home" aria-current={mobileDockTab === "home" ? "page" : undefined} aria-hidden={searchOpen} tabIndex={searchOpen ? -1 : undefined}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
                   <span>Home</span>
                 </button>
-                <button type="button" className={mobileDockTab === "browse" ? styles.mobileDockActive : ""} onClick={() => {
+                <button type="button" className={`${mobileDockTab === "browse" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => {
                   setSearchOpen(false);
                   setSearchQuery("");
                   if (activeSection === "search") chooseMedia("all", "home");
                   setMobileDockTab("browse");
                   window.requestAnimationFrame(() => document.getElementById("account-mobile-navigation")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-                }} aria-label="Browse categories" aria-current={mobileDockTab === "browse" ? "page" : undefined}>
+                }} aria-label="Browse categories" aria-current={mobileDockTab === "browse" ? "page" : undefined} aria-hidden={searchOpen} tabIndex={searchOpen ? -1 : undefined}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" /><rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" /></svg>
                   <span>Browse</span>
                 </button>
-                {searchOpen ? (
-                  <form ref={mobileDockSearchFormRef} className={styles.mobileDockSearchForm} action="/search/" method="get" role="search">
-                    <input
-                      ref={mobileDockSearchInputRef}
-                      name="q"
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Search titles..."
-                      aria-label="Search titles"
-                    />
-                    <button type="submit" className={styles.mobileDockSearchSubmit} aria-label="Submit search">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
-                    </button>
-                  </form>
-                ) : (
-                  <button type="button" className={mobileDockTab === "search" ? styles.mobileDockActive : ""} onClick={() => toggleAccountSearch()} aria-label="Search" aria-current={mobileDockTab === "search" ? "page" : undefined}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
-                    <span>Search</span>
+                <button type="button" className={`${mobileDockTab === "search" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => toggleAccountSearch()} aria-label="Search" aria-current={mobileDockTab === "search" ? "page" : undefined} aria-hidden={searchOpen} tabIndex={searchOpen ? -1 : undefined}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                  <span>Search</span>
+                </button>
+                <form ref={mobileDockSearchFormRef} className={`${styles.mobileDockSearchForm} ${searchOpen ? styles.mobileDockSearchFormOpen : ""}`} action="/search/" method="get" role="search" aria-hidden={!searchOpen}>
+                  <button type="button" className={styles.mobileDockSearchBack} onClick={() => toggleAccountSearch()} aria-label="Close search" tabIndex={searchOpen ? undefined : -1}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                   </button>
-                )}
+                  <input
+                    ref={mobileDockSearchInputRef}
+                    name="q"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Search titles..."
+                    aria-label="Search titles"
+                    tabIndex={searchOpen ? undefined : -1}
+                  />
+                  <button type="submit" className={styles.mobileDockSearchSubmit} aria-label="Submit search" tabIndex={searchOpen ? undefined : -1}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                  </button>
+                </form>
               </nav>
             </div>, accountHeaderPortalTarget
           ) : null}

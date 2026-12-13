@@ -3082,10 +3082,26 @@
   .accountLanding .desktopSearchExpanderOpen { display: none; }
   .accountLanding .mobileBottomDock {
     box-sizing: border-box;
-    transition: width .28s cubic-bezier(.16,1,.3,1);
+    transition: width .35s cubic-bezier(.16,1,.3,1), gap .35s cubic-bezier(.16,1,.3,1);
     width: 164px;
   }
-  .accountLanding .mobileBottomDockSearchOpen { width: min(342px, calc(100vw - 24px)); }
+  .accountLanding .mobileBottomDockSearchOpen {
+    gap: 0;
+    width: min(420px, calc(100vw - 24px));
+  }
+  .accountLanding .mobileBottomDock button {
+    transition: color .2s ease, opacity .25s ease, transform .35s cubic-bezier(.16,1,.3,1), width .35s cubic-bezier(.16,1,.3,1), min-width .35s cubic-bezier(.16,1,.3,1), margin .35s cubic-bezier(.16,1,.3,1), padding .35s cubic-bezier(.16,1,.3,1);
+  }
+  .accountLanding .mobileBottomDock .mobileDockItemCollapsed {
+    margin: 0;
+    min-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    padding: 0;
+    pointer-events: none;
+    transform: scale(.3);
+    width: 0;
+  }
   .accountLanding .mobileDockSearchForm {
     align-items: center;
     background: rgba(0,0,0,.3);
@@ -3093,10 +3109,21 @@
     border-radius: 24px;
     box-sizing: border-box;
     display: flex;
-    flex: 1 1 auto;
+    flex: 0 0 0;
     height: 44px;
     min-width: 0;
+    opacity: 0;
     overflow: hidden;
+    padding: 0;
+    transform: scale(.86);
+    visibility: hidden;
+    transition: opacity .3s ease .05s, transform .35s cubic-bezier(.16,1,.3,1), flex-basis .35s cubic-bezier(.16,1,.3,1);
+  }
+  .accountLanding .mobileDockSearchFormOpen {
+    flex: 1 1 auto;
+    opacity: 1;
+    transform: scale(1);
+    visibility: visible;
   }
   .accountLanding .mobileDockSearchForm input {
     background: transparent;
@@ -3107,9 +3134,22 @@
     font: 400 14px Montserrat, Outfit, Inter, system-ui, sans-serif;
     min-width: 0;
     outline: 0;
-    padding: 0 0 0 14px;
+    padding: 0 4px;
   }
   .accountLanding .mobileDockSearchForm input::placeholder { color: rgba(255,255,255,.6); opacity: 1; }
+  .accountLanding .mobileBottomDock button.mobileDockSearchBack {
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: none;
+    color: rgba(255,255,255,.78);
+    flex: 0 0 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 8px;
+    width: 38px;
+  }
+  .accountLanding .mobileBottomDock button.mobileDockSearchBack svg { height: 20px; width: 20px; }
   .accountLanding .mobileBottomDock button.mobileDockSearchSubmit {
     background: transparent;
     border: 0;
