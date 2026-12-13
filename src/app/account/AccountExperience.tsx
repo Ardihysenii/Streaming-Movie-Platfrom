@@ -1549,6 +1549,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                 <section className={`inner-page-content ${styles.youMayLikeSection}`} aria-labelledby="account-you-may-like-title">
                   <header className={styles.youMayLikeHeader}>
                     <h2 id="account-you-may-like-title">You may like</h2>
+                    <p className={styles.youMayLikeSubtitle}>More titles like this one</p>
                   </header>
                   <div className={styles.youMayLikeRail}>
                     {youMayLike.map((title) => (

@@ -399,6 +399,7 @@
   overscroll-behavior: contain;
   position: fixed;
   z-index: 60;
+  padding-top: 30px;
 }
 
 @media (max-width: 720px) {
@@ -3642,3 +3643,28 @@
 }
 .titleBackButton:hover { background: rgba(30, 30, 30, 0.6); }
 .titleBackButton svg { fill: none; height: 20px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 20px; }
+
+/* ---- exact shahflix details metrics (desktop) ---- */
+.youMayLikeSubtitle {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  margin: 2px 0 0;
+}
+@media (min-width: 721px) {
+  /* recommendations: 154px cards in a wrapping grid, 14px gaps (shahflix) */
+  .youMayLikeRail {
+    gap: 14px;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, 154px);
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+  /* cast cards: 154px wide, 3:4 portraits (shahflix) */
+  .accountCredits :global(.credits-layout--shahflix .credit-person) { flex: 0 0 154px; }
+  .accountCredits :global(.credits-layout--shahflix .credit-cast) { gap: 14px; }
+  /* episode rows: 164px thumbnail column, 136px rows (shahflix) */
+  .episodeCard { grid-template-columns: 46px 164px minmax(0, 1fr); }
+  .episodesList { --episode-row-height: 136px; }
+  /* My List action matches shahflix (130x40) */
+  .myListButton:global(.wishlist-toggle) { width: 130px; }
+}
