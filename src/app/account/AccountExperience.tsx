@@ -1372,6 +1372,17 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
 
           {selectedGenre && featuredTitle ? (
             <div className={styles.titlePage}>
+              <button
+                type="button"
+                className={styles.titleBackButton}
+                aria-label="Back to browsing"
+                onClick={() => {
+                  clearFeature();
+                  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+              </button>
               <div
                 className={heroStyles.detailsShell}
                 onPointerMove={handleHeroPointerMove}

@@ -392,10 +392,17 @@
 }
 
 .titlePage {
-  background: #181818;
+  background: #0a0a0a;
+  inset: 0;
   min-width: 0;
-  overflow: visible;
-  padding-top: 30px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  position: fixed;
+  z-index: 60;
+}
+
+@media (max-width: 720px) {
+  .titlePage { padding-top: 0; }
 }
 
 /* keep the details sheet at shahflix's 850px width */
@@ -3587,3 +3594,24 @@
   .accountCredits { padding: 0 24px 32px; }
   .accountCredits :global(.credits-section--shahflix .credits-heading h2) { font-size: 24px; }
 }
+
+.titleBackButton {
+  align-items: center;
+  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: rgba(255, 255, 255, 0.25) 0 0 0 1px, rgba(255, 255, 255, 0.12) 0 0 0 0.5px inset;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  height: 36px;
+  justify-content: center;
+  left: 12px;
+  position: fixed;
+  top: 12px;
+  width: 36px;
+  z-index: 70;
+}
+.titleBackButton:hover { background: rgba(30, 30, 30, 0.6); }
+.titleBackButton svg { fill: none; height: 20px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 20px; }
