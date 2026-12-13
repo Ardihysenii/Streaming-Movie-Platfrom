@@ -284,10 +284,10 @@ export default function AccountExperience() {
   const homeTrailerPlayerRef = useRef<AccountYouTubePlayer | null>(null);
   const homeTrailerMutedRef = useRef(true);
   const homeHeroGenerationRef = useRef(0);
-  const mobileHeroInitialSelectionMadeRef = useRef(false);
-  const mobileHeroSkipPersistRef = useRef(false);
-  const mobileHeroInitialTitleKeyRef = useRef("");
-  const mobileHeroInitialColorReadyRef = useRef(false);
+  const homeHeroInitialSelectionMadeRef = useRef(false);
+  const homeHeroSkipPersistRef = useRef(false);
+  const homeHeroInitialTitleKeyRef = useRef("");
+  const homeHeroInitialColorReadyRef = useRef(false);
   const homeHeroAmbientHueRef = useRef<number | null>(null);
   const homeHeroPreviousHueRef = useRef<number | null>(null);
   const homeHeroAmbientTitleKeyRef = useRef("");
@@ -719,12 +719,14 @@ export default function AccountExperience() {
   const cachedHomeHeroTitle = homeHeroDetails[homeHeroKey];
   const homeHeroTitle = homeHeroBaseTitle ? cachedHomeHeroTitle ?? homeHeroBaseTitle : null;
   useEffect(() => {
-    if (!isMobileViewport || !mobileHeroLeadReady || loadingTopMovies || homeHeroDisplayTitles.length < 2 || mobileHeroInitialSelectionMadeRef.current) return;
-    mobileHeroInitialSelectionMadeRef.current = true;
-    const storageKey = "midsnack:mobile-home-hero-last-title";
+    if (!mobileHeroLeadReady || loadingTopMovies || homeHeroDisplayTitles.length < 2 || homeHeroInitialSelectionMadeRef.current) return;
+    homeHeroInitialSelectionMadeRef.current = true;
+    const storageKey = "midsnack:home-hero-last-title";
     let previousTitleKey = "";
     try {
-      previousTitleKey = window.localStorage.getItem(storageKey) ?? "";
+      previousTitleKey = window.localStorage.getItem(storageKey)
+        || window.localStorage.getItem("midsnack:mobile-home-hero-last-title")
+        || "";
     } catch {
       // Continue with a random starting title when browser storage is unavailable.
     }
@@ -733,8 +735,8 @@ export default function AccountExperience() {
       .filter((candidate) => candidate.key !== previousTitleKey);
     const choices = candidates.length ? candidates : homeHeroDisplayTitles.map((title, index) => ({ index, key: `${title.mediaType}:${title.id}` }));
     const selected = choices[Math.floor(Math.random() * choices.length)];
-    mobileHeroInitialTitleKeyRef.current = selected.key;
-    mobileHeroSkipPersistRef.current = true;
+    homeHeroInitialTitleKeyRef.current = selected.key;
+    homeHeroSkipPersistRef.current = true;
     setHomeHeroIndex(selected.index);
     try {
       window.localStorage.setItem(storageKey, selected.key);
@@ -744,31 +746,32 @@ export default function AccountExperience() {
   }, [homeHeroDisplayTitles, isMobileViewport, loadingTopMovies, mobileHeroLeadReady]);
 
   useEffect(() => {
-    if (mobileHeroSkipPersistRef.current) {
-      mobileHeroSkipPersistRef.current = false;
+    if (homeHeroSkipPersistRef.current) {
+      homeHeroSkipPersistRef.current = false;
       return;
     }
-    if (!isMobileViewport || !mobileHeroInitialSelectionMadeRef.current || !homeHeroKey) return;
+    if (!homeHeroInitialSelectionMadeRef.current || !homeHeroKey) return;
     try {
-      window.localStorage.setItem("midsnack:mobile-home-hero-last-title", homeHeroKey);
+      window.localStorage.setItem("midsnack:home-hero-last-title", homeHeroKey);
     } catch {
       // Keep the hero functional when browser storage is unavailable.
     }
-  }, [homeHeroKey, isMobileViewport]);
+  }, [homeHeroKey]);
 
   useEffect(() => {
     const artworkUrl = homeHeroTitle?.backdropUrl ?? homeHeroTitle?.posterUrl;
     if (!homeHeroKey) return;
-    if (isMobileViewport && mobileHeroInitialTitleKeyRef.current && !mobileHeroInitialColorReadyRef.current) {
-      if (homeHeroKey !== mobileHeroInitialTitleKeyRef.current) return;
-      mobileHeroInitialColorReadyRef.current = true;
+    if (homeHeroInitialTitleKeyRef.current && !homeHeroInitialColorReadyRef.current) {
+      if (homeHeroKey !== homeHeroInitialTitleKeyRef.current) return;
+      homeHeroInitialColorReadyRef.current = true;
     }
     const titleChanged = homeHeroAmbientTitleKeyRef.current !== homeHeroKey;
     if (titleChanged) {
       let previousHue = homeHeroAmbientHueRef.current;
       if (previousHue === null) {
         try {
-          const savedHueValue = window.localStorage.getItem("midsnack:mobile-home-hero-last-hue");
+          const savedHueValue = window.localStorage.getItem("midsnack:home-hero-last-hue")
+            ?? window.localStorage.getItem("midsnack:mobile-home-hero-last-hue");
           const savedHue = savedHueValue === null ? null : Number(savedHueValue);
           previousHue = savedHue !== null && Number.isFinite(savedHue) ? savedHue : null;
         } catch {
@@ -781,7 +784,7 @@ export default function AccountExperience() {
       homeHeroAmbientHueRef.current = fallbackHue;
       setHomeHeroAmbientRgb(heroRgbFromHue(fallbackHue));
       try {
-        window.localStorage.setItem("midsnack:mobile-home-hero-last-hue", String(fallbackHue));
+        window.localStorage.setItem("midsnack:home-hero-last-hue", String(fallbackHue));
       } catch {
         // The title-based color still updates when browser storage is unavailable.
       }
@@ -837,7 +840,7 @@ export default function AccountExperience() {
           homeHeroAmbientHueRef.current = sampledHue;
           setHomeHeroAmbientRgb(sampledRgb);
           try {
-            window.localStorage.setItem("midsnack:mobile-home-hero-last-hue", String(sampledHue));
+            window.localStorage.setItem("midsnack:home-hero-last-hue", String(sampledHue));
           } catch {
             // Keep the current artwork-matched color without persistent storage.
           }
@@ -999,9 +1002,10 @@ export default function AccountExperience() {
 
   const cardGenre = (genre: AccountGenreCard) => genre;
   const ambientImage = featuredTitle?.backdropUrl ?? null;
-  const ambientStyle: CSSProperties = ambientImage
-    ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` }
-    : {};
+  const ambientStyle = {
+    "--home-hero-ambient-rgb": homeHeroAmbientRgb,
+    ...(ambientImage ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` } : {}),
+  } as CSSProperties;
   const wishlistMovie = useMemo<Movie | null>(() => featuredTitle ? ({
     id: featuredTitle.id,
     tmdb_id: featuredTitle.id,
@@ -1481,7 +1485,7 @@ export default function AccountExperience() {
               ) : null}
             </div>
           ) : (
-            <section className={styles.catalogHome} aria-label="Browse movies and series" style={{ "--home-hero-ambient-rgb": homeHeroAmbientRgb } as CSSProperties}>
+            <section className={styles.catalogHome} aria-label="Browse movies and series">
               {activeSection !== "search" ? (
                 <>
                   <section

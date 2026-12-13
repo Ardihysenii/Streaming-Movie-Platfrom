@@ -47,7 +47,7 @@
   z-index: -1;
 }
 .accountBackdropHome::after {
-  background: radial-gradient(90vw 720px at 100% 0%, rgba(155, 231, 207, .447) 0%, rgba(0, 0, 0, 0) 100%);
+  background: radial-gradient(90vw 720px at 100% 0%, rgba(var(--home-hero-ambient-rgb, 155, 231, 207), .447) 0%, rgba(0, 0, 0, 0) 100%);
   z-index: 0;
 }
 
