@@ -1796,6 +1796,7 @@
   padding: 0 0 0 14px;
   width: 0;
 }
+.headerSearchForm { display: flex; flex: 1 1 auto; height: 100%; min-width: 0; }
 .headerSearchInput::placeholder { color: rgba(255,255,255,.46); opacity: 1; }
 .headerSearchInput:focus { border: 0; outline: none; }
 .notificationControl { position: relative; }
@@ -3075,6 +3076,53 @@
     position: absolute;
     width: 3px;
   }
+}
+
+@media (max-width: 768px) {
+  .accountLanding .desktopSearchExpanderOpen { display: none; }
+  .accountLanding .mobileBottomDock {
+    box-sizing: border-box;
+    transition: width .28s cubic-bezier(.16,1,.3,1);
+    width: 164px;
+  }
+  .accountLanding .mobileBottomDockSearchOpen { width: min(342px, calc(100vw - 24px)); }
+  .accountLanding .mobileDockSearchForm {
+    align-items: center;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 24px;
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 1 auto;
+    height: 44px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .accountLanding .mobileDockSearchForm input {
+    background: transparent;
+    border: 0;
+    caret-color: #fff;
+    color: #fff;
+    flex: 1 1 auto;
+    font: 400 14px Montserrat, Outfit, Inter, system-ui, sans-serif;
+    min-width: 0;
+    outline: 0;
+    padding: 0 0 0 14px;
+  }
+  .accountLanding .mobileDockSearchForm input::placeholder { color: rgba(255,255,255,.6); opacity: 1; }
+  .accountLanding .mobileBottomDock button.mobileDockSearchSubmit {
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: none;
+    color: #fff;
+    flex: 0 0 42px;
+    height: 42px;
+    min-width: 42px;
+    padding: 9px;
+    width: 42px;
+  }
+  .accountLanding .mobileBottomDock button.mobileDockSearchSubmit svg { height: 22px; width: 22px; }
 }
 
 @media (max-width: 768px) {

@@ -272,6 +272,9 @@ export default function AccountExperience() {
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [episodeError, setEpisodeError] = useState("");
   const desktopSearchExpanderRef = useRef<HTMLDivElement | null>(null);
+  const headerSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const mobileDockSearchFormRef = useRef<HTMLFormElement | null>(null);
+  const mobileDockSearchInputRef = useRef<HTMLInputElement | null>(null);
   const accountSearchResultsRef = useRef<HTMLElement | null>(null);
   const featureRequest = useRef<AbortController | null>(null);
   const episodeRequest = useRef<AbortController | null>(null);
@@ -356,9 +359,11 @@ export default function AccountExperience() {
     if (!searchOpen) return;
     const closeSearchOnOutsideClick = (event: PointerEvent) => {
       if (desktopSearchExpanderRef.current?.contains(event.target as Node)) return;
+      if (mobileDockSearchFormRef.current?.contains(event.target as Node)) return;
       if (accountSearchResultsRef.current?.contains(event.target as Node)) return;
       setSearchOpen(false);
       setSearchQuery("");
+      setMobileDockTab("home");
       setActiveSection((section) => section === "search" ? "home" : section);
     };
     document.addEventListener("pointerdown", closeSearchOnOutsideClick, true);
@@ -380,6 +385,13 @@ export default function AccountExperience() {
       document.removeEventListener("scroll", updateHeaderScrollState, true);
     };
   }, []);
+
+  useEffect(() => {
+    if (searchOpen) {
+      if (window.matchMedia("(max-width: 768px)").matches) mobileDockSearchInputRef.current?.focus();
+      else headerSearchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   useEffect(() => {
     setEpisodes([]);
@@ -681,12 +693,10 @@ export default function AccountExperience() {
   };
 
   const toggleAccountSearch = () => {
-    const opening = activeSection !== "search" || !searchOpen;
+    const opening = !searchOpen;
     setSearchOpen(opening);
-    setActiveSection(opening ? "search" : "home");
     setMobileDockTab(opening ? "search" : "home");
-    if (opening) setSearchQuery("");
-    clearFeature();
+    setSearchQuery("");
   };
 
   const visibleNewReleases = useMemo(
@@ -1243,14 +1253,17 @@ export default function AccountExperience() {
                     }}
                   >
                     {searchOpen ? (
-                      <input
-                        className={styles.headerSearchInput}
-                        value={searchQuery}
-                        onChange={(event) => setSearchQuery(event.target.value)}
-                        placeholder="Search titles..."
-                        aria-label="Search titles"
-                        autoFocus
-                      />
+                      <form className={styles.headerSearchForm} action="/search/" method="get" role="search">
+                        <input
+                          className={styles.headerSearchInput}
+                        ref={headerSearchInputRef}
+                          name="q"
+                          value={searchQuery}
+                          onChange={(event) => setSearchQuery(event.target.value)}
+                          placeholder="Search titles..."
+                          aria-label="Search titles"
+                        />
+                      </form>
                     ) : null}
                     <button type="button" className={`${styles.headerIconButton} ${styles.desktopSearchItem}`} onClick={toggleAccountSearch} aria-label={searchOpen ? "Close search" : "Search"}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
@@ -1267,7 +1280,7 @@ export default function AccountExperience() {
                   </button>
                 </div>
               </header>
-              <nav className={styles.mobileBottomDock} aria-label="Quick navigation">
+              <nav className={`${styles.mobileBottomDock} ${searchOpen ? styles.mobileBottomDockSearchOpen : ""}`} aria-label="Quick navigation">
                 <button type="button" className={mobileDockTab === "home" ? styles.mobileDockActive : ""} onClick={() => {
                   chooseMedia("all", "home");
                   setSearchQuery("");
@@ -1277,6 +1290,8 @@ export default function AccountExperience() {
                   <span>Home</span>
                 </button>
                 <button type="button" className={mobileDockTab === "browse" ? styles.mobileDockActive : ""} onClick={() => {
+                  setSearchOpen(false);
+                  setSearchQuery("");
                   if (activeSection === "search") chooseMedia("all", "home");
                   setMobileDockTab("browse");
                   window.requestAnimationFrame(() => document.getElementById("account-mobile-navigation")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1284,10 +1299,26 @@ export default function AccountExperience() {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" /><rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" /></svg>
                   <span>Browse</span>
                 </button>
-                <button type="button" className={mobileDockTab === "search" ? styles.mobileDockActive : ""} onClick={() => toggleAccountSearch()} aria-label="Search" aria-current={mobileDockTab === "search" ? "page" : undefined}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
-                  <span>Search</span>
-                </button>
+                {searchOpen ? (
+                  <form ref={mobileDockSearchFormRef} className={styles.mobileDockSearchForm} action="/search/" method="get" role="search">
+                    <input
+                      ref={mobileDockSearchInputRef}
+                      name="q"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Search titles..."
+                      aria-label="Search titles"
+                    />
+                    <button type="submit" className={styles.mobileDockSearchSubmit} aria-label="Submit search">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                    </button>
+                  </form>
+                ) : (
+                  <button type="button" className={mobileDockTab === "search" ? styles.mobileDockActive : ""} onClick={() => toggleAccountSearch()} aria-label="Search" aria-current={mobileDockTab === "search" ? "page" : undefined}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
+                    <span>Search</span>
+                  </button>
+                )}
               </nav>
             </div>, accountHeaderPortalTarget
           ) : null}
