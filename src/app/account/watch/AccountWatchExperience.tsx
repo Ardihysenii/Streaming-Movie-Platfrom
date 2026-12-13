@@ -12,12 +12,17 @@ import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
 import accountStyles from "../AccountExperience.module.css";
 import styles from "./AccountWatchExperience.module.css";
 
+const BINGEAPI_ORIGIN = "https://bingeapi.st";
 const VIDFAST_ORIGIN = "https://vidfast.vc";
 const VIDFAST_PROXY_ORIGIN = process.env.NEXT_PUBLIC_VIDFAST_PROXY_ORIGIN?.replace(/\/+$/, "");
+const configuredPlayerProvider = process.env.NEXT_PUBLIC_ACCOUNT_PLAYER_PROVIDER?.trim().toLowerCase();
+type AccountPlayerProvider = "bingeapi" | "vidfast";
 type WatchDetails = MovieDetails | SeriesDetails;
 type PlayerMessage = {
+  source?: string;
   type?: string;
   event?: string;
+  info?: unknown;
   data?: Record<string, unknown>;
   status?: Record<string, unknown>;
   [key: string]: unknown;
@@ -31,12 +36,16 @@ export default function AccountWatchExperience() {
   const seasonNumber = Math.max(1, Number(searchParams.get("season")) || 1);
   const episodeNumber = Math.max(1, Number(searchParams.get("episode")) || 1);
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
-  const useProxy = searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
-  const playerOrigin = useProxy ? VIDFAST_PROXY_ORIGIN! : VIDFAST_ORIGIN;
+  const playerProvider: AccountPlayerProvider = configuredPlayerProvider === "vidfast" ? "vidfast" : "bingeapi";
+  const useProxy = playerProvider === "vidfast" && searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
+  const playerOrigin = playerProvider === "vidfast"
+    ? useProxy ? VIDFAST_PROXY_ORIGIN! : VIDFAST_ORIGIN
+    : BINGEAPI_ORIGIN;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
+  const resumeSeekSentRef = useRef(false);
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
   const [resumeAt, setResumeAt] = useState(0);
@@ -126,18 +135,29 @@ export default function AccountWatchExperience() {
   const playerUrl = useMemo(() => {
     if (!id) return "";
     const cleanId = encodeURIComponent(id);
-    const path = mediaType === "tv"
-      ? `/tv/${cleanId}/${seasonNumber}/${episodeNumber}`
-      : `/movie/${cleanId}`;
+    if (playerProvider === "bingeapi") {
+      const path = mediaType === "tv"
+        ? `/embed/tv/${cleanId}/${seasonNumber}/${episodeNumber}`
+        : `/embed/movie/${cleanId}`;
+      const params = new URLSearchParams({
+        autoplay: settings.autoplayPlayer ? "1" : "0",
+        color: "E50914",
+        resume: "0",
+      });
+      return `${BINGEAPI_ORIGIN}${path}?${params.toString()}`;
+    }
+
+    const path = mediaType === "tv" ? `/tv/${cleanId}/${seasonNumber}/${episodeNumber}` : `/movie/${cleanId}`;
     const params = new URLSearchParams({
       autoPlay: settings.autoplayPlayer ? "true" : "false",
       theme: "E50914",
     });
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${playerOrigin}${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, playerOrigin, resumeAt, seasonNumber, settings.autoplayPlayer]);
+  }, [episodeNumber, id, mediaType, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer]);
 
   useEffect(() => {
+    resumeSeekSentRef.current = false;
     const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
       if (event.origin !== playerOrigin || event.source !== frameRef.current?.contentWindow) return;
       let message: PlayerMessage | null = null;
@@ -147,6 +167,17 @@ export default function AccountWatchExperience() {
         message = event.data;
       }
       if (!message) return;
+
+      if (playerProvider === "bingeapi" && message.source === "bingeapi_player") {
+        const eventInfo = Number(message.info);
+        if (message.event === "time" && Number.isFinite(eventInfo) && eventInfo >= 0) currentTimeRef.current = eventInfo;
+        if (message.event === "duration" && Number.isFinite(eventInfo) && eventInfo > 0) durationRef.current = eventInfo;
+        if (resumeAt > 0 && !resumeSeekSentRef.current) {
+          frameRef.current?.contentWindow?.postMessage({ source: "bingeapi_player_command", command: "seek", value: Math.floor(resumeAt) }, playerOrigin);
+          resumeSeekSentRef.current = true;
+        }
+        return;
+      }
 
       const payload = message.data && typeof message.data === "object"
         ? message.data
@@ -164,7 +195,9 @@ export default function AccountWatchExperience() {
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [playerOrigin]);
+  }, [playerOrigin, playerProvider, resumeAt]);
+
+  const playerName = playerProvider === "bingeapi" ? "BingeAPI" : "VidFast";
 
   const saveProgress = useCallback(() => {
     const watched = currentTimeRef.current;
@@ -234,7 +267,7 @@ export default function AccountWatchExperience() {
             key={playerUrl}
             className={styles.vidfastFrame}
             src={playerUrl}
-            title={title ? `VidFast player for ${title.title}` : "VidFast player"}
+            title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
           />
@@ -246,7 +279,7 @@ export default function AccountWatchExperience() {
             <div className={styles.titleCopy}>
               <div className={styles.titleLine}><h1>{title?.title ?? "Loading movie…"}</h1>{releaseYear ? <span>{releaseYear}</span> : null}</div>
               <div className={styles.facts}><span>Film</span>{runtimeLabel ? <span>{runtimeLabel}</span> : null}{title && title.vote_average > 0 ? <span className={styles.rating}>★ {title.vote_average.toFixed(1)}</span> : null}</div>
-              {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The VidFast player can still try this ID.</p> : null}
+              {detailsError ? <p className={styles.errorText} role="status">Title information could not load. The {playerName} player can still try this ID.</p> : null}
             </div>
             <aside className={styles.titleAside}>
               {title?.genres.length ? <ul>{title.genres.slice(0, 4).map((genre) => <li key={genre.id}>{genre.name}</li>)}</ul> : null}
