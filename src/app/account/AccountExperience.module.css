@@ -1814,7 +1814,7 @@
 }
 .accountLanding .mobileNav { display: none; }
 .homeFeaturedHero {
-  background: #171719;
+  background: #0b0b0b;
   border: 1px solid rgba(220,238,255,.22);
   border-radius: 24px;
   box-shadow:
@@ -1876,9 +1876,16 @@
 }
 .homeHeroPlayerReady { opacity: 1; }
 .homeHeroScrim {
-  background: linear-gradient(90deg,rgba(4,7,12,.88) 0%,rgba(4,7,12,.57) 29%,rgba(4,7,12,.12) 67%,rgba(4,7,12,.05) 100%),linear-gradient(0deg,rgba(4,6,10,.56) 0%,transparent 39%,rgba(4,6,10,.18) 100%);
+  background: linear-gradient(90deg, rgba(11,11,11,.10) 0%, rgba(11,11,11,.25) 45%, rgba(11,11,11,.62) 75%, #0b0b0b 100%), linear-gradient(180deg, rgba(11,11,11,0) 50%, rgba(11,11,11,.55) 82%, #0b0b0b 100%);
   pointer-events: none;
   z-index: -1;
+}
+.homeHeroScrim::after {
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.45) 100%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
 }
 .homeHeroBrand {
   left: clamp(28px, 2.4vw, 48px);
@@ -2079,7 +2086,6 @@
   .accountLanding .catalogHome { padding: 12px 12px 68px; }
   .homeFeaturedHero { height: min(78svh, 760px); min-height: 590px; }
   .homeHeroCover { object-position: 58% center; }
-  .homeHeroScrim { background: linear-gradient(90deg,rgba(4,7,12,.73),rgba(4,7,12,.2) 100%),linear-gradient(0deg,rgba(4,6,10,.85) 0%,rgba(4,6,10,.3) 58%,rgba(4,6,10,.1) 100%); }
   .homeHeroBrand { left: 21px; top: 22px; }
   .homeHeroBrand img { max-height: 24px; width: 91px; }
   .homeHeroCopy { bottom: 78px; left: 22px; max-width: calc(100% - 44px); right: 22px; }
@@ -2924,9 +2930,6 @@
     width: max(100cqw, 177.78cqh) !important;
   }
   .homeHeroCover { object-position: 58% center; }
-  .homeHeroScrim {
-    background: linear-gradient(0deg, rgba(4,6,10,.88) 0%, rgba(4,6,10,.56) 38%, rgba(4,6,10,.1) 100%);
-  }
   .homeHeroBrand { left: 16px; top: 15px; }
   .homeHeroBrand img { max-height: 21px; width: 80px; }
   .homeHeroCopy {
@@ -3275,9 +3278,6 @@
     text-shadow: 0 2px 9px rgba(0,0,0,.72);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-  }
-  .homeHeroScrim {
-    background: linear-gradient(0deg, rgba(0,0,0,.58), transparent 48%);
   }
   .homeHeroCopy {
     align-items: center;
