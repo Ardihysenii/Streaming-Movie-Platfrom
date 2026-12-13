@@ -415,4 +415,16 @@
     );
     height: 300px;
   }
+  .synopsis { position: relative; }
+  .synopsis::before {
+    background: linear-gradient(180deg, rgba(8, 8, 8, 0), #080808 100%);
+    content: "";
+    height: 36px;
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    top: -36px;
+    z-index: 4;
+  }
 }
