@@ -315,6 +315,11 @@
 
 .heroActionArea { position: relative; }
 
+/* synopsis block below the hero (shahflix details layout) */
+.synopsis {
+  padding: 8px 86.4px 0;
+}
+
 .compactCopy { pointer-events: auto; }
 
 .compactCopy .titleLockup { transform: translateY(var(--idle-title-y)); }
@@ -354,6 +359,8 @@
     padding: 0 12px;
     position: static;
   }
+
+  .synopsis { padding: 4px 12px 0; }
 
   .movieCopy {
     max-width: none;

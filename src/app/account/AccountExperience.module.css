@@ -3496,3 +3496,94 @@
     background: rgba(112,112,112,.92);
   }
 }
+
+/* ---- title page: You may like shelf ---- */
+.youMayLikeSection {
+  margin: 0 auto;
+  max-width: 850px;
+  padding: 8px 86.4px 28px;
+  width: 100%;
+}
+.youMayLikeHeader { margin-bottom: 12px; }
+.youMayLikeHeader h2 {
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin: 0;
+}
+.youMayLikeRail {
+  display: grid;
+  gap: 12px;
+  grid-auto-columns: 118px;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.youMayLikeCard {
+  background: transparent;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 8px;
+  padding: 0;
+  text-align: left;
+}
+.youMayLikeFrame {
+  aspect-ratio: 2 / 3;
+  background: #1f1f1f;
+  border-radius: 10px;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+}
+.youMayLikeFrame img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.youMayLikeFallback {
+  align-items: center;
+  color: rgba(255, 255, 255, 0.7);
+  display: flex;
+  font-size: 12px;
+  height: 100%;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+}
+.youMayLikeCaption {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- title page: cast section matches shahflix ---- */
+.accountCredits {
+  margin: 0 auto;
+  max-width: 850px;
+  padding: 0 86.4px 40px;
+  width: 100%;
+}
+.accountCredits :global(.credits-section--shahflix .credits-heading h2) {
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin: 0;
+}
+.accountCredits :global(.credits-subtitle) {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  margin: 2px 0 14px;
+}
+
+@media (max-width: 720px) {
+  .youMayLikeSection { padding: 0 24px 24px; }
+  .youMayLikeHeader h2 { font-size: 24px; }
+  .youMayLikeRail { gap: 8px; grid-auto-columns: 96px; }
+  .accountCredits { padding: 0 24px 32px; }
+  .accountCredits :global(.credits-section--shahflix .credits-heading h2) { font-size: 24px; }
+}

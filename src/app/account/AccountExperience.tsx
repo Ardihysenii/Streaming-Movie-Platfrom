@@ -718,6 +718,22 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     setSearchQuery("");
   };
 
+  const youMayLike = useMemo(() => {
+    if (!featuredTitle) return [];
+    const wantedGenres = new Set(featuredTitle.genres.map((genre) => genre.toLowerCase()));
+    const pool: AccountTitle[] = [];
+    for (const shelf of genreShelves) {
+      if (wantedGenres.has(shelf.genre.label.toLowerCase())) pool.push(...shelf.titles);
+    }
+    if (!pool.length) for (const shelf of genreShelves) pool.push(...shelf.titles);
+    const seen = new Set<number>();
+    return pool.filter((title) => {
+      if (title.id === featuredTitle.id || seen.has(title.id)) return false;
+      seen.add(title.id);
+      return true;
+    }).slice(0, 14);
+  }, [featuredTitle, genreShelves]);
+
   const visibleNewReleases = useMemo(
     () => (mediaFilter === "all" ? newReleases : newReleases.filter((title) => title.mediaType === mediaFilter)).slice(0, 10),
     [mediaFilter, newReleases],
@@ -1399,19 +1415,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                       {featuredTitle.tagline ? <p className={heroStyles.titleTagline}>{featuredTitle.tagline}</p> : null}
                     </div>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
-                    <div className={heroStyles.movieSummary}>
-                      <div className={heroStyles.movieMeta} aria-label="Title information">
-                        {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
-                        {featuredTitle.contentRating ? <span>{featuredTitle.contentRating}</span> : null}
-                        {featuredTitle.mediaType === "tv" && featuredTitle.seasons?.length ? (
-                          <span>{featuredTitle.seasons.length} {featuredTitle.seasons.length === 1 ? "Season" : "Seasons"}</span>
-                        ) : featuredTitle.runtimeMinutes ? (
-                          <span>{Math.floor(featuredTitle.runtimeMinutes / 60)}h {String(featuredTitle.runtimeMinutes % 60).padStart(2, "0")}m</span>
-                        ) : null}
-                        {featuredTitle.genres.length ? <span>{featuredTitle.genres.slice(0, 2).join(" | ")}</span> : null}
-                      </div>
-                      {featuredTitle.overview ? <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
-                    </div>
                     </div>
                     <div className={heroStyles.heroActionArea}>
                     <div className={heroStyles.heroButtons} ref={heroButtonsRef}>
@@ -1448,6 +1451,22 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                     </div>
                     </div>
                   </section>
+                </div>
+              </div>
+
+              <div className={heroStyles.synopsis}>
+                <div className={heroStyles.movieSummary}>
+                  <div className={heroStyles.movieMeta} aria-label="Title information">
+                    {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
+                    {featuredTitle.contentRating ? <span>{featuredTitle.contentRating}</span> : null}
+                    {featuredTitle.mediaType === "tv" && featuredTitle.seasons?.length ? (
+                      <span>{featuredTitle.seasons.length} {featuredTitle.seasons.length === 1 ? "Season" : "Seasons"}</span>
+                    ) : featuredTitle.runtimeMinutes ? (
+                      <span>{Math.floor(featuredTitle.runtimeMinutes / 60)}h {String(featuredTitle.runtimeMinutes % 60).padStart(2, "0")}m</span>
+                    ) : null}
+                    {featuredTitle.genres.length ? <span>{featuredTitle.genres.slice(0, 2).join(" | ")}</span> : null}
+                  </div>
+                  {featuredTitle.overview ? <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
                 </div>
               </div>
 
@@ -1511,6 +1530,34 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                         </span>
                       </Link>
                     )) : null}
+                  </div>
+                </section>
+              ) : null}
+
+              {youMayLike.length ? (
+                <section className={`inner-page-content ${styles.youMayLikeSection}`} aria-labelledby="account-you-may-like-title">
+                  <header className={styles.youMayLikeHeader}>
+                    <h2 id="account-you-may-like-title">You may like</h2>
+                  </header>
+                  <div className={styles.youMayLikeRail}>
+                    {youMayLike.map((title) => (
+                      <button
+                        key={`${title.mediaType}:${title.id}`}
+                        type="button"
+                        className={styles.youMayLikeCard}
+                        onClick={() => void openCatalogTitle(title, cardGenre({
+                          ...ACCOUNT_GENRES[0],
+                          artworkUrl: title.backdropUrl ?? title.posterUrl,
+                          previewTitle: title.title,
+                          preview: title,
+                        }))}
+                      >
+                        <span className={styles.youMayLikeFrame}>
+                          {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.youMayLikeFallback}>{title.title}</span>}
+                        </span>
+                        <span className={styles.youMayLikeCaption}>{title.title}</span>
+                      </button>
+                    ))}
                   </div>
                 </section>
               ) : null}
