@@ -2751,7 +2751,7 @@
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .homeTopbar { background: transparent; }
 .accountLanding.appFrameHome:not(.appFrameSelected) {
-  background-color: #181818;
+  background-color: transparent;
   background-image: none;
 }
 .accountLanding.appFrameHome:not(.appFrameSelected) .catalogHome::before {
@@ -3173,6 +3173,10 @@
   .accountLanding.appFrameHome:not(.appFrameSelected) {
     background: #000 !important;
     background-color: #000 !important;
+  }
+  .accountLanding.appFrameHome:not(.appFrameSelected) {
+    background: transparent !important;
+    background-color: transparent !important;
   }
   .homeFeaturedHero {
     box-sizing: border-box;
