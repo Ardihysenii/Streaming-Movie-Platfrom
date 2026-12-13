@@ -515,6 +515,15 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   }, []);
 
   useEffect(() => {
+    if (!selectedGenre || !window.matchMedia("(min-width: 721px)").matches) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedGenre]);
+
+  useEffect(() => {
     const controller = new AbortController();
     setLoadingTopMovies(true);
     loadTopMovies(controller.signal, "all")

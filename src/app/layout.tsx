@@ -4,6 +4,7 @@ import { Header } from "@/components/AppChrome";
 import { Footer } from "@/components/Footer";
 import { Providers } from "@/components/Providers";
 import { SettingsPanel } from "@/components/SettingsPanel";
+import { SignedInRedirect } from "@/components/SignedInRedirect";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body>
         <Providers>
+          <SignedInRedirect />
           <Header />
           {children}
           <Footer />
