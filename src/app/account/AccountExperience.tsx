@@ -1252,9 +1252,11 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     return () => window.clearInterval(timer);
   }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre]);
 
+  const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;
+
   return (
-    <main className={`${styles.accountBackdrop} ${!selectedGenre && activeSection !== "search" ? styles.accountBackdropHome : ""}`} style={ambientStyle}>
-      <div className={`${styles.appFrame} ${!selectedGenre ? styles.accountLanding : ""} ${activeSection !== "search" && !selectedGenre ? styles.appFrameHome : ""} ${selectedGenre ? styles.appFrameSelected : ""}`}>
+    <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""}`} style={ambientStyle}>
+      <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
             <button
@@ -1290,8 +1292,8 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
           </nav>
         </aside>
 
-        <div className={`${styles.appMain} ${!selectedGenre ? styles.appMainHome : ""}`}>
-          {selectedGenre ? (
+        <div className={`${styles.appMain} ${!selectedGenre || detailsOverlayOpen ? styles.appMainHome : ""}`}>
+          {selectedGenre && !detailsOverlayOpen ? (
             <header className={styles.topbar}>
               <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
                 <img src="/account/midsnack-logo.png" alt="MidSnack" />
