@@ -3600,23 +3600,23 @@
 .accountCredits :global(.credits-layout--shahflix .credit-person p) { font-size: 0.64rem; }
 
 @media (min-width: 721px) {
-  /* details opens as a sheet sliding up from the bottom */
+  /* details opens as a sheet sliding up from the bottom - pure transform, no fade */
   .titlePage {
     animation: titlePageSlideUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
     backface-visibility: hidden;
-    will-change: transform, opacity;
+    will-change: transform;
   }
   .titlePageClosing {
-    animation: titlePageSlideDown 0.56s cubic-bezier(0.4, 0, 1, 1) both;
+    animation: titlePageSlideDown 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
     pointer-events: none;
   }
   @keyframes titlePageSlideUp {
-    from { opacity: 0.5; transform: translate3d(0, 100%, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+    from { transform: translate3d(0, 100%, 0); }
+    to { transform: translate3d(0, 0, 0); }
   }
   @keyframes titlePageSlideDown {
-    from { opacity: 1; transform: translate3d(0, 0, 0); }
-    to { opacity: 0.5; transform: translate3d(0, 100%, 0); }
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(0, 100%, 0); }
   }
 
   .titlePage .accountCredits {

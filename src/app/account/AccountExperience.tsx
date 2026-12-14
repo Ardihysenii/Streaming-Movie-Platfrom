@@ -696,7 +696,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     titlePageCloseTimer.current = window.setTimeout(() => {
       titlePageCloseTimer.current = null;
       clearFeature();
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }, 560);
   }, [clearFeature]);
 
@@ -706,7 +705,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
       titlePageCloseTimer.current = null;
     }
     setTitlePageClosing(false);
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (!window.matchMedia("(min-width: 721px)").matches) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (activeSection === "search") {
       setSearchOpen(false);
       setSearchQuery("");
