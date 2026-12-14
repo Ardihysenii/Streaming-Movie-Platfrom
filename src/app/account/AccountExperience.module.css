@@ -3627,6 +3627,14 @@
     z-index: 59;
   }
 
+  /* no black flash: open straight from the page that is already visible */
+  .loadingPanel { background: transparent; }
+  .loadingPanel .loadingMark,
+  .loadingPanel p { visibility: hidden; }
+
+  /* reserve the scrollbar space so hiding it never moves the layout */
+  :global(html) { scrollbar-gutter: stable; }
+
   .titlePage .accountCredits {
     margin: 28px auto 0;
     padding: 0 86.4px 28px;
