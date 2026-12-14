@@ -283,3 +283,41 @@
 /* ---------- phase 3: groups, match, trending ---------- */
 .chipActive { background: rgba(229, 9, 20, 0.28) !important; border-color: rgba(229, 9, 20, 0.7) !important; }
 .hintInline { color: rgba(255, 255, 255, 0.5); font-size: 10px; font-weight: 400; letter-spacing: 0; margin-left: 6px; text-transform: none; }
+
+/* ---------- speed & polish pass ---------- */
+.chatView { flex: 1 1 auto; min-height: 0; }
+.chat {
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 140px;
+}
+.chat p {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 12px 12px 12px 4px;
+  line-height: 1.4;
+  max-width: 88%;
+  padding: 7px 11px;
+}
+.chat p.mine {
+  align-self: flex-end;
+  background: rgba(229, 9, 20, 0.24);
+  border-radius: 12px 12px 4px 12px;
+}
+.chat b { display: block; font-size: 10px; margin-bottom: 2px; opacity: 0.7; }
+.time { color: rgba(255, 255, 255, 0.4); display: block; font-size: 9px; margin-top: 3px; }
+.panel { gap: 12px; }
+.tabs button { padding: 11px 4px; }
+.inlineForm button, .peopleList button { min-height: 36px; }
+.inlineForm input { font-size: 16px; }
+@media (max-width: 720px) {
+  .panel { max-height: 88dvh; }
+  .inlineForm input { font-size: 16px; }
+}
+@media (min-width: 721px) {
+  .inlineForm input { font-size: 14px; }
+  .chat { max-height: 260px; }
+}

@@ -91,7 +91,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   const [messages, setMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string; createdAt: string }>>([]);
   const [dmDraft, setDmDraft] = useState("");
   const [groupChat, setGroupChat] = useState<{ id: string; name: string; members: Array<{ id: string; username: string }> } | null>(null);
-  const [groupMessages, setGroupMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string }>>([]);
+  const [groupMessages, setGroupMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string; createdAt: string }>>([]);
   const [groupDraft, setGroupDraft] = useState("");
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupMembers, setNewGroupMembers] = useState<string[]>([]);
@@ -145,8 +145,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
 
   useEffect(() => {
     if (!chatWith) return;
-    void loadChat(chatWith.id);
-    const timer = window.setInterval(() => void loadChat(chatWith.id), 3000);
+    const friendId = chatWith.id;
+    void loadChat(friendId);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadChat(friendId);
+    }, 1500);
     return () => window.clearInterval(timer);
   }, [chatWith, loadChat]);
 
@@ -163,7 +166,9 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     if (!groupChat) return;
     const groupId = groupChat.id;
     void loadGroup(groupId);
-    const timer = window.setInterval(() => void loadGroup(groupId), 3000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadGroup(groupId);
+    }, 1500);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupChat?.id, loadGroup]);
@@ -172,26 +177,36 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     chatEndRef.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length]);
 
-  // gentle toast when new activity arrives while the panel is closed
+  // live badge + gentle toast while the panel is closed
   useEffect(() => {
     const check = async () => {
+      if (document.visibilityState !== "visible") return;
       const response = await fetch(API, { cache: "no-store" }).catch(() => null);
       if (!response || !response.ok) return;
       const payload = await response.json();
       const unseenCount = (payload.notifications ?? []).filter((item: { seen: boolean }) => !item.seen).length;
-      if (unseenCount > lastAlertRef.current && !openRef.current) setToast("New activity in Friends");
-      lastAlertRef.current = unseenCount;
+      const unreadMessages = (payload.friends ?? []).reduce((sum: number, friend: SocialUser) => sum + (friend.unread ?? 0), 0);
+      const inviteCount = (payload.invites ?? []).length;
+      const total = unseenCount + unreadMessages + inviteCount;
+      if (total > lastAlertRef.current && !openRef.current) {
+        setToast(unreadMessages ? `New message${unreadMessages > 1 ? "s" : ""} in Friends` : "New activity in Friends");
+      }
+      lastAlertRef.current = total;
+      if (!openRef.current) setData(payload);
     };
-    const timer = window.setInterval(check, 30000);
+    const timer = window.setInterval(check, 15000);
     return () => window.clearInterval(timer);
   }, []);
 
   // keep the party lobby in sync (server clock keeps everyone on the same second)
+  const activePartyCode = activeParty?.code ?? null;
   useEffect(() => {
-    if (!activeParty) return;
-    const timer = window.setInterval(() => void loadParty(activeParty.code), 3000);
+    if (!activePartyCode) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadParty(activePartyCode);
+    }, 2000);
     return () => window.clearInterval(timer);
-  }, [activeParty, loadParty]);
+  }, [activePartyCode, loadParty]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: "nearest" });
@@ -223,7 +238,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     setNotice(`You were invited to party ${code.toUpperCase()}.`);
   }, []);
 
-  const post = useCallback(async (payload: Record<string, unknown>) => {
+  const post = useCallback(async (payload: Record<string, unknown>, options: { refresh?: boolean } = {}) => {
     setError("");
     const response = await fetch(API, {
       method: "POST",
@@ -235,12 +250,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
       setError(body?.error ?? "Something went wrong.");
       return null;
     }
-    await refresh();
+    if (options.refresh !== false) await refresh();
     return body;
   }, [refresh]);
 
   const searchUsers = useCallback(async (term: string) => {
-    setSearchTerm(term);
     if (!term.trim()) {
       setSearchResults([]);
       return;
@@ -248,6 +262,13 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     const response = await fetch(`${API}?q=${encodeURIComponent(term.trim())}`, { cache: "no-store" });
     if (response.ok) setSearchResults((await response.json()).results ?? []);
   }, []);
+
+  const searchTimer = useRef<number | undefined>(undefined);
+  const onSearchChange = (value: string) => {
+    setSearchTerm(value);
+    if (searchTimer.current !== undefined) window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => void searchUsers(value), 250);
+  };
 
   const suggestCurrent = (friendId: string) => {
     if (!currentTitle) return;
@@ -271,24 +292,36 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   };
 
   const sendChat = () => {
-    if (!activeParty || !chatDraft.trim()) return;
-    void post({ action: "party_chat", code: activeParty.code, body: chatDraft.trim() });
+    const text = chatDraft.trim();
+    if (!activeParty || !text) return;
+    const code = activeParty.code;
     setChatDraft("");
+    void post({ action: "party_chat", code, body: text }, { refresh: false }).then(() => loadParty(code));
   };
 
   const sendDm = () => {
-    if (!chatWith || !dmDraft.trim()) return;
-    void post({ action: "dm_send", friendId: chatWith.id, body: dmDraft.trim() }).then(() => {
-      setDmDraft("");
-      void loadChat(chatWith.id);
+    const text = dmDraft.trim();
+    if (!chatWith || !text) return;
+    const friendId = chatWith.id;
+    const temp = { id: `temp-${Date.now()}`, fromUsername: "You", mine: true, body: text, createdAt: new Date().toISOString() };
+    setMessages((current) => [...current, temp]);
+    setDmDraft("");
+    void post({ action: "dm_send", friendId, body: text }, { refresh: false }).then((body) => {
+      if (body) void loadChat(friendId);
+      else setMessages((current) => current.filter((message) => message.id !== temp.id));
     });
   };
 
   const sendGroupMessage = () => {
-    if (!groupChat || !groupDraft.trim()) return;
-    void post({ action: "group_message", groupId: groupChat.id, body: groupDraft.trim() }).then(() => {
-      setGroupDraft("");
-      void loadGroup(groupChat.id);
+    const text = groupDraft.trim();
+    if (!groupChat || !text) return;
+    const groupId = groupChat.id;
+    const temp = { id: `temp-${Date.now()}`, fromUsername: "You", mine: true, body: text, createdAt: new Date().toISOString() };
+    setGroupMessages((current) => [...current, temp]);
+    setGroupDraft("");
+    void post({ action: "group_message", groupId, body: text }, { refresh: false }).then((body) => {
+      if (body) void loadGroup(groupId);
+      else setGroupMessages((current) => current.filter((message) => message.id !== temp.id));
     });
   };
 
@@ -393,7 +426,10 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
               <h3 className={styles.listHeading}>@{chatWith.username}</h3>
               <div className={styles.chat}>
                 {messages.map((message) => (
-                  <p key={message.id} className={message.mine ? styles.mine : ""}><b>@{message.fromUsername}</b> {message.body}</p>
+                  <p key={message.id} className={message.mine ? styles.mine : ""}>
+                    <b>@{message.fromUsername}</b> {message.body}
+                    <small className={styles.time}>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                  </p>
                 ))}
                 <div ref={chatEndRef} />
               </div>
@@ -418,7 +454,10 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
               ) : null}
               <div className={styles.chat}>
                 {groupMessages.map((message) => (
-                  <p key={message.id} className={message.mine ? styles.mine : ""}><b>@{message.fromUsername}</b> {message.body}</p>
+                  <p key={message.id} className={message.mine ? styles.mine : ""}>
+                    <b>@{message.fromUsername}</b> {message.body}
+                    <small className={styles.time}>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+                  </p>
                 ))}
               </div>
               <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); sendGroupMessage(); }}>
@@ -442,7 +481,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
               {tab === "friends" ? (
                 <section className={styles.section}>
                   <div className={styles.inlineForm}>
-                    <input value={searchTerm} onChange={(event) => void searchUsers(event.target.value)} placeholder="Search by username" maxLength={24} aria-label="Search usernames" />
+                    <input value={searchTerm} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search by username" maxLength={24} aria-label="Search usernames" />
                   </div>
                   {searchResults.length ? (
                     <ul className={styles.peopleList}>
