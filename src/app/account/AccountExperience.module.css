@@ -3619,6 +3619,14 @@
     to { transform: translate3d(0, 100%, 0); }
   }
 
+  /* loading state covers the screen without shifting the homepage behind it */
+  .loadingPanel {
+    inset: 0;
+    min-height: 0;
+    position: fixed;
+    z-index: 59;
+  }
+
   .titlePage .accountCredits {
     margin: 28px auto 0;
     padding: 0 86.4px 28px;
