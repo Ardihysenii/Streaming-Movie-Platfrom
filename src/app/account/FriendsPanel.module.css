@@ -228,6 +228,7 @@
     left: auto;
     max-height: min(72vh, 640px);
     padding: 18px;
+    position: absolute;
     right: 0;
     top: calc(100% + 10px);
     width: 400px;
