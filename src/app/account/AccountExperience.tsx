@@ -379,6 +379,9 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   }, [searchOpen]);
 
   useEffect(() => {
+    // freeze the header state while the details overlay is open: scrolling the
+    // sheet must not change the page behind it
+    if (selectedGenre) return;
     const updateHeaderScrollState = (event?: Event) => {
       const scrollTarget = event?.target;
       const elementScrollTop = scrollTarget instanceof HTMLElement ? scrollTarget.scrollTop : 0;
@@ -392,7 +395,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
       window.removeEventListener("scroll", updateHeaderScrollState);
       document.removeEventListener("scroll", updateHeaderScrollState, true);
     };
-  }, []);
+  }, [selectedGenre]);
 
   useEffect(() => {
     if (searchOpen) {
