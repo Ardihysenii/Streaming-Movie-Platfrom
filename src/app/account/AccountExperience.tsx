@@ -524,10 +524,18 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
 
   useEffect(() => {
     if (!selectedGenre || !window.matchMedia("(min-width: 721px)").matches) return;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    // keep the layout width identical while the scrollbar is hidden
+    if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
+      window.scrollTo(scrollX, scrollY);
     };
   }, [selectedGenre]);
 
