@@ -278,3 +278,7 @@
 @media (max-width: 720px) {
   .toast { bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; }
 }
+
+/* ---------- phase 3: groups, match, trending ---------- */
+.chipActive { background: rgba(229, 9, 20, 0.28) !important; border-color: rgba(229, 9, 20, 0.7) !important; }
+.hintInline { color: rgba(255, 255, 255, 0.5); font-size: 10px; font-weight: 400; letter-spacing: 0; margin-left: 6px; text-transform: none; }

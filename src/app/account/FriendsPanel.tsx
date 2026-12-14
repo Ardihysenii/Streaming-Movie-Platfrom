@@ -5,7 +5,7 @@ import styles from "./FriendsPanel.module.css";
 
 const API = "/api/social";
 
-type SocialUser = { id: string; username: string; online?: boolean; lastSeenAt?: string | null; unread?: number };
+type SocialUser = { id: string; username: string; online?: boolean; lastSeenAt?: string | null; unread?: number; match?: number | null };
 type FriendRequest = { id: string; userId: string; username: string; createdAt: string };
 type Suggestion = {
   id: string;
@@ -40,6 +40,8 @@ type SocialPayload = {
   invites: PartyInvite[];
   notifications: Array<{ id: string; kind: string; payload: { username?: string; title?: string; code?: string }; seen: boolean; createdAt: string }>;
   parties: PartySummary[];
+  groups?: Array<{ id: string; name: string; ownerId: string; memberCount: number }>;
+  circleTrending?: Array<{ title: string; count: number }>;
 };
 
 export type SuggestableTitle = {
@@ -74,7 +76,7 @@ const titleOf = (value: unknown) => {
 
 export default function FriendsPanel({ currentTitle }: { currentTitle: SuggestableTitle }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<"friends" | "requests" | "inbox" | "parties">("friends");
+  const [tab, setTab] = useState<"friends" | "requests" | "inbox" | "parties" | "groups">("friends");
   const [data, setData] = useState<SocialPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -88,6 +90,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   const [chatWith, setChatWith] = useState<{ id: string; username: string } | null>(null);
   const [messages, setMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string; createdAt: string }>>([]);
   const [dmDraft, setDmDraft] = useState("");
+  const [groupChat, setGroupChat] = useState<{ id: string; name: string; members: Array<{ id: string; username: string }> } | null>(null);
+  const [groupMessages, setGroupMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string }>>([]);
+  const [groupDraft, setGroupDraft] = useState("");
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupMembers, setNewGroupMembers] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -141,6 +148,24 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     const timer = window.setInterval(() => void loadChat(chatWith.id), 3000);
     return () => window.clearInterval(timer);
   }, [chatWith, loadChat]);
+
+  const loadGroup = useCallback(async (groupId: string) => {
+    const response = await fetch(`${API}?group=${encodeURIComponent(groupId)}`, { cache: "no-store" });
+    if (response.ok) {
+      const body = await response.json();
+      setGroupChat(body.group);
+      setGroupMessages(body.messages ?? []);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!groupChat) return;
+    const groupId = groupChat.id;
+    void loadGroup(groupId);
+    const timer = window.setInterval(() => void loadGroup(groupId), 3000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupChat?.id, loadGroup]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: "nearest" });
@@ -258,6 +283,14 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     });
   };
 
+  const sendGroupMessage = () => {
+    if (!groupChat || !groupDraft.trim()) return;
+    void post({ action: "group_message", groupId: groupChat.id, body: groupDraft.trim() }).then(() => {
+      setGroupDraft("");
+      void loadGroup(groupChat.id);
+    });
+  };
+
   const inviteToParty = (friendId: string) => {
     if (!activeParty) return;
     void post({ action: "party_invite", code: activeParty.code, friendIds: [friendId] }).then(() => setNotice("Invite sent."));
@@ -368,12 +401,37 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                 <button type="submit">Send</button>
               </form>
             </div>
+          ) : groupChat ? (
+            <div className={styles.chatView}>
+              <button type="button" className={styles.backLink} onClick={() => setGroupChat(null)}>← Back</button>
+              <h3 className={styles.listHeading}>{groupChat.name} <span className={styles.hint}>{groupChat.members.length} members</span></h3>
+              <div className={styles.memberRow}>
+                {groupChat.members.map((member) => <Avatar key={member.id} name={member.username} />)}
+              </div>
+              {data?.friends.filter((friend) => !groupChat.members.some((member) => member.id === friend.id)).length ? (
+                <div className={styles.inviteRow}>
+                  {data.friends.filter((friend) => !groupChat.members.some((member) => member.id === friend.id)).map((friend) => (
+                    <button key={friend.id} type="button" onClick={() => void post({ action: "group_add", groupId: groupChat.id, friendId: friend.id }).then(() => loadGroup(groupChat.id))}>+ @{friend.username}</button>
+                  ))}
+                </div>
+              ) : null}
+              <div className={styles.chat}>
+                {groupMessages.map((message) => (
+                  <p key={message.id} className={message.mine ? styles.mine : ""}><b>@{message.fromUsername}</b> {message.body}</p>
+                ))}
+              </div>
+              <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); sendGroupMessage(); }}>
+                <input value={groupDraft} onChange={(event) => setGroupDraft(event.target.value)} placeholder="Message group" maxLength={500} aria-label="Group message" />
+                <button type="submit">Send</button>
+              </form>
+              <button type="button" className={styles.ghostWide} onClick={() => { void post({ action: "group_leave", groupId: groupChat.id }); setGroupChat(null); }}>Leave group</button>
+            </div>
           ) : (
             <>
               <nav className={styles.tabs} aria-label="Friends sections">
-                {(["friends", "requests", "inbox", "parties"] as const).map((key) => (
+                {(["friends", "requests", "inbox", "parties", "groups"] as const).map((key) => (
                   <button key={key} type="button" className={tab === key ? styles.tabActive : ""} onClick={() => setTab(key)}>
-                    {key === "friends" ? "Friends" : key === "requests" ? "Requests" : key === "inbox" ? "Inbox" : "Parties"}
+                    {key === "friends" ? "Friends" : key === "requests" ? "Requests" : key === "inbox" ? "Inbox" : key === "parties" ? "Parties" : "Groups"}
                     {key === "requests" && incoming.length ? <i>{incoming.length}</i> : null}
                     {key === "inbox" && (unseen + invites.length) ? <i>{unseen + invites.length}</i> : null}
                   </button>
@@ -406,6 +464,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                               @{friend.username}
                               {friend.unread ? <i className={styles.unreadDot}>{friend.unread}</i> : null}
                             </button>
+                            {friend.match != null ? <small>{friend.match}% match</small> : null}
                           </span>
                           <span className={styles.rowButtons}>
                             {currentTitle ? <button type="button" onClick={() => suggestCurrent(friend.id)} title={`Suggest ${currentTitle.title}`}>Suggest</button> : null}
@@ -491,6 +550,12 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                       ))}
                     </ul>
                   ) : <p className={styles.hint}>No activity yet.</p>}
+                  <h3 className={styles.listHeading}>Trending in your circle</h3>
+                  {data?.circleTrending?.length ? (
+                    <ul className={styles.activityList}>
+                      {data.circleTrending.map((item) => <li key={item.title}>{item.title} · shared {item.count}×</li>)}
+                    </ul>
+                  ) : <p className={styles.hint}>Nothing trending yet.</p>}
                 </section>
               ) : null}
 
@@ -531,6 +596,51 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                       Host {currentTitle.title}
                     </button>
                   ) : <p className={styles.hint}>Open a movie or series to host a party.</p>}
+                </section>
+              ) : null}
+
+              {tab === "groups" ? (
+                <section className={styles.section}>
+                  <h3>Your groups</h3>
+                  {data?.groups?.length ? (
+                    <ul className={styles.peopleList}>
+                      {data.groups.map((group) => (
+                        <li key={group.id}>
+                          <span><b>{group.name}</b><small> {group.memberCount} members</small></span>
+                          <button type="button" onClick={() => void loadGroup(group.id)}>Open</button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No groups yet.</p>}
+                  <h3 className={styles.listHeading}>New group</h3>
+                  <div className={styles.inlineForm}>
+                    <input value={newGroupName} onChange={(event) => setNewGroupName(event.target.value)} placeholder="Group name" maxLength={60} aria-label="Group name" />
+                  </div>
+                  {data?.friends.length ? (
+                    <div className={styles.inviteRow}>
+                      {data.friends.map((friend) => (
+                        <button
+                          key={friend.id}
+                          type="button"
+                          className={newGroupMembers.includes(friend.id) ? styles.chipActive : ""}
+                          onClick={() => setNewGroupMembers((current) => current.includes(friend.id) ? current.filter((id) => id !== friend.id) : [...current, friend.id])}
+                        >
+                          @{friend.username}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={styles.primaryWide}
+                    onClick={() => void post({ action: "group_create", name: newGroupName, memberIds: newGroupMembers }).then((body) => {
+                      setNewGroupName("");
+                      setNewGroupMembers([]);
+                      if (body?.groupId) void loadGroup(String(body.groupId));
+                    })}
+                  >
+                    Create group
+                  </button>
                 </section>
               ) : null}
             </>

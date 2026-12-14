@@ -205,20 +205,50 @@ class handler(BaseHTTPRequestHandler):
                 if query.get("chat"):
                     self._chat_thread(conn, user, query["chat"][0].strip())
                     return
+                if query.get("group"):
+                    self._group_thread(conn, user, query["group"][0].strip())
+                    return
                 conn.execute("UPDATE nightowl_account_users SET last_seen_at = now() WHERE id = %s", (user["id"],))
                 friends = conn.execute(
                     """
                     SELECT u.id::text, u.username, u.last_seen_at::text,
                            (u.last_seen_at > now() - interval '2 minutes') AS online,
                            (SELECT count(*) FROM nightowl_direct_messages dm
-                            WHERE dm.from_user = u.id AND dm.to_user = %s AND dm.read_at IS NULL) AS unread
+                            WHERE dm.from_user = u.id AND dm.to_user = %s AND dm.read_at IS NULL) AS unread,
+                           (SELECT CASE WHEN count(*) = 0 THEN NULL
+                                        ELSE round(100.0 * count(*) FILTER (WHERE s.saved) / count(*)) END
+                            FROM nightowl_title_suggestions s
+                            WHERE s.from_user = u.id AND s.to_user = %s) AS match
                     FROM nightowl_friendships f
                     JOIN nightowl_account_users u
                       ON u.id = CASE WHEN f.user_low::text = %s THEN f.user_high ELSE f.user_low END
                     WHERE f.user_low::text = %s OR f.user_high::text = %s
                     ORDER BY lower(u.username)
                     """,
-                    (user["id"], user["id"], user["id"], user["id"]),
+                    (user["id"], user["id"], user["id"], user["id"], user["id"]),
+                ).fetchall()
+                groups = conn.execute(
+                    """
+                    SELECT g.id::text, g.name, g.owner_user::text,
+                           (SELECT count(*) FROM nightowl_group_members gm WHERE gm.group_id = g.id)
+                    FROM nightowl_groups g
+                    JOIN nightowl_group_members m ON m.group_id = g.id AND m.user_id::text = %s
+                    ORDER BY g.created_at DESC
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                circle_trending = conn.execute(
+                    """
+                    SELECT s.title->>'title' AS name, count(*) AS hits
+                    FROM nightowl_title_suggestions s
+                    WHERE s.to_user::text IN (
+                      SELECT CASE WHEN f.user_low::text = %s THEN f.user_high::text ELSE f.user_low::text END
+                      FROM nightowl_friendships f
+                      WHERE f.user_low::text = %s OR f.user_high::text = %s
+                    ) AND coalesce(s.title->>'title', '') <> ''
+                    GROUP BY 1 ORDER BY hits DESC, name LIMIT 6
+                    """,
+                    (user["id"], user["id"], user["id"]),
                 ).fetchall()
                 incoming = conn.execute(
                     """
@@ -284,8 +314,16 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {
                     "user": user,
                     "friends": [
-                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3]), "unread": int(row[4])}
+                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3]), "unread": int(row[4]), "match": int(row[5]) if row[5] is not None else None}
                         for row in friends
+                    ],
+                    "groups": [
+                        {"id": g[0], "name": g[1], "ownerId": g[2], "memberCount": int(g[3])}
+                        for g in groups
+                    ],
+                    "circleTrending": [
+                        {"title": t[0], "count": int(t[1])}
+                        for t in circle_trending
                     ],
                     "requests": {
                         "incoming": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in incoming],
@@ -341,6 +379,10 @@ class handler(BaseHTTPRequestHandler):
                     "suggest_react": self._suggest_react,
                     "suggest_save": self._suggest_save,
                     "dm_send": self._dm_send,
+                    "group_create": self._group_create,
+                    "group_add": self._group_add,
+                    "group_leave": self._group_leave,
+                    "group_message": self._group_message,
                     "mark_suggestions_seen": self._mark_suggestions_seen,
                     "notifications_seen": self._notifications_seen,
                     "party_create": self._party_create,
@@ -534,6 +576,92 @@ class handler(BaseHTTPRequestHandler):
             _send(self, 403, {"error": "You can only message friends."})
             return
         conn.execute("INSERT INTO nightowl_direct_messages (from_user, to_user, body) VALUES (%s, %s, %s)", (user["id"], friend_id, text))
+        _send(self, 200, {"ok": True})
+
+    def _group_thread(self, conn, user, group_id):
+        if not conn.execute("SELECT 1 FROM nightowl_group_members WHERE group_id::text = %s AND user_id::text = %s", (group_id, user["id"])).fetchone():
+            _send(self, 403, {"error": "You are not in this group."})
+            return
+        group = conn.execute("SELECT id::text, name, owner_user::text FROM nightowl_groups WHERE id::text = %s", (group_id,)).fetchone()
+        if not group:
+            _send(self, 404, {"error": "Group not found."})
+            return
+        members = conn.execute(
+            """
+            SELECT u.id::text, u.username FROM nightowl_group_members m
+            JOIN nightowl_account_users u ON u.id = m.user_id
+            WHERE m.group_id::text = %s ORDER BY m.joined_at
+            """,
+            (group_id,),
+        ).fetchall()
+        rows = conn.execute(
+            """
+            SELECT m.id::text, u.username, m.user_id::text, m.body, m.created_at::text
+            FROM nightowl_group_messages m
+            JOIN nightowl_account_users u ON u.id = m.user_id
+            WHERE m.group_id::text = %s
+            ORDER BY m.created_at DESC LIMIT 60
+            """,
+            (group_id,),
+        ).fetchall()
+        _send(self, 200, {
+            "group": {"id": group[0], "name": group[1], "ownerId": group[2], "members": [_user_public(m) for m in members]},
+            "messages": [
+                {"id": r[0], "fromUsername": r[1], "mine": r[2] == user["id"], "body": r[3], "createdAt": r[4]}
+                for r in reversed(rows)
+            ],
+        })
+
+    def _group_create(self, conn, user, body):
+        name = body.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Name your group.")
+        member_ids = body.get("memberIds") or []
+        if not isinstance(member_ids, list) or len(member_ids) > 30:
+            raise ValueError("Invalid members.")
+        row = conn.execute(
+            "INSERT INTO nightowl_groups (name, owner_user) VALUES (%s, %s) RETURNING id::text",
+            (name.strip()[:60], user["id"]),
+        ).fetchone()
+        conn.execute("INSERT INTO nightowl_group_members (group_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (row[0], user["id"]))
+        for member_id in member_ids:
+            member_id = str(member_id)
+            low, high = sorted([user["id"], member_id])
+            if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+                continue
+            conn.execute("INSERT INTO nightowl_group_members (group_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (row[0], member_id))
+        _send(self, 200, {"ok": True, "groupId": row[0]})
+
+    def _group_add(self, conn, user, body):
+        group_id = str(body.get("groupId") or "")
+        friend_id = str(body.get("friendId") or "")
+        if not conn.execute("SELECT 1 FROM nightowl_group_members WHERE group_id::text = %s AND user_id::text = %s", (group_id, user["id"])).fetchone():
+            _send(self, 403, {"error": "You are not in this group."})
+            return
+        low, high = sorted([user["id"], friend_id])
+        if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+            _send(self, 403, {"error": "You can only add friends."})
+            return
+        conn.execute("INSERT INTO nightowl_group_members (group_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (group_id, friend_id))
+        _send(self, 200, {"ok": True})
+
+    def _group_leave(self, conn, user, body):
+        group_id = str(body.get("groupId") or "")
+        conn.execute("DELETE FROM nightowl_group_members WHERE group_id::text = %s AND user_id::text = %s", (group_id, user["id"]))
+        _send(self, 200, {"ok": True})
+
+    def _group_message(self, conn, user, body):
+        group_id = str(body.get("groupId") or "")
+        text = body.get("body")
+        if not isinstance(text, str):
+            raise ValueError("Write a message.")
+        text = text.strip()[:500]
+        if not text:
+            raise ValueError("Write a message.")
+        if not conn.execute("SELECT 1 FROM nightowl_group_members WHERE group_id::text = %s AND user_id::text = %s", (group_id, user["id"])).fetchone():
+            _send(self, 403, {"error": "You are not in this group."})
+            return
+        conn.execute("INSERT INTO nightowl_group_messages (group_id, user_id, body) VALUES (%s, %s, %s)", (group_id, user["id"], text))
         _send(self, 200, {"ok": True})
 
     def _notifications_seen(self, conn, user, body):
