@@ -716,12 +716,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     }
     setTitlePageClosing(false);
     if (!window.matchMedia("(min-width: 721px)").matches) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    if (activeSection === "search") {
-      setSearchOpen(false);
-      setSearchQuery("");
-      setActiveSection("home");
-      setMobileDockTab("home");
-    }
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
@@ -1262,7 +1256,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;
 
   return (
-    <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""}`} style={ambientStyle}>
+    <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
       <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
@@ -1783,7 +1777,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                                 {shelf.id === "top-ten" ? <span className={styles.homepageTopTenBadge}>TOP {String(index + 1).padStart(2, "0")}</span> : null}
                                 <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                               </span>
-                              <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+                              <span className={styles.posterCaption}><b>{title.title}</b></span>
                             </button>
                           ))}
                           {!shelf.titles.length && (loadingHomepageShelves || loadingCatalog || loadingTopMovies) ? Array.from({ length: 5 }, (_, index) => <span className={styles.posterSkeleton} key={`${shelf.id}:loading:${index}`} />) : null}
@@ -1792,23 +1786,10 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                     ))}
                   </div>
                 </>
-              ) : (
-                <div className={styles.catalogPageHeading}>
-                  <p className={styles.catalogEyebrow}>FIND YOUR NEXT FAVORITE</p>
-                  <h1>{mediaFilter === "tv" ? "Series to stay up for" : mediaFilter === "movie" ? "Films worth the evening" : "Find your next favorite"}</h1>
-                  <p>{mediaFilter === "tv" ? "Search acclaimed series by genre." : mediaFilter === "movie" ? "Search standout films by genre." : "Search across the account catalog."}</p>
-                </div>
-              )}
+              ) : null}
               {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
               {activeSection === "search" ? (
-                <section ref={accountSearchResultsRef} className={styles.genreShelf} aria-labelledby="account-search-results-heading">
-                  <div className={styles.shelfHeading}>
-                    <div>
-                      <span>SEARCH THE CATALOG</span>
-                      <h2 id="account-search-results-heading">{searchQuery.trim() ? `Results for “${searchQuery.trim()}”` : "Search titles"}</h2>
-                    </div>
-                    <span className={styles.shelfNote}>{accountSearchLoading ? "SEARCHING" : accountSearchResults.length ? `${accountSearchResults.length} TITLES` : "MOVIES · SERIES · ANIME"}</span>
-                  </div>
+                <section ref={accountSearchResultsRef} className={styles.genreShelf} aria-label="Search results">
                   {accountSearchError ? <p className={styles.catalogError} role="alert">{accountSearchError}</p> : null}
                   {!searchQuery.trim() ? <p className={styles.shelfEmpty}>Type a movie, series, or anime title to search.</p> : null}
                   {accountSearchLoading ? <p className={styles.shelfEmpty} role="status">Searching titles…</p> : null}
@@ -1821,7 +1802,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                             {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
                             <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                           </span>
-                          <span className={styles.posterCaption}><b>{title.title}</b><span>{title.mediaType === "tv" ? "SERIES" : "FILM"} · {title.year}</span></span>
+                          <span className={styles.posterCaption}><b>{title.title}</b></span>
                         </button>
                       ))}
                     </AccountShelfRail>

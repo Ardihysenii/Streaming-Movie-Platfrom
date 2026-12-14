@@ -51,6 +51,14 @@
   z-index: 0;
 }
 
+/* search page: fully black, same tone as the scrolled navbar */
+.accountBackdropSearch { background-color: #090a0b; background-image: none; }
+.accountBackdropSearch::before { background: #090a0b; filter: none; }
+.accountBackdropSearch::after { background: #090a0b; }
+.accountBackdropSearch .appFrame,
+.accountBackdropSearch .appMain,
+.accountBackdropSearch .catalogHome { background-color: #090a0b; background-image: none; }
+
 .appFrame {
   --sidebar-width: clamp(160px, 16.1vw, 308px);
   background: #181818;
