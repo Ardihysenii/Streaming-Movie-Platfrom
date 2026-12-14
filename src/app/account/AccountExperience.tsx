@@ -528,7 +528,11 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     const scrollY = window.scrollY;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // pin the document scroll: nothing can move the page behind the overlay
+    const pinScroll = () => window.scrollTo(scrollX, scrollY);
+    window.addEventListener("scroll", pinScroll, { passive: true });
     return () => {
+      window.removeEventListener("scroll", pinScroll);
       document.body.style.overflow = previousOverflow;
       window.scrollTo(scrollX, scrollY);
     };
@@ -699,7 +703,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     titlePageCloseTimer.current = window.setTimeout(() => {
       titlePageCloseTimer.current = null;
       clearFeature();
-    }, 560);
+    }, 640);
   }, [clearFeature]);
 
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
