@@ -398,7 +398,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   position: fixed;
-  z-index: 60;
+  z-index: 10010;
   padding-top: 30px;
 }
 
@@ -3665,7 +3665,7 @@
   position: fixed;
   top: 12px;
   width: 36px;
-  z-index: 70;
+  z-index: 10011;
 }
 .titleBackButton:hover { background: rgba(30, 30, 30, 0.6); }
 .titleBackButton svg { fill: none; height: 20px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 20px; }
