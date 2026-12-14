@@ -281,6 +281,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const accountSearchResultsRef = useRef<HTMLElement | null>(null);
   const featureRequest = useRef<AbortController | null>(null);
   const titlePageCloseTimer = useRef<number | null>(null);
+  const detailsOpenRef = useRef(false);
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
@@ -524,6 +525,10 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     window.addEventListener("popstate", keepSignedInRoute);
     return () => window.removeEventListener("popstate", keepSignedInRoute);
   }, []);
+
+  useEffect(() => {
+    detailsOpenRef.current = Boolean(selectedGenre);
+  }, [selectedGenre]);
 
   useEffect(() => {
     if (!selectedGenre || !window.matchMedia("(min-width: 721px)").matches) return;
@@ -851,6 +856,9 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   }, [homeHeroKey]);
 
   useEffect(() => {
+    // freeze the ambient glow while a details overlay is open: a color computed
+    // during the session must never be applied afterwards (no repaint at close)
+    if (selectedGenre) return;
     const artworkUrl = homeHeroTitle?.backdropUrl ?? homeHeroTitle?.posterUrl;
     if (!homeHeroKey) return;
     if (homeHeroInitialTitleKeyRef.current && !homeHeroInitialColorReadyRef.current) {
@@ -1172,6 +1180,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
         if (cancelled || generation !== homeHeroGenerationRef.current || !host) return;
         const advance = () => {
           if (cancelled || generation !== homeHeroGenerationRef.current) return;
+          if (detailsOpenRef.current) return;
           homeHeroGenerationRef.current += 1;
           setHomeHeroIndex((index) => (index + 1) % Math.max(1, homeHeroDisplayTitles.length));
         };
