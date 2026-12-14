@@ -110,8 +110,9 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
         setData(null);
         return;
       }
-      if (!response.ok) throw new Error("Could not load friends.");
-      setData(await response.json());
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error ?? `Could not load friends (${response.status}).`);
+      setData(body);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load friends.");
     } finally {
