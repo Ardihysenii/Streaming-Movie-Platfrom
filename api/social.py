@@ -191,13 +191,13 @@ class handler(BaseHTTPRequestHandler):
                     term = query["q"][0].strip()[:24]
                     rows = conn.execute(
                         """
-                        SELECT id::text, username FROM nightowl_account_users
+                        SELECT id::text, username, avatar_color FROM nightowl_account_users
                         WHERE username IS NOT NULL AND id::text <> %s AND username ILIKE %s
                         ORDER BY lower(username) LIMIT 10
                         """,
                         (user["id"], term.replace("%", "") + "%"),
                     ).fetchall()
-                    _send(self, 200, {"results": [_user_public(row) for row in rows]})
+                    _send(self, 200, {"results": [{"id": row[0], "username": row[1], "avatarColor": row[2]} for row in rows]})
                     return
                 if query.get("party"):
                     self._party_state(conn, user, query["party"][0].strip().upper())
@@ -218,14 +218,43 @@ class handler(BaseHTTPRequestHandler):
                            (SELECT CASE WHEN count(*) = 0 THEN NULL
                                         ELSE round(100.0 * count(*) FILTER (WHERE s.saved) / count(*)) END
                             FROM nightowl_title_suggestions s
-                            WHERE s.from_user = u.id AND s.to_user = %s) AS match
+                            WHERE s.from_user = u.id AND s.to_user = %s) AS match,
+                           u.avatar_color, u.bio, lm.body, lm.created_at::text
                     FROM nightowl_friendships f
                     JOIN nightowl_account_users u
                       ON u.id = CASE WHEN f.user_low::text = %s THEN f.user_high ELSE f.user_low END
+                    LEFT JOIN LATERAL (
+                      SELECT dm.body, dm.created_at
+                      FROM nightowl_direct_messages dm
+                      WHERE (dm.from_user = u.id AND dm.to_user::text = %s)
+                         OR (dm.from_user::text = %s AND dm.to_user = u.id)
+                      ORDER BY dm.created_at DESC LIMIT 1
+                    ) lm ON true
                     WHERE f.user_low::text = %s OR f.user_high::text = %s
-                    ORDER BY lower(u.username)
+                    ORDER BY lm.created_at DESC NULLS LAST, lower(u.username)
                     """,
-                    (user["id"], user["id"], user["id"], user["id"], user["id"]),
+                    (user["id"], user["id"], user["id"], user["id"], user["id"], user["id"], user["id"]),
+                ).fetchall()
+                suggested_people = conn.execute(
+                    """
+                    WITH myfriends AS (
+                      SELECT CASE WHEN user_low::text = %s THEN user_high::text ELSE user_low::text END AS fid
+                      FROM nightowl_friendships
+                      WHERE user_low::text = %s OR user_high::text = %s
+                    )
+                    SELECT u.id::text, u.username, u.avatar_color, count(DISTINCT mf.fid) AS mutual
+                    FROM myfriends mf
+                    JOIN nightowl_friendships f
+                      ON f.user_low::text = mf.fid OR f.user_high::text = mf.fid
+                    JOIN nightowl_account_users u
+                      ON u.id::text = CASE WHEN f.user_low::text = mf.fid THEN f.user_high::text ELSE f.user_low::text END
+                    WHERE u.username IS NOT NULL
+                      AND u.id::text <> %s
+                      AND u.id::text NOT IN (SELECT fid FROM myfriends)
+                    GROUP BY u.id, u.username, u.avatar_color
+                    ORDER BY mutual DESC, lower(u.username) LIMIT 6
+                    """,
+                    (user["id"], user["id"], user["id"], user["id"]),
                 ).fetchall()
                 groups = conn.execute(
                     """
@@ -314,8 +343,23 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {
                     "user": user,
                     "friends": [
-                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3]), "unread": int(row[4]), "match": int(row[5]) if row[5] is not None else None}
+                        {
+                            "id": row[0],
+                            "username": row[1],
+                            "lastSeenAt": row[2],
+                            "online": bool(row[3]),
+                            "unread": int(row[4]),
+                            "match": int(row[5]) if row[5] is not None else None,
+                            "avatarColor": row[6],
+                            "bio": row[7],
+                            "lastMessage": row[8],
+                            "lastAt": row[9],
+                        }
                         for row in friends
+                    ],
+                    "suggestedPeople": [
+                        {"id": p[0], "username": p[1], "avatarColor": p[2], "mutual": int(p[3])}
+                        for p in suggested_people
                     ],
                     "groups": [
                         {"id": g[0], "name": g[1], "ownerId": g[2], "memberCount": int(g[3])}
