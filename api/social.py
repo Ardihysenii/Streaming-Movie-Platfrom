@@ -109,7 +109,7 @@ def _authenticated_user(conn, handler):
         return None
     row = conn.execute(
         """
-        SELECT u.id::text, u.email, u.username, u.is_admin
+        SELECT u.id::text, u.email, u.username, u.is_admin, u.avatar_color, u.bio
         FROM nightowl_account_sessions s
         JOIN nightowl_account_users u ON u.id = s.user_id
         WHERE s.token_hash = %s AND s.expires_at > now()
@@ -118,11 +118,18 @@ def _authenticated_user(conn, handler):
     ).fetchone()
     if not row:
         return None
-    return {"id": row[0], "email": row[1], "username": row[2], "isAdmin": bool(row[3])}
+    return {"id": row[0], "email": row[1], "username": row[2], "isAdmin": bool(row[3]), "avatarColor": row[4], "bio": row[5]}
 
 
 def _user_public(row):
     return {"id": row[0], "username": row[1]}
+
+
+def _notify(conn, user_id, kind, payload):
+    conn.execute(
+        "INSERT INTO nightowl_notifications (user_id, kind, payload) VALUES (%s, %s, %s)",
+        (user_id, kind, Jsonb(payload)),
+    )
 
 
 def _clean_title(value):
@@ -195,9 +202,11 @@ class handler(BaseHTTPRequestHandler):
                 if query.get("party"):
                     self._party_state(conn, user, query["party"][0].strip().upper())
                     return
+                conn.execute("UPDATE nightowl_account_users SET last_seen_at = now() WHERE id = %s", (user["id"],))
                 friends = conn.execute(
                     """
-                    SELECT u.id::text, u.username
+                    SELECT u.id::text, u.username, u.last_seen_at::text,
+                           (u.last_seen_at > now() - interval '2 minutes') AS online
                     FROM nightowl_friendships f
                     JOIN nightowl_account_users u
                       ON u.id = CASE WHEN f.user_low::text = %s THEN f.user_high ELSE f.user_low END
@@ -228,11 +237,31 @@ class handler(BaseHTTPRequestHandler):
                 ).fetchall()
                 suggestions = conn.execute(
                     """
-                    SELECT s.id::text, u.username, s.title, s.message, s.seen, s.created_at::text
+                    SELECT s.id::text, u.username, s.title, s.message, s.seen, s.created_at::text, s.reaction
                     FROM nightowl_title_suggestions s
                     JOIN nightowl_account_users u ON u.id = s.from_user
                     WHERE s.to_user::text = %s
                     ORDER BY s.created_at DESC LIMIT 30
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                invites = conn.execute(
+                    """
+                    SELECT i.id::text, p.code, p.title, u.username, i.created_at::text
+                    FROM nightowl_party_invites i
+                    JOIN nightowl_watch_parties p ON p.id = i.party_id
+                    JOIN nightowl_account_users u ON u.id = i.invited_by
+                    WHERE i.invited_user::text = %s AND i.status = 'pending' AND p.ended_at IS NULL
+                    ORDER BY i.created_at DESC LIMIT 10
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                notifications = conn.execute(
+                    """
+                    SELECT id::text, kind, payload, seen, created_at::text
+                    FROM nightowl_notifications
+                    WHERE user_id::text = %s
+                    ORDER BY created_at DESC LIMIT 30
                     """,
                     (user["id"],),
                 ).fetchall()
@@ -249,14 +278,25 @@ class handler(BaseHTTPRequestHandler):
                 ).fetchall()
                 _send(self, 200, {
                     "user": user,
-                    "friends": [_user_public(row) for row in friends],
+                    "friends": [
+                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3])}
+                        for row in friends
+                    ],
                     "requests": {
                         "incoming": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in incoming],
                         "outgoing": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in outgoing],
                     },
                     "suggestions": [
-                        {"id": s[0], "fromUsername": s[1], "title": s[2], "message": s[3], "seen": s[4], "createdAt": s[5]}
+                        {"id": s[0], "fromUsername": s[1], "title": s[2], "message": s[3], "seen": s[4], "createdAt": s[5], "reaction": s[6]}
                         for s in suggestions
+                    ],
+                    "invites": [
+                        {"id": i[0], "code": i[1], "title": i[2], "fromUsername": i[3], "createdAt": i[4]}
+                        for i in invites
+                    ],
+                    "notifications": [
+                        {"id": n[0], "kind": n[1], "payload": n[2], "seen": n[3], "createdAt": n[4]}
+                        for n in notifications
                     ],
                     "parties": [
                         {"code": p[0], "state": p[1], "title": p[2], "hostUsername": p[3], "createdAt": p[4]}
@@ -288,14 +328,20 @@ class handler(BaseHTTPRequestHandler):
                     return
                 handler_fn = {
                     "set_username": self._set_username,
+                    "profile_update": self._profile_update,
                     "send_request": self._send_request,
                     "respond_request": self._respond_request,
                     "remove_friend": self._remove_friend,
                     "suggest_title": self._suggest_title,
+                    "suggest_react": self._suggest_react,
                     "mark_suggestions_seen": self._mark_suggestions_seen,
+                    "notifications_seen": self._notifications_seen,
                     "party_create": self._party_create,
                     "party_join": self._party_join,
                     "party_update": self._party_update,
+                    "party_invite": self._party_invite,
+                    "party_respond": self._party_respond,
+                    "party_chat": self._party_chat,
                     "party_leave": self._party_leave,
                 }.get(action)
                 if handler_fn is None:
@@ -353,6 +399,7 @@ class handler(BaseHTTPRequestHandler):
         if reverse:
             conn.execute("UPDATE nightowl_friend_requests SET status = 'accepted', decided_at = now() WHERE id = %s", (reverse[0],))
             conn.execute("INSERT INTO nightowl_friendships (user_low, user_high) VALUES (%s, %s) ON CONFLICT DO NOTHING", (low, high))
+            _notify(conn, target_id, "friend_accept", {"username": user["username"]})
             _send(self, 200, {"ok": True, "friends": True})
             return
         conn.execute(
@@ -363,6 +410,7 @@ class handler(BaseHTTPRequestHandler):
             """,
             (user["id"], target_id),
         )
+        _notify(conn, target_id, "friend_request", {"username": user["username"]})
         _send(self, 200, {"ok": True})
 
     def _respond_request(self, conn, user, body):
@@ -383,6 +431,7 @@ class handler(BaseHTTPRequestHandler):
         if accept:
             low, high = sorted([user["id"], from_id])
             conn.execute("INSERT INTO nightowl_friendships (user_low, user_high) VALUES (%s, %s) ON CONFLICT DO NOTHING", (low, high))
+            _notify(conn, from_id, "friend_accept", {"username": user["username"]})
         _send(self, 200, {"ok": True})
 
     def _remove_friend(self, conn, user, body):
@@ -403,10 +452,42 @@ class handler(BaseHTTPRequestHandler):
             "INSERT INTO nightowl_title_suggestions (from_user, to_user, title, message) VALUES (%s, %s, %s, %s)",
             (user["id"], friend_id, Jsonb(title), message),
         )
+        _notify(conn, friend_id, "suggestion", {"title": title["title"], "fromUsername": user["username"]})
         _send(self, 200, {"ok": True})
 
     def _mark_suggestions_seen(self, conn, user, body):
-        conn.execute("UPDATE nightowl_title_suggestions SET seen = true WHERE to_user::text = %s AND seen = false", (user["id"],))
+        conn.execute("UPDATE nightowl_title_suggestions SET seen = true, seen_at = now() WHERE to_user::text = %s AND seen = false", (user["id"],))
+        _send(self, 200, {"ok": True})
+
+    def _suggest_react(self, conn, user, body):
+        suggestion_id = str(body.get("suggestionId") or "")
+        reaction = body.get("reaction")
+        if reaction not in ("love", "like", "meh", None):
+            raise ValueError("Invalid reaction.")
+        row = conn.execute(
+            "UPDATE nightowl_title_suggestions SET reaction = %s WHERE id::text = %s AND to_user::text = %s RETURNING id::text",
+            (reaction, suggestion_id, user["id"]),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Suggestion not found."})
+            return
+        _send(self, 200, {"ok": True})
+
+    def _notifications_seen(self, conn, user, body):
+        conn.execute("UPDATE nightowl_notifications SET seen = true WHERE user_id::text = %s AND seen = false", (user["id"],))
+        _send(self, 200, {"ok": True})
+
+    def _profile_update(self, conn, user, body):
+        color = body.get("avatarColor")
+        bio = body.get("bio")
+        if color is not None:
+            if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+                raise ValueError("Invalid avatar color.")
+            conn.execute("UPDATE nightowl_account_users SET avatar_color = %s WHERE id = %s", (color, user["id"]))
+        if bio is not None:
+            if not isinstance(bio, str):
+                raise ValueError("Invalid bio.")
+            conn.execute("UPDATE nightowl_account_users SET bio = %s WHERE id = %s", (bio[:200], user["id"]))
         _send(self, 200, {"ok": True})
 
     # ------------------------------------------------------ watch party
@@ -437,6 +518,16 @@ class handler(BaseHTTPRequestHandler):
             """,
             (row[0],),
         ).fetchall()
+        messages = conn.execute(
+            """
+            SELECT m.id::text, u.username, m.body, m.created_at::text
+            FROM nightowl_party_messages m
+            JOIN nightowl_account_users u ON u.id = m.user_id
+            WHERE m.party_id = %s
+            ORDER BY m.created_at DESC LIMIT 40
+            """,
+            (row[0],),
+        ).fetchall()
         _send(self, 200, {
             "party": {
                 "code": code,
@@ -448,6 +539,10 @@ class handler(BaseHTTPRequestHandler):
                 "positionSeconds": round(float(row[5]) + float(elapsed), 2),
                 "serverNow": row[7],
                 "members": [_user_public(m) for m in members],
+                "messages": [
+                    {"id": m[0], "username": m[1], "body": m[2], "createdAt": m[3]}
+                    for m in reversed(messages)
+                ],
             },
         })
 
@@ -507,4 +602,73 @@ class handler(BaseHTTPRequestHandler):
                 conn.execute("UPDATE nightowl_watch_parties SET ended_at = now() WHERE id = %s", (row[0],))
             else:
                 conn.execute("DELETE FROM nightowl_watch_party_members WHERE party_id = %s AND user_id::text = %s", (row[0], user["id"]))
+        _send(self, 200, {"ok": True})
+
+    def _party_invite(self, conn, user, body):
+        code = str(body.get("code") or "").strip().upper()
+        friend_ids = body.get("friendIds") or []
+        if not isinstance(friend_ids, list) or len(friend_ids) > 30:
+            raise ValueError("Invalid friends list.")
+        party = conn.execute(
+            "SELECT id::text, host_user::text, title FROM nightowl_watch_parties WHERE code = %s AND ended_at IS NULL",
+            (code,),
+        ).fetchone()
+        if not party:
+            _send(self, 404, {"error": "Party not found."})
+            return
+        if party[1] != user["id"]:
+            _send(self, 403, {"error": "Only the host can invite friends."})
+            return
+        invited = 0
+        for friend_id in friend_ids:
+            friend_id = str(friend_id)
+            low, high = sorted([user["id"], friend_id])
+            if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+                continue
+            conn.execute(
+                "INSERT INTO nightowl_party_invites (party_id, invited_user, invited_by) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+                (party[0], friend_id, user["id"]),
+            )
+            _notify(conn, friend_id, "party_invite", {"code": code, "title": party[2]})
+            invited += 1
+        _send(self, 200, {"ok": True, "invited": invited})
+
+    def _party_respond(self, conn, user, body):
+        invite_id = str(body.get("inviteId") or "")
+        accept = bool(body.get("accept"))
+        invite = conn.execute(
+            "SELECT party_id::text FROM nightowl_party_invites WHERE id::text = %s AND invited_user::text = %s AND status = 'pending'",
+            (invite_id, user["id"]),
+        ).fetchone()
+        if not invite:
+            _send(self, 404, {"error": "Invite not found."})
+            return
+        conn.execute(
+            "UPDATE nightowl_party_invites SET status = %s WHERE id::text = %s",
+            ("accepted" if accept else "declined", invite_id),
+        )
+        if accept:
+            conn.execute("INSERT INTO nightowl_watch_party_members (party_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (invite[0], user["id"]))
+        _send(self, 200, {"ok": True})
+
+    def _party_chat(self, conn, user, body):
+        code = str(body.get("code") or "").strip().upper()
+        text = body.get("body")
+        if not isinstance(text, str):
+            raise ValueError("Write a message.")
+        text = text.strip()[:280]
+        if not text:
+            raise ValueError("Write a message.")
+        row = conn.execute(
+            """
+            SELECT p.id::text FROM nightowl_watch_parties p
+            JOIN nightowl_watch_party_members m ON m.party_id = p.id
+            WHERE p.code = %s AND m.user_id::text = %s AND p.ended_at IS NULL
+            """,
+            (code, user["id"]),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Party not found."})
+            return
+        conn.execute("INSERT INTO nightowl_party_messages (party_id, user_id, body) VALUES (%s, %s, %s)", (row[0], user["id"], text))
         _send(self, 200, {"ok": True})

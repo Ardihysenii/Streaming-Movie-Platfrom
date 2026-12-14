@@ -5,7 +5,7 @@ import styles from "./FriendsPanel.module.css";
 
 const API = "/api/social";
 
-type SocialUser = { id: string; username: string };
+type SocialUser = { id: string; username: string; online?: boolean; lastSeenAt?: string | null };
 type FriendRequest = { id: string; userId: string; username: string; createdAt: string };
 type Suggestion = {
   id: string;
@@ -14,14 +14,31 @@ type Suggestion = {
   message: string;
   seen: boolean;
   createdAt: string;
+  reaction?: string | null;
 };
-type Party = { code: string; state: string; title: { title?: string } | null; hostUsername: string };
+type PartyInvite = { id: string; code: string; title: { title?: string } | null; fromUsername: string; createdAt: string };
+type PartySummary = { code: string; state: string; title: { title?: string } | null; hostUsername: string };
+type PartyMessage = { id: string; username: string; body: string; createdAt: string };
+type PartyInfo = {
+  code: string;
+  isHost: boolean;
+  hostId: string;
+  title: { title?: string; posterUrl?: string | null } | null;
+  episode: { season: number; episode: number; name: string } | null;
+  state: "playing" | "paused";
+  positionSeconds: number;
+  serverNow: number;
+  members: Array<{ id: string; username: string }>;
+  messages: PartyMessage[];
+};
 type SocialPayload = {
-  user: { id: string; email: string; username: string | null };
+  user: { id: string; email: string; username: string | null; avatarColor?: string | null; bio?: string | null };
   friends: SocialUser[];
   requests: { incoming: FriendRequest[]; outgoing: FriendRequest[] };
   suggestions: Suggestion[];
-  parties: Party[];
+  invites: PartyInvite[];
+  notifications: Array<{ id: string; kind: string; payload: { username?: string; title?: string; code?: string }; seen: boolean; createdAt: string }>;
+  parties: PartySummary[];
 };
 
 export type SuggestableTitle = {
@@ -33,16 +50,42 @@ export type SuggestableTitle = {
   backdropUrl?: string | null;
 } | null;
 
+const initials = (name: string) => name.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
+const avatarHue = (name: string) => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 360;
+  return hash;
+};
+
+function Avatar({ name, online }: { name: string; online?: boolean }) {
+  return (
+    <span className={styles.avatar} style={{ background: `hsl(${avatarHue(name)} 42% 26%)` }}>
+      {initials(name)}
+      {online !== undefined ? <i className={`${styles.presence} ${online ? styles.presenceOnline : ""}`} aria-label={online ? "Online" : "Offline"} /> : null}
+    </span>
+  );
+}
+
+const titleOf = (value: unknown) => {
+  if (value && typeof value === "object" && "title" in value) return String((value as { title?: unknown }).title ?? "");
+  return "";
+};
+
 export default function FriendsPanel({ currentTitle }: { currentTitle: SuggestableTitle }) {
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"friends" | "requests" | "inbox" | "parties">("friends");
   const [data, setData] = useState<SocialPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [usernameDraft, setUsernameDraft] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<SocialUser[]>([]);
   const [partyCode, setPartyCode] = useState("");
+  const [activeParty, setActiveParty] = useState<PartyInfo | null>(null);
+  const [chatDraft, setChatDraft] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -62,18 +105,56 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     }
   }, []);
 
+  const loadParty = useCallback(async (code: string) => {
+    const response = await fetch(`${API}?party=${encodeURIComponent(code)}`, { cache: "no-store" });
+    if (response.ok) {
+      const body = await response.json();
+      setActiveParty(body.party);
+    } else if (response.status === 404) {
+      setActiveParty(null);
+    }
+  }, []);
+
   useEffect(() => {
     if (open) void refresh();
   }, [open, refresh]);
+
+  // keep the party lobby in sync (server clock keeps everyone on the same second)
+  useEffect(() => {
+    if (!activeParty) return;
+    const timer = window.setInterval(() => void loadParty(activeParty.code), 3000);
+    return () => window.clearInterval(timer);
+  }, [activeParty, loadParty]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeParty?.messages.length]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
     document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
+
+  // invite link: /account?party=CODE
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("party");
+    if (!code) return;
+    setPartyCode(code.toUpperCase());
+    setTab("parties");
+    setOpen(true);
+    setNotice(`You were invited to party ${code.toUpperCase()}.`);
+  }, []);
 
   const post = useCallback(async (payload: Record<string, unknown>) => {
     setError("");
@@ -117,19 +198,36 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     });
   };
 
+  const hostUpdate = (state: "playing" | "paused") => {
+    if (!activeParty) return;
+    void post({ action: "party_update", code: activeParty.code, state, positionSeconds: activeParty.positionSeconds });
+  };
+
+  const sendChat = () => {
+    if (!activeParty || !chatDraft.trim()) return;
+    void post({ action: "party_chat", code: activeParty.code, body: chatDraft.trim() });
+    setChatDraft("");
+  };
+
+  const inviteToParty = (friendId: string) => {
+    if (!activeParty) return;
+    void post({ action: "party_invite", code: activeParty.code, friendIds: [friendId] }).then(() => setNotice("Invite sent."));
+  };
+
+  const copyPartyLink = () => {
+    if (!activeParty) return;
+    const link = `${window.location.origin}/account/?party=${activeParty.code}`;
+    navigator.clipboard?.writeText(link).then(() => setNotice("Invite link copied.")).catch(() => setNotice(link));
+  };
+
   const incoming = data?.requests.incoming ?? [];
+  const invites = data?.invites ?? [];
   const unseen = data?.suggestions.filter((item) => !item.seen).length ?? 0;
-  const badge = incoming.length + unseen;
+  const badge = incoming.length + invites.length + unseen;
 
   return (
     <div className={styles.root} ref={rootRef}>
-      <button
-        type="button"
-        className={styles.trigger}
-        onClick={() => setOpen((value) => !value)}
-        aria-label="Friends"
-        aria-expanded={open}
-      >
+      <button type="button" className={styles.trigger} onClick={() => setOpen((value) => !value)} aria-label="Friends" aria-expanded={open}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="9" cy="8.5" r="3.2" />
           <path d="M3.4 19.5c.5-3.2 2.7-5 5.6-5s5.1 1.8 5.6 5" />
@@ -141,151 +239,217 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
 
       {open ? (
         <div className={styles.panel} role="dialog" aria-label="Friends">
+          <span className={styles.handle} aria-hidden="true" />
           <header className={styles.panelHeader}>
             <div>
-              <p className={styles.eyebrow}>Your circle</p>
-              <h2>{data?.user.username ? `@${data.user.username}` : "Friends"}</h2>
+              <p className={styles.eyebrow}>{activeParty ? "Watch together" : "Your circle"}</p>
+              <h2>{activeParty ? titleOf(activeParty.title) || "Party" : data?.user.username ? `@${data.user.username}` : "Friends"}</h2>
             </div>
-            {loading ? <span className={styles.loadingDot} aria-label="Loading" /> : null}
+            <div className={styles.headerActions}>
+              {loading ? <span className={styles.loadingDot} aria-label="Loading" /> : null}
+              <button type="button" className={styles.closeButton} onClick={() => setOpen(false)} aria-label="Close friends">×</button>
+            </div>
           </header>
 
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          {notice ? <p className={styles.notice} role="status" onClick={() => setNotice("")}>{notice}</p> : null}
 
           {data && !data.user.username ? (
             <section className={styles.section}>
               <h3>Claim your username</h3>
               <p className={styles.hint}>Friends find you by this name - it must be unique.</p>
-              <form
-                className={styles.inlineForm}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void post({ action: "set_username", username: usernameDraft });
-                }}
-              >
-                <input
-                  value={usernameDraft}
-                  onChange={(event) => setUsernameDraft(event.target.value)}
-                  placeholder="e.g. ardi_films"
-                  maxLength={24}
-                  aria-label="Username"
-                />
+              <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); void post({ action: "set_username", username: usernameDraft }); }}>
+                <input value={usernameDraft} onChange={(event) => setUsernameDraft(event.target.value)} placeholder="e.g. ardi_films" maxLength={24} aria-label="Username" />
                 <button type="submit">Save</button>
               </form>
             </section>
           ) : null}
 
-          {data?.user.username ? (
-            <section className={styles.section}>
-              <h3>Find people</h3>
-              <div className={styles.inlineForm}>
-                <input
-                  value={searchTerm}
-                  onChange={(event) => void searchUsers(event.target.value)}
-                  placeholder="Search by username"
-                  maxLength={24}
-                  aria-label="Search usernames"
-                />
+          {activeParty ? (
+            <div className={styles.lobby}>
+              <div className={styles.partyCodeRow}>
+                <code className={styles.partyCode}>{activeParty.code}</code>
+                <button type="button" onClick={copyPartyLink}>Copy invite link</button>
               </div>
-              {searchResults.length ? (
-                <ul className={styles.peopleList}>
-                  {searchResults.map((person) => (
-                    <li key={person.id}>
-                      <span>@{person.username}</span>
-                      <button type="button" onClick={() => void post({ action: "send_request", username: person.username })}>Add</button>
-                    </li>
+              {activeParty.episode ? <p className={styles.hint}>S{activeParty.episode.season}E{activeParty.episode.episode} · {activeParty.episode.name}</p> : null}
+              <div className={styles.memberRow}>
+                {activeParty.members.map((member) => <Avatar key={member.id} name={member.username} />)}
+                <span className={styles.hint}>{activeParty.members.length} watching</span>
+              </div>
+              {activeParty.isHost && data?.friends.length ? (
+                <div className={styles.inviteRow}>
+                  {data.friends.map((friend) => (
+                    <button key={friend.id} type="button" onClick={() => inviteToParty(friend.id)}>+ @{friend.username}</button>
                   ))}
-                </ul>
+                </div>
               ) : null}
-            </section>
-          ) : null}
-
-          {incoming.length ? (
-            <section className={styles.section}>
-              <h3>Requests</h3>
-              <ul className={styles.peopleList}>
-                {incoming.map((request) => (
-                  <li key={request.id}>
-                    <span>@{request.username}</span>
-                    <span className={styles.rowButtons}>
-                      <button type="button" onClick={() => void post({ action: "respond_request", requestId: request.id, accept: true })}>Accept</button>
-                      <button type="button" className={styles.ghost} onClick={() => void post({ action: "respond_request", requestId: request.id, accept: false })}>Decline</button>
-                    </span>
-                  </li>
+              {activeParty.isHost ? (
+                <div className={styles.hostControls}>
+                  <button type="button" onClick={() => hostUpdate("playing")} disabled={activeParty.state === "playing"}>▶ Play all</button>
+                  <button type="button" onClick={() => hostUpdate("paused")} disabled={activeParty.state === "paused"}>⏸ Pause all</button>
+                  <span className={styles.hint}>at {Math.floor(activeParty.positionSeconds / 60)}:{String(Math.floor(activeParty.positionSeconds % 60)).padStart(2, "0")}</span>
+                </div>
+              ) : (
+                <p className={styles.hint}>Only the host controls playback · {activeParty.state === "playing" ? "playing" : "paused"}</p>
+              )}
+              <div className={styles.chat}>
+                {activeParty.messages.map((message) => (
+                  <p key={message.id}><b>@{message.username}</b> {message.body}</p>
                 ))}
-              </ul>
-            </section>
-          ) : null}
-
-          {data?.friends.length ? (
-            <section className={styles.section}>
-              <h3>Friends</h3>
-              <ul className={styles.peopleList}>
-                {data.friends.map((friend) => (
-                  <li key={friend.id}>
-                    <span>@{friend.username}</span>
-                    <span className={styles.rowButtons}>
-                      {currentTitle ? <button type="button" onClick={() => suggestCurrent(friend.id)} title={`Suggest ${currentTitle.title}`}>Suggest</button> : null}
-                      <button type="button" className={styles.ghost} onClick={() => void post({ action: "remove_friend", friendId: friend.id })}>Remove</button>
-                    </span>
-                  </li>
+                <div ref={chatEndRef} />
+              </div>
+              <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); sendChat(); }}>
+                <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} placeholder="Message the party" maxLength={280} aria-label="Party message" />
+                <button type="submit">Send</button>
+              </form>
+              <button type="button" className={styles.ghostWide} onClick={() => { void post({ action: "party_leave", code: activeParty.code }); setActiveParty(null); }}>Leave party</button>
+            </div>
+          ) : (
+            <>
+              <nav className={styles.tabs} aria-label="Friends sections">
+                {(["friends", "requests", "inbox", "parties"] as const).map((key) => (
+                  <button key={key} type="button" className={tab === key ? styles.tabActive : ""} onClick={() => setTab(key)}>
+                    {key === "friends" ? "Friends" : key === "requests" ? "Requests" : key === "inbox" ? "Inbox" : "Parties"}
+                    {key === "requests" && incoming.length ? <i>{incoming.length}</i> : null}
+                    {key === "inbox" && (unseen + invites.length) ? <i>{unseen + invites.length}</i> : null}
+                  </button>
                 ))}
-              </ul>
-            </section>
-          ) : null}
+              </nav>
 
-          {data?.suggestions.length ? (
-            <section className={styles.section}>
-              <h3>Suggested to you</h3>
-              <ul className={styles.peopleList}>
-                {data.suggestions.slice(0, 6).map((suggestion) => (
-                  <li key={suggestion.id}>
-                    <span>
-                      <b>{suggestion.title?.title ?? "A title"}</b>
-                      <small> from @{suggestion.fromUsername}</small>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {unseen ? (
-                <button type="button" className={styles.linkButton} onClick={() => void post({ action: "mark_suggestions_seen" })}>Mark as seen</button>
+              {tab === "friends" ? (
+                <section className={styles.section}>
+                  <div className={styles.inlineForm}>
+                    <input value={searchTerm} onChange={(event) => void searchUsers(event.target.value)} placeholder="Search by username" maxLength={24} aria-label="Search usernames" />
+                  </div>
+                  {searchResults.length ? (
+                    <ul className={styles.peopleList}>
+                      {searchResults.map((person) => (
+                        <li key={person.id}>
+                          <span className={styles.person}><Avatar name={person.username} />@{person.username}</span>
+                          <button type="button" onClick={() => void post({ action: "send_request", username: person.username })}>Add</button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <h3 className={styles.listHeading}>My friends</h3>
+                  {data?.friends.length ? (
+                    <ul className={styles.peopleList}>
+                      {data.friends.map((friend) => (
+                        <li key={friend.id}>
+                          <span className={styles.person}><Avatar name={friend.username} online={friend.online} />@{friend.username}</span>
+                          <span className={styles.rowButtons}>
+                            {currentTitle ? <button type="button" onClick={() => suggestCurrent(friend.id)} title={`Suggest ${currentTitle.title}`}>Suggest</button> : null}
+                            <button type="button" className={styles.ghost} onClick={() => void post({ action: "remove_friend", friendId: friend.id })}>Remove</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No friends yet - search a username above.</p>}
+                </section>
               ) : null}
-            </section>
-          ) : null}
 
-          <section className={styles.section}>
-            <h3>Watch together</h3>
-            {data?.parties.length ? (
-              <ul className={styles.peopleList}>
-                {data.parties.map((party) => (
-                  <li key={party.code}>
-                    <span><b>{party.title?.title ?? "Party"}</b><small> hosted by @{party.hostUsername}</small></span>
-                    <code>{party.code}</code>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.hint}>Host a title or join a friend&apos;s party.</p>
-            )}
-            <form
-              className={styles.inlineForm}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void post({ action: "party_join", code: partyCode });
-              }}
-            >
-              <input value={partyCode} onChange={(event) => setPartyCode(event.target.value.toUpperCase())} placeholder="Party code" maxLength={6} aria-label="Party code" />
-              <button type="submit">Join</button>
-            </form>
-            {currentTitle ? (
-              <button
-                type="button"
-                className={styles.primaryWide}
-                onClick={() => void post({ action: "party_create", title: { id: currentTitle.id, mediaType: currentTitle.mediaType, title: currentTitle.title, year: currentTitle.year ?? null, posterUrl: currentTitle.posterUrl ?? null, backdropUrl: currentTitle.backdropUrl ?? null } })}
-              >
-                Host {currentTitle.title}
-              </button>
-            ) : null}
-          </section>
+              {tab === "requests" ? (
+                <section className={styles.section}>
+                  <h3>Incoming</h3>
+                  {incoming.length ? (
+                    <ul className={styles.peopleList}>
+                      {incoming.map((request) => (
+                        <li key={request.id}>
+                          <span className={styles.person}><Avatar name={request.username} />@{request.username}</span>
+                          <span className={styles.rowButtons}>
+                            <button type="button" onClick={() => void post({ action: "respond_request", requestId: request.id, accept: true })}>Accept</button>
+                            <button type="button" className={styles.ghost} onClick={() => void post({ action: "respond_request", requestId: request.id, accept: false })}>Decline</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No incoming requests.</p>}
+                  <h3 className={styles.listHeading}>Sent</h3>
+                  {data?.requests.outgoing.length ? (
+                    <ul className={styles.peopleList}>
+                      {data.requests.outgoing.map((request) => (
+                        <li key={request.id}><span className={styles.person}><Avatar name={request.username} />@{request.username}</span><span className={styles.hint}>pending</span></li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No pending requests.</p>}
+                </section>
+              ) : null}
+
+              {tab === "inbox" ? (
+                <section className={styles.section}>
+                  <h3>Party invites</h3>
+                  {invites.length ? (
+                    <ul className={styles.peopleList}>
+                      {invites.map((invite) => (
+                        <li key={invite.id}>
+                          <span><b>{titleOf(invite.title) || "A title"}</b><small> from @{invite.fromUsername}</small></span>
+                          <span className={styles.rowButtons}>
+                            <button type="button" onClick={() => void post({ action: "party_respond", inviteId: invite.id, accept: true }).then(() => loadParty(invite.code))}>Join</button>
+                            <button type="button" className={styles.ghost} onClick={() => void post({ action: "party_respond", inviteId: invite.id, accept: false })}>Decline</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No party invites.</p>}
+                  <h3 className={styles.listHeading}>Suggested to you</h3>
+                  {data?.suggestions.length ? (
+                    <ul className={styles.peopleList}>
+                      {data.suggestions.slice(0, 8).map((suggestion) => (
+                        <li key={suggestion.id}>
+                          <span><b>{suggestion.title?.title ?? "A title"}</b><small> from @{suggestion.fromUsername}</small></span>
+                          <span className={styles.rowButtons}>
+                            <button type="button" className={suggestion.reaction === "love" ? styles.reacted : ""} aria-label="Love it" onClick={() => void post({ action: "suggest_react", suggestionId: suggestion.id, reaction: "love" })}>❤</button>
+                            <button type="button" className={suggestion.reaction === "meh" ? styles.reacted : ""} aria-label="Not for me" onClick={() => void post({ action: "suggest_react", suggestionId: suggestion.id, reaction: "meh" })}>👎</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No suggestions yet.</p>}
+                  {unseen ? <button type="button" className={styles.linkButton} onClick={() => void post({ action: "mark_suggestions_seen" })}>Mark all as seen</button> : null}
+                </section>
+              ) : null}
+
+              {tab === "parties" ? (
+                <section className={styles.section}>
+                  {data?.parties.length ? (
+                    <ul className={styles.peopleList}>
+                      {data.parties.map((party) => (
+                        <li key={party.code}>
+                          <span><b>{titleOf(party.title) || "Party"}</b><small> hosted by @{party.hostUsername}</small></span>
+                          <span className={styles.rowButtons}>
+                            <button type="button" onClick={() => void loadParty(party.code)}>Open</button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No active parties.</p>}
+                  <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); void post({ action: "party_join", code: partyCode }).then(() => loadParty(partyCode)); }}>
+                    <input value={partyCode} onChange={(event) => setPartyCode(event.target.value.toUpperCase())} placeholder="Party code" maxLength={6} aria-label="Party code" />
+                    <button type="submit">Join</button>
+                  </form>
+                  {currentTitle ? (
+                    <button
+                      type="button"
+                      className={styles.primaryWide}
+                      onClick={() => void post({
+                        action: "party_create",
+                        title: {
+                          id: currentTitle.id,
+                          mediaType: currentTitle.mediaType,
+                          title: currentTitle.title,
+                          year: currentTitle.year ?? null,
+                          posterUrl: currentTitle.posterUrl ?? null,
+                          backdropUrl: currentTitle.backdropUrl ?? null,
+                        },
+                      }).then((body) => { if (body?.code) void loadParty(body.code); })}
+                    >
+                      Host {currentTitle.title}
+                    </button>
+                  ) : <p className={styles.hint}>Open a movie or series to host a party.</p>}
+                </section>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
     </div>
