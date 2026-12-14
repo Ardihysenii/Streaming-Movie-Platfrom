@@ -8,6 +8,7 @@ import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
 import type { Movie } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
+import FriendsPanel from "./FriendsPanel";
 import heroStyles from "./AccountDetailsHero.module.css";
 import {
   ACCOUNT_GENRES,
@@ -240,7 +241,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [email, setEmail] = useState("");
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -749,7 +749,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     setMobileDockTab(section === "home" ? "home" : "browse");
     clearFeature();
     setSearchOpen(false);
-    setNotificationsOpen(false);
   };
 
   const chooseAnime = () => {
@@ -759,7 +758,6 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
     setMobileDockTab("browse");
     clearFeature();
     setSearchOpen(false);
-    setNotificationsOpen(false);
   };
 
   const toggleAccountSearch = () => {
@@ -1360,12 +1358,16 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
                     </button>
                   </div>
-                  <div className={styles.notificationControl}>
-                    <button type="button" className={styles.headerIconButton} onClick={() => setNotificationsOpen((open) => !open)} aria-label="Notifications" aria-expanded={notificationsOpen}>
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg>
-                    </button>
-                    {notificationsOpen ? <div className={styles.notificationPopover} role="status">You’re all caught up.</div> : null}
-                  </div>
+                  <FriendsPanel
+                    currentTitle={featuredTitle ? {
+                      id: featuredTitle.id,
+                      mediaType: featuredTitle.mediaType,
+                      title: featuredTitle.title,
+                      year: featuredTitle.year,
+                      posterUrl: featuredTitle.posterUrl,
+                      backdropUrl: featuredTitle.backdropUrl,
+                    } : null}
+                  />
                   <button type="button" className={styles.headerAccountButton} onClick={() => setSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
                   </button>
@@ -1770,8 +1772,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                               setHomeTrailerStarted(false);
                               setHomeTrailerReady(false);
                               setHomeHeroIndex(index);
-                              setNotificationsOpen(false);
-                            }}
+                                                      }}
                           />
                         ))}
                       </nav>

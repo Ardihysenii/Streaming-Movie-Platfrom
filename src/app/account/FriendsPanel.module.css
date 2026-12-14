@@ -1,0 +1,220 @@
+.root {
+  position: relative;
+}
+
+.trigger {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  display: flex;
+  height: 40px;
+  justify-content: center;
+  position: relative;
+  transition: color 0.2s ease, background 0.2s ease;
+  width: 40px;
+}
+
+.trigger:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+.trigger svg {
+  fill: none;
+  height: 22px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 22px;
+}
+
+.badge {
+  align-items: center;
+  background: #e50914;
+  border-radius: 999px;
+  color: #fff;
+  display: flex;
+  font-size: 10px;
+  font-weight: 700;
+  height: 16px;
+  justify-content: center;
+  min-width: 16px;
+  padding: 0 4px;
+  position: absolute;
+  right: 1px;
+  top: 2px;
+}
+
+.panel {
+  background: rgba(10, 11, 13, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  padding: 18px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(360px, calc(100vw - 32px));
+  z-index: 10003;
+}
+
+.panelHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin: 0 0 2px;
+  text-transform: uppercase;
+}
+
+.panelHeader h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.loadingDot {
+  animation: pulse 1s ease-in-out infinite;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.error {
+  background: rgba(229, 9, 20, 0.14);
+  border: 1px solid rgba(229, 9, 20, 0.4);
+  border-radius: 10px;
+  color: #ffb3b8;
+  font-size: 12px;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.section h3 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.hint {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.inlineForm {
+  display: flex;
+  gap: 6px;
+}
+
+.inlineForm input {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #fff;
+  flex: 1 1 auto;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+  outline: 0;
+  padding: 8px 10px;
+}
+
+.inlineForm input:focus { border-color: rgba(255, 255, 255, 0.4); }
+
+.inlineForm button,
+.peopleList button {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+}
+
+.inlineForm button:hover,
+.peopleList button:hover { background: rgba(255, 255, 255, 0.2); }
+
+.peopleList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.peopleList li {
+  align-items: center;
+  border-radius: 10px;
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 6px 8px;
+}
+
+.peopleList li:hover { background: rgba(255, 255, 255, 0.05); }
+
+.peopleList small { color: rgba(255, 255, 255, 0.55); }
+
+.rowButtons { display: flex; gap: 6px; }
+
+.peopleList button.ghost { background: transparent; border-color: rgba(255, 255, 255, 0.14); }
+
+.linkButton {
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  font-size: 11px;
+  margin-top: 6px;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.partyCode, .peopleList code {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+}
+
+.primaryWide {
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  color: #0b0b0b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 8px;
+  padding: 10px 14px;
+  width: 100%;
+}
+
+.primaryWide:hover { transform: scale(1.01); }

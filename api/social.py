@@ -1,0 +1,510 @@
+import hashlib
+import json
+import os
+import re
+import secrets
+import string
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import parse_qs, urlparse
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+_SESSION_COOKIE = "nightowl_session"
+_SECURE_SESSION_COOKIE = "__Host-nightowl_session"
+_USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,24}$")
+_MAX_BODY_BYTES = 256 * 1024
+_PARTY_ALPHABET = string.ascii_uppercase + string.digits
+
+
+def _connect():
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if not database_url:
+        raise RuntimeError("Account database is not configured")
+    return psycopg.connect(database_url, connect_timeout=8)
+
+
+def _log_storage_error(error):
+    error_name = type(error).__name__
+    sqlstate = getattr(error, "sqlstate", None) or "unavailable"
+    print(f"NightOwl social storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
+
+
+def _hash_token(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _is_secure_request(handler):
+    return os.environ.get("VERCEL") == "1" or handler.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
+
+
+def _cookie_name(handler):
+    return _SECURE_SESSION_COOKIE if _is_secure_request(handler) else _SESSION_COOKIE
+
+
+def _session_token(handler):
+    cookies = SimpleCookie()
+    try:
+        cookies.load(handler.headers.get("Cookie", ""))
+    except Exception:
+        return ""
+    cookie = cookies.get(_cookie_name(handler))
+    return cookie.value if cookie else ""
+
+
+def _origin_allowed(handler):
+    origin = handler.headers.get("Origin", "").rstrip("/")
+    if not origin:
+        return False
+    if handler.headers.get("Sec-Fetch-Site", "").lower() == "cross-site":
+        return False
+    configured = [item.strip().rstrip("/") for item in os.environ.get("APP_ORIGIN", "").split(",") if item.strip()]
+    vercel_url = os.environ.get("VERCEL_URL", "").strip()
+    if vercel_url:
+        configured.append("https://" + vercel_url)
+    if origin in configured:
+        return True
+    host = handler.headers.get("x-forwarded-host") or handler.headers.get("host", "")
+    host = host.split(",")[0].strip().lower()
+    parsed = urlparse(origin)
+    if not host or parsed.netloc.lower() != host:
+        return False
+    if os.environ.get("VERCEL") == "1":
+        return parsed.scheme == "https"
+    return parsed.scheme in ("http", "https")
+
+
+def _read_body(handler):
+    try:
+        length = int(handler.headers.get("Content-Length", "0"))
+    except ValueError:
+        raise ValueError("Invalid request size")
+    if length < 1 or length > _MAX_BODY_BYTES:
+        raise ValueError("Request body is missing or too large")
+    try:
+        body = json.loads(handler.rfile.read(length).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("Invalid JSON")
+    if not isinstance(body, dict):
+        raise ValueError("Invalid request")
+    return body
+
+
+def _send(handler, status, payload):
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.send_header("Cache-Control", "no-store, max-age=0")
+    handler.send_header("Pragma", "no-cache")
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _authenticated_user(conn, handler):
+    token = _session_token(handler)
+    if not token:
+        return None
+    row = conn.execute(
+        """
+        SELECT u.id::text, u.email, u.username, u.is_admin
+        FROM nightowl_account_sessions s
+        JOIN nightowl_account_users u ON u.id = s.user_id
+        WHERE s.token_hash = %s AND s.expires_at > now()
+        """,
+        (_hash_token(token),),
+    ).fetchone()
+    if not row:
+        return None
+    return {"id": row[0], "email": row[1], "username": row[2], "isAdmin": bool(row[3])}
+
+
+def _user_public(row):
+    return {"id": row[0], "username": row[1]}
+
+
+def _clean_title(value):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid title")
+    title = {
+        "id": value.get("id"),
+        "mediaType": value.get("mediaType") if value.get("mediaType") in ("movie", "tv") else "movie",
+        "title": str(value.get("title", ""))[:160],
+        "year": value.get("year"),
+        "posterUrl": str(value.get("posterUrl") or "")[:500] or None,
+        "backdropUrl": str(value.get("backdropUrl") or "")[:500] or None,
+    }
+    if not isinstance(title["id"], (str, int)):
+        raise ValueError("Invalid title id")
+    if not title["title"]:
+        raise ValueError("Invalid title name")
+    if len(json.dumps(title)) > 4000:
+        raise ValueError("Title payload is too large")
+    return title
+
+
+def _clean_episode(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("Invalid episode")
+    episode = {
+        "season": int(value.get("season") or 1),
+        "episode": int(value.get("episode") or 1),
+        "name": str(value.get("name", ""))[:160],
+    }
+    return episode
+
+
+def _new_party_code(conn):
+    for _ in range(10):
+        code = "".join(secrets.choice(_PARTY_ALPHABET) for _ in range(6))
+        exists = conn.execute("SELECT 1 FROM nightowl_watch_parties WHERE code = %s", (code,)).fetchone()
+        if not exists:
+            return code
+    raise RuntimeError("Could not allocate party code")
+
+
+class handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
+    # ------------------------------------------------------------- GET
+    def do_GET(self):
+        try:
+            with _connect() as conn:
+                user = _authenticated_user(conn, self)
+                if not user:
+                    _send(self, 401, {"error": "Sign in to access your account."})
+                    return
+                query = parse_qs(urlparse(self.path).query)
+                if query.get("q"):
+                    term = query["q"][0].strip()[:24]
+                    rows = conn.execute(
+                        """
+                        SELECT id::text, username FROM nightowl_account_users
+                        WHERE username IS NOT NULL AND id::text <> %s AND username ILIKE %s
+                        ORDER BY lower(username) LIMIT 10
+                        """,
+                        (user["id"], term.replace("%", "") + "%"),
+                    ).fetchall()
+                    _send(self, 200, {"results": [_user_public(row) for row in rows]})
+                    return
+                if query.get("party"):
+                    self._party_state(conn, user, query["party"][0].strip().upper())
+                    return
+                friends = conn.execute(
+                    """
+                    SELECT u.id::text, u.username
+                    FROM nightowl_friendships f
+                    JOIN nightowl_account_users u
+                      ON u.id = CASE WHEN f.user_low::text = %s THEN f.user_high ELSE f.user_low END
+                    WHERE f.user_low::text = %s OR f.user_high::text = %s
+                    ORDER BY lower(u.username)
+                    """,
+                    (user["id"], user["id"], user["id"]),
+                ).fetchall()
+                incoming = conn.execute(
+                    """
+                    SELECT r.id::text, u.id::text, u.username, r.created_at::text
+                    FROM nightowl_friend_requests r
+                    JOIN nightowl_account_users u ON u.id = r.from_user
+                    WHERE r.to_user::text = %s AND r.status = 'pending'
+                    ORDER BY r.created_at DESC
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                outgoing = conn.execute(
+                    """
+                    SELECT r.id::text, u.id::text, u.username, r.created_at::text
+                    FROM nightowl_friend_requests r
+                    JOIN nightowl_account_users u ON u.id = r.to_user
+                    WHERE r.from_user::text = %s AND r.status = 'pending'
+                    ORDER BY r.created_at DESC
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                suggestions = conn.execute(
+                    """
+                    SELECT s.id::text, u.username, s.title, s.message, s.seen, s.created_at::text
+                    FROM nightowl_title_suggestions s
+                    JOIN nightowl_account_users u ON u.id = s.from_user
+                    WHERE s.to_user::text = %s
+                    ORDER BY s.created_at DESC LIMIT 30
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                parties = conn.execute(
+                    """
+                    SELECT p.code, p.state, p.title, hu.username, p.created_at::text
+                    FROM nightowl_watch_parties p
+                    JOIN nightowl_watch_party_members m ON m.party_id = p.id
+                    JOIN nightowl_account_users hu ON hu.id = p.host_user
+                    WHERE m.user_id::text = %s AND p.ended_at IS NULL
+                    ORDER BY p.created_at DESC LIMIT 3
+                    """,
+                    (user["id"],),
+                ).fetchall()
+                _send(self, 200, {
+                    "user": user,
+                    "friends": [_user_public(row) for row in friends],
+                    "requests": {
+                        "incoming": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in incoming],
+                        "outgoing": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in outgoing],
+                    },
+                    "suggestions": [
+                        {"id": s[0], "fromUsername": s[1], "title": s[2], "message": s[3], "seen": s[4], "createdAt": s[5]}
+                        for s in suggestions
+                    ],
+                    "parties": [
+                        {"code": p[0], "state": p[1], "title": p[2], "hostUsername": p[3], "createdAt": p[4]}
+                        for p in parties
+                    ],
+                })
+        except RuntimeError:
+            _send(self, 503, {"error": "Account service is not configured."})
+        except psycopg.Error as error:
+            _log_storage_error(error)
+            _send(self, 503, {"error": "Account storage is unavailable."})
+
+    # ------------------------------------------------------------ POST
+    def do_POST(self):
+        if not _origin_allowed(self):
+            _send(self, 403, {"error": "Request origin was rejected."})
+            return
+        try:
+            body = _read_body(self)
+        except ValueError as error:
+            _send(self, 400, {"error": str(error)})
+            return
+        action = body.get("action")
+        try:
+            with _connect() as conn:
+                user = _authenticated_user(conn, self)
+                if not user:
+                    _send(self, 401, {"error": "Sign in to use your account."})
+                    return
+                handler_fn = {
+                    "set_username": self._set_username,
+                    "send_request": self._send_request,
+                    "respond_request": self._respond_request,
+                    "remove_friend": self._remove_friend,
+                    "suggest_title": self._suggest_title,
+                    "mark_suggestions_seen": self._mark_suggestions_seen,
+                    "party_create": self._party_create,
+                    "party_join": self._party_join,
+                    "party_update": self._party_update,
+                    "party_leave": self._party_leave,
+                }.get(action)
+                if handler_fn is None:
+                    _send(self, 400, {"error": "Unknown social action."})
+                    return
+                handler_fn(conn, user, body)
+        except ValueError as error:
+            _send(self, 400, {"error": str(error)})
+        except RuntimeError:
+            _send(self, 503, {"error": "Account service is not configured."})
+        except psycopg.Error as error:
+            _log_storage_error(error)
+            _send(self, 503, {"error": "Account storage is unavailable."})
+
+    # --------------------------------------------------------- actions
+    def _set_username(self, conn, user, body):
+        username = body.get("username")
+        if not isinstance(username, str):
+            raise ValueError("Enter a username.")
+        username = username.strip()
+        if not _USERNAME_RE.fullmatch(username):
+            raise ValueError("Use 3-24 letters, numbers or underscores.")
+        taken = conn.execute(
+            "SELECT 1 FROM nightowl_account_users WHERE lower(username) = lower(%s) AND id::text <> %s",
+            (username, user["id"]),
+        ).fetchone()
+        if taken:
+            _send(self, 409, {"error": "That username is already taken."})
+            return
+        conn.execute("UPDATE nightowl_account_users SET username = %s WHERE id = %s", (username, user["id"]))
+        _send(self, 200, {"ok": True, "username": username})
+
+    def _send_request(self, conn, user, body):
+        target = body.get("username")
+        if not isinstance(target, str) or not target.strip():
+            raise ValueError("Enter a username.")
+        row = conn.execute(
+            "SELECT id::text FROM nightowl_account_users WHERE lower(username) = lower(%s)",
+            (target.strip(),),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "No account with that username."})
+            return
+        target_id = row[0]
+        if target_id == user["id"]:
+            raise ValueError("You cannot add yourself.")
+        low, high = sorted([user["id"], target_id])
+        if conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+            _send(self, 409, {"error": "You are already friends."})
+            return
+        reverse = conn.execute(
+            "SELECT id::text FROM nightowl_friend_requests WHERE from_user::text = %s AND to_user::text = %s AND status = 'pending'",
+            (target_id, user["id"]),
+        ).fetchone()
+        if reverse:
+            conn.execute("UPDATE nightowl_friend_requests SET status = 'accepted', decided_at = now() WHERE id = %s", (reverse[0],))
+            conn.execute("INSERT INTO nightowl_friendships (user_low, user_high) VALUES (%s, %s) ON CONFLICT DO NOTHING", (low, high))
+            _send(self, 200, {"ok": True, "friends": True})
+            return
+        conn.execute(
+            """
+            INSERT INTO nightowl_friend_requests (from_user, to_user)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING
+            """,
+            (user["id"], target_id),
+        )
+        _send(self, 200, {"ok": True})
+
+    def _respond_request(self, conn, user, body):
+        request_id = str(body.get("requestId") or "")
+        accept = bool(body.get("accept"))
+        row = conn.execute(
+            "SELECT from_user::text FROM nightowl_friend_requests WHERE id::text = %s AND to_user::text = %s AND status = 'pending'",
+            (request_id, user["id"]),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Request not found."})
+            return
+        from_id = row[0]
+        conn.execute(
+            "UPDATE nightowl_friend_requests SET status = %s, decided_at = now() WHERE id::text = %s",
+            ("accepted" if accept else "declined", request_id),
+        )
+        if accept:
+            low, high = sorted([user["id"], from_id])
+            conn.execute("INSERT INTO nightowl_friendships (user_low, user_high) VALUES (%s, %s) ON CONFLICT DO NOTHING", (low, high))
+        _send(self, 200, {"ok": True})
+
+    def _remove_friend(self, conn, user, body):
+        friend_id = str(body.get("friendId") or "")
+        low, high = sorted([user["id"], friend_id])
+        conn.execute("DELETE FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high))
+        _send(self, 200, {"ok": True})
+
+    def _suggest_title(self, conn, user, body):
+        friend_id = str(body.get("friendId") or "")
+        title = _clean_title(body.get("title"))
+        message = str(body.get("message") or "")[:280]
+        low, high = sorted([user["id"], friend_id])
+        if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+            _send(self, 403, {"error": "You can only suggest titles to friends."})
+            return
+        conn.execute(
+            "INSERT INTO nightowl_title_suggestions (from_user, to_user, title, message) VALUES (%s, %s, %s, %s)",
+            (user["id"], friend_id, Jsonb(title), message),
+        )
+        _send(self, 200, {"ok": True})
+
+    def _mark_suggestions_seen(self, conn, user, body):
+        conn.execute("UPDATE nightowl_title_suggestions SET seen = true WHERE to_user::text = %s AND seen = false", (user["id"],))
+        _send(self, 200, {"ok": True})
+
+    # ------------------------------------------------------ watch party
+    def _party_state(self, conn, user, code):
+        row = conn.execute(
+            """
+            SELECT p.id::text, p.host_user::text, p.title, p.episode, p.state, p.position_seconds,
+                   EXTRACT(EPOCH FROM (now() - p.state_changed_at))::float8,
+                   EXTRACT(EPOCH FROM now())::float8
+            FROM nightowl_watch_parties p
+            JOIN nightowl_watch_party_members m ON m.party_id = p.id
+            WHERE p.code = %s AND m.user_id::text = %s AND p.ended_at IS NULL
+            """,
+            (code, user["id"]),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Party not found."})
+            return
+        conn.execute("UPDATE nightowl_watch_party_members SET last_seen_at = now() WHERE party_id = %s AND user_id::text = %s", (row[0], user["id"]))
+        elapsed = row[6] if row[4] == "playing" else 0
+        members = conn.execute(
+            """
+            SELECT u.id::text, u.username
+            FROM nightowl_watch_party_members m
+            JOIN nightowl_account_users u ON u.id = m.user_id
+            WHERE m.party_id = %s
+            ORDER BY m.joined_at
+            """,
+            (row[0],),
+        ).fetchall()
+        _send(self, 200, {
+            "party": {
+                "code": code,
+                "isHost": row[1] == user["id"],
+                "hostId": row[1],
+                "title": row[2],
+                "episode": row[3],
+                "state": row[4],
+                "positionSeconds": round(float(row[5]) + float(elapsed), 2),
+                "serverNow": row[7],
+                "members": [_user_public(m) for m in members],
+            },
+        })
+
+    def _party_create(self, conn, user, body):
+        title = _clean_title(body.get("title"))
+        episode = _clean_episode(body.get("episode"))
+        code = _new_party_code(conn)
+        row = conn.execute(
+            "INSERT INTO nightowl_watch_parties (code, host_user, title, episode) VALUES (%s, %s, %s, %s) RETURNING id::text",
+            (code, user["id"], Jsonb(title), Jsonb(episode) if episode else None),
+        ).fetchone()
+        conn.execute("INSERT INTO nightowl_watch_party_members (party_id, user_id) VALUES (%s, %s)", (row[0], user["id"]))
+        _send(self, 200, {"ok": True, "code": code})
+
+    def _party_join(self, conn, user, body):
+        code = str(body.get("code") or "").strip().upper()
+        row = conn.execute("SELECT id::text FROM nightowl_watch_parties WHERE code = %s AND ended_at IS NULL", (code,)).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Party not found."})
+            return
+        conn.execute("INSERT INTO nightowl_watch_party_members (party_id, user_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (row[0], user["id"]))
+        _send(self, 200, {"ok": True, "code": code})
+
+    def _party_update(self, conn, user, body):
+        code = str(body.get("code") or "").strip().upper()
+        state = body.get("state")
+        if state not in ("playing", "paused"):
+            raise ValueError("Invalid party state.")
+        try:
+            position = max(0.0, float(body.get("positionSeconds") or 0))
+        except (TypeError, ValueError):
+            raise ValueError("Invalid position.")
+        row = conn.execute(
+            "SELECT id::text, host_user::text FROM nightowl_watch_parties WHERE code = %s AND ended_at IS NULL",
+            (code,),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Party not found."})
+            return
+        if row[1] != user["id"]:
+            _send(self, 403, {"error": "Only the host controls playback."})
+            return
+        conn.execute(
+            "UPDATE nightowl_watch_parties SET state = %s, position_seconds = %s, state_changed_at = now() WHERE id = %s",
+            (state, position, row[0]),
+        )
+        _send(self, 200, {"ok": True})
+
+    def _party_leave(self, conn, user, body):
+        code = str(body.get("code") or "").strip().upper()
+        row = conn.execute(
+            "SELECT p.id::text, p.host_user::text FROM nightowl_watch_parties p WHERE p.code = %s AND p.ended_at IS NULL",
+            (code,),
+        ).fetchone()
+        if row:
+            if row[1] == user["id"]:
+                conn.execute("UPDATE nightowl_watch_parties SET ended_at = now() WHERE id = %s", (row[0],))
+            else:
+                conn.execute("DELETE FROM nightowl_watch_party_members WHERE party_id = %s AND user_id::text = %s", (row[0], user["id"]))
+        _send(self, 200, {"ok": True})
