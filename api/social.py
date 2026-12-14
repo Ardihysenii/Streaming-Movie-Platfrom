@@ -202,18 +202,23 @@ class handler(BaseHTTPRequestHandler):
                 if query.get("party"):
                     self._party_state(conn, user, query["party"][0].strip().upper())
                     return
+                if query.get("chat"):
+                    self._chat_thread(conn, user, query["chat"][0].strip())
+                    return
                 conn.execute("UPDATE nightowl_account_users SET last_seen_at = now() WHERE id = %s", (user["id"],))
                 friends = conn.execute(
                     """
                     SELECT u.id::text, u.username, u.last_seen_at::text,
-                           (u.last_seen_at > now() - interval '2 minutes') AS online
+                           (u.last_seen_at > now() - interval '2 minutes') AS online,
+                           (SELECT count(*) FROM nightowl_direct_messages dm
+                            WHERE dm.from_user = u.id AND dm.to_user = %s AND dm.read_at IS NULL) AS unread
                     FROM nightowl_friendships f
                     JOIN nightowl_account_users u
                       ON u.id = CASE WHEN f.user_low::text = %s THEN f.user_high ELSE f.user_low END
                     WHERE f.user_low::text = %s OR f.user_high::text = %s
                     ORDER BY lower(u.username)
                     """,
-                    (user["id"], user["id"], user["id"]),
+                    (user["id"], user["id"], user["id"], user["id"]),
                 ).fetchall()
                 incoming = conn.execute(
                     """
@@ -237,7 +242,7 @@ class handler(BaseHTTPRequestHandler):
                 ).fetchall()
                 suggestions = conn.execute(
                     """
-                    SELECT s.id::text, u.username, s.title, s.message, s.seen, s.created_at::text, s.reaction
+                    SELECT s.id::text, u.username, s.title, s.message, s.seen, s.created_at::text, s.reaction, s.saved
                     FROM nightowl_title_suggestions s
                     JOIN nightowl_account_users u ON u.id = s.from_user
                     WHERE s.to_user::text = %s
@@ -279,7 +284,7 @@ class handler(BaseHTTPRequestHandler):
                 _send(self, 200, {
                     "user": user,
                     "friends": [
-                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3])}
+                        {"id": row[0], "username": row[1], "lastSeenAt": row[2], "online": bool(row[3]), "unread": int(row[4])}
                         for row in friends
                     ],
                     "requests": {
@@ -287,7 +292,7 @@ class handler(BaseHTTPRequestHandler):
                         "outgoing": [{"id": r[0], "userId": r[1], "username": r[2], "createdAt": r[3]} for r in outgoing],
                     },
                     "suggestions": [
-                        {"id": s[0], "fromUsername": s[1], "title": s[2], "message": s[3], "seen": s[4], "createdAt": s[5], "reaction": s[6]}
+                        {"id": s[0], "fromUsername": s[1], "title": s[2], "message": s[3], "seen": s[4], "createdAt": s[5], "reaction": s[6], "saved": s[7]}
                         for s in suggestions
                     ],
                     "invites": [
@@ -334,6 +339,8 @@ class handler(BaseHTTPRequestHandler):
                     "remove_friend": self._remove_friend,
                     "suggest_title": self._suggest_title,
                     "suggest_react": self._suggest_react,
+                    "suggest_save": self._suggest_save,
+                    "dm_send": self._dm_send,
                     "mark_suggestions_seen": self._mark_suggestions_seen,
                     "notifications_seen": self._notifications_seen,
                     "party_create": self._party_create,
@@ -471,6 +478,62 @@ class handler(BaseHTTPRequestHandler):
         if not row:
             _send(self, 404, {"error": "Suggestion not found."})
             return
+        _send(self, 200, {"ok": True})
+
+    def _suggest_save(self, conn, user, body):
+        suggestion_id = str(body.get("suggestionId") or "")
+        saved = bool(body.get("saved", True))
+        row = conn.execute(
+            "UPDATE nightowl_title_suggestions SET saved = %s WHERE id::text = %s AND to_user::text = %s RETURNING id::text",
+            (saved, suggestion_id, user["id"]),
+        ).fetchone()
+        if not row:
+            _send(self, 404, {"error": "Suggestion not found."})
+            return
+        _send(self, 200, {"ok": True})
+
+    def _chat_thread(self, conn, user, friend_id):
+        low, high = sorted([user["id"], friend_id])
+        if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+            _send(self, 403, {"error": "You can only message friends."})
+            return
+        rows = conn.execute(
+            """
+            SELECT m.id::text, fu.username, m.from_user::text, m.body, m.created_at::text
+            FROM nightowl_direct_messages m
+            JOIN nightowl_account_users fu ON fu.id = m.from_user
+            WHERE (m.from_user::text = %s AND m.to_user::text = %s)
+               OR (m.from_user::text = %s AND m.to_user::text = %s)
+            ORDER BY m.created_at DESC LIMIT 60
+            """,
+            (user["id"], friend_id, friend_id, user["id"]),
+        ).fetchall()
+        conn.execute(
+            "UPDATE nightowl_direct_messages SET read_at = now() WHERE to_user::text = %s AND from_user::text = %s AND read_at IS NULL",
+            (user["id"], friend_id),
+        )
+        friend = conn.execute("SELECT username FROM nightowl_account_users WHERE id::text = %s", (friend_id,)).fetchone()
+        _send(self, 200, {
+            "friend": {"id": friend_id, "username": friend[0] if friend else ""},
+            "messages": [
+                {"id": r[0], "fromUsername": r[1], "mine": r[2] == user["id"], "body": r[3], "createdAt": r[4]}
+                for r in reversed(rows)
+            ],
+        })
+
+    def _dm_send(self, conn, user, body):
+        friend_id = str(body.get("friendId") or "")
+        text = body.get("body")
+        if not isinstance(text, str):
+            raise ValueError("Write a message.")
+        text = text.strip()[:500]
+        if not text:
+            raise ValueError("Write a message.")
+        low, high = sorted([user["id"], friend_id])
+        if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
+            _send(self, 403, {"error": "You can only message friends."})
+            return
+        conn.execute("INSERT INTO nightowl_direct_messages (from_user, to_user, body) VALUES (%s, %s, %s)", (user["id"], friend_id, text))
         _send(self, 200, {"ok": True})
 
     def _notifications_seen(self, conn, user, body):

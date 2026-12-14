@@ -5,7 +5,7 @@ import styles from "./FriendsPanel.module.css";
 
 const API = "/api/social";
 
-type SocialUser = { id: string; username: string; online?: boolean; lastSeenAt?: string | null };
+type SocialUser = { id: string; username: string; online?: boolean; lastSeenAt?: string | null; unread?: number };
 type FriendRequest = { id: string; userId: string; username: string; createdAt: string };
 type Suggestion = {
   id: string;
@@ -15,6 +15,7 @@ type Suggestion = {
   seen: boolean;
   createdAt: string;
   reaction?: string | null;
+  saved?: boolean;
 };
 type PartyInvite = { id: string; code: string; title: { title?: string } | null; fromUsername: string; createdAt: string };
 type PartySummary = { code: string; state: string; title: { title?: string } | null; hostUsername: string };
@@ -84,8 +85,14 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   const [partyCode, setPartyCode] = useState("");
   const [activeParty, setActiveParty] = useState<PartyInfo | null>(null);
   const [chatDraft, setChatDraft] = useState("");
+  const [chatWith, setChatWith] = useState<{ id: string; username: string } | null>(null);
+  const [messages, setMessages] = useState<Array<{ id: string; fromUsername: string; mine: boolean; body: string; createdAt: string }>>([]);
+  const [dmDraft, setDmDraft] = useState("");
+  const [toast, setToast] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const openRef = useRef(false);
+  const lastAlertRef = useRef(0);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -118,6 +125,40 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   useEffect(() => {
     if (open) void refresh();
   }, [open, refresh]);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  const loadChat = useCallback(async (friendId: string) => {
+    const response = await fetch(`${API}?chat=${encodeURIComponent(friendId)}`, { cache: "no-store" });
+    if (response.ok) setMessages((await response.json()).messages ?? []);
+  }, []);
+
+  useEffect(() => {
+    if (!chatWith) return;
+    void loadChat(chatWith.id);
+    const timer = window.setInterval(() => void loadChat(chatWith.id), 3000);
+    return () => window.clearInterval(timer);
+  }, [chatWith, loadChat]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ block: "nearest" });
+  }, [messages.length]);
+
+  // gentle toast when new activity arrives while the panel is closed
+  useEffect(() => {
+    const check = async () => {
+      const response = await fetch(API, { cache: "no-store" }).catch(() => null);
+      if (!response || !response.ok) return;
+      const payload = await response.json();
+      const unseenCount = (payload.notifications ?? []).filter((item: { seen: boolean }) => !item.seen).length;
+      if (unseenCount > lastAlertRef.current && !openRef.current) setToast("New activity in Friends");
+      lastAlertRef.current = unseenCount;
+    };
+    const timer = window.setInterval(check, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // keep the party lobby in sync (server clock keeps everyone on the same second)
   useEffect(() => {
@@ -207,6 +248,14 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     if (!activeParty || !chatDraft.trim()) return;
     void post({ action: "party_chat", code: activeParty.code, body: chatDraft.trim() });
     setChatDraft("");
+  };
+
+  const sendDm = () => {
+    if (!chatWith || !dmDraft.trim()) return;
+    void post({ action: "dm_send", friendId: chatWith.id, body: dmDraft.trim() }).then(() => {
+      setDmDraft("");
+      void loadChat(chatWith.id);
+    });
   };
 
   const inviteToParty = (friendId: string) => {
@@ -304,6 +353,21 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
               </form>
               <button type="button" className={styles.ghostWide} onClick={() => { void post({ action: "party_leave", code: activeParty.code }); setActiveParty(null); }}>Leave party</button>
             </div>
+          ) : chatWith ? (
+            <div className={styles.chatView}>
+              <button type="button" className={styles.backLink} onClick={() => setChatWith(null)}>← Back</button>
+              <h3 className={styles.listHeading}>@{chatWith.username}</h3>
+              <div className={styles.chat}>
+                {messages.map((message) => (
+                  <p key={message.id} className={message.mine ? styles.mine : ""}><b>@{message.fromUsername}</b> {message.body}</p>
+                ))}
+                <div ref={chatEndRef} />
+              </div>
+              <form className={styles.inlineForm} onSubmit={(event) => { event.preventDefault(); sendDm(); }}>
+                <input value={dmDraft} onChange={(event) => setDmDraft(event.target.value)} placeholder="Message" maxLength={500} aria-label="Message" />
+                <button type="submit">Send</button>
+              </form>
+            </div>
           ) : (
             <>
               <nav className={styles.tabs} aria-label="Friends sections">
@@ -336,7 +400,13 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                     <ul className={styles.peopleList}>
                       {data.friends.map((friend) => (
                         <li key={friend.id}>
-                          <span className={styles.person}><Avatar name={friend.username} online={friend.online} />@{friend.username}</span>
+                          <span className={styles.person}>
+                            <Avatar name={friend.username} online={friend.online} />
+                            <button type="button" className={styles.personName} onClick={() => setChatWith({ id: friend.id, username: friend.username })}>
+                              @{friend.username}
+                              {friend.unread ? <i className={styles.unreadDot}>{friend.unread}</i> : null}
+                            </button>
+                          </span>
                           <span className={styles.rowButtons}>
                             {currentTitle ? <button type="button" onClick={() => suggestCurrent(friend.id)} title={`Suggest ${currentTitle.title}`}>Suggest</button> : null}
                             <button type="button" className={styles.ghost} onClick={() => void post({ action: "remove_friend", friendId: friend.id })}>Remove</button>
@@ -400,12 +470,27 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                           <span className={styles.rowButtons}>
                             <button type="button" className={suggestion.reaction === "love" ? styles.reacted : ""} aria-label="Love it" onClick={() => void post({ action: "suggest_react", suggestionId: suggestion.id, reaction: "love" })}>❤</button>
                             <button type="button" className={suggestion.reaction === "meh" ? styles.reacted : ""} aria-label="Not for me" onClick={() => void post({ action: "suggest_react", suggestionId: suggestion.id, reaction: "meh" })}>👎</button>
+                            <button type="button" className={suggestion.saved ? styles.reacted : ""} onClick={() => void post({ action: "suggest_save", suggestionId: suggestion.id, saved: !suggestion.saved })}>{suggestion.saved ? "Saved" : "Save"}</button>
                           </span>
                         </li>
                       ))}
                     </ul>
                   ) : <p className={styles.hint}>No suggestions yet.</p>}
                   {unseen ? <button type="button" className={styles.linkButton} onClick={() => void post({ action: "mark_suggestions_seen" })}>Mark all as seen</button> : null}
+                  <h3 className={styles.listHeading}>Activity</h3>
+                  {data?.notifications.length ? (
+                    <ul className={styles.activityList}>
+                      {data.notifications.slice(0, 8).map((item) => (
+                        <li key={item.id}>
+                          {item.kind === "friend_request" ? `@${item.payload.username ?? "someone"} sent you a friend request`
+                            : item.kind === "friend_accept" ? `@${item.payload.username ?? "someone"} accepted your request`
+                            : item.kind === "suggestion" ? `@${item.payload.username ?? "someone"} suggested ${item.payload.title ?? "a title"}`
+                            : item.kind === "party_invite" ? `@${item.payload.username ?? "someone"} invited you to a party`
+                            : "New activity"}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className={styles.hint}>No activity yet.</p>}
                 </section>
               ) : null}
 
@@ -451,6 +536,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
             </>
           )}
         </div>
+      ) : null}
+      {toast ? (
+        <button type="button" className={styles.toast} onClick={() => { setToast(""); setOpen(true); setTab("inbox"); }}>
+          {toast}
+        </button>
       ) : null}
     </div>
   );
