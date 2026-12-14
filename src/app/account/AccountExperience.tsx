@@ -1101,10 +1101,8 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   }, [genreShelves]);
 
   const cardGenre = (genre: AccountGenreCard) => genre;
-  const ambientImage = featuredTitle?.backdropUrl ?? null;
   const ambientStyle = {
     "--home-hero-ambient-rgb": homeHeroAmbientRgb,
-    ...(ambientImage ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${ambientImage}")` } : {}),
   } as CSSProperties;
   const wishlistMovie = useMemo<Movie | null>(() => featuredTitle ? ({
     id: featuredTitle.id,
@@ -1429,6 +1427,12 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
           ) : null}
 
           {selectedGenre && featuredTitle && accountHeaderPortalTarget ? createPortal(
+            <>
+            <div
+              className={`${styles.titleAmbient} ${titlePageClosing ? styles.titleAmbientClosing : ""}`}
+              style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` } : undefined}
+              aria-hidden="true"
+            />
             <div className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}>
               <button
                 type="button"
@@ -1644,7 +1648,8 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                   />
                 </div>
               ) : null}
-            </div>,
+            </div>
+            </>,
             accountHeaderPortalTarget
           ) : selectedGenre ? (
             <div className={styles.loadingPanel} aria-live="polite">

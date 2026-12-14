@@ -3657,6 +3657,19 @@
   .accountCredits :global(.credits-section--shahflix .credits-heading h2) { font-size: 24px; }
 }
 
+/* ambient artwork behind the details sheet - fades out with the closing animation */
+.titleAmbient {
+  background-position: center;
+  background-size: cover;
+  inset: 0;
+  opacity: 1;
+  pointer-events: none;
+  position: fixed;
+  transition: opacity 0.56s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 9999;
+}
+.titleAmbientClosing { opacity: 0; }
+
 .titleBackButton {
   align-items: center;
   backdrop-filter: blur(6px);
