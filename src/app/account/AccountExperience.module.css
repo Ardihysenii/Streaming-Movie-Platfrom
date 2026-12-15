@@ -1578,12 +1578,17 @@
 .searchResultsGrid {
   align-items: start;
   display: grid;
-  gap: clamp(14px, 1.35vw, 22px) clamp(12px, 1.1vw, 18px);
+  gap: 12px 10px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  max-width: 1180px;
+  max-width: 920px;
   padding: 8px 3px 15px;
 }
 .searchResultsGrid .posterCard { width: 100%; }
+.searchResultsGrid .posterCaption { gap: 3px; padding: 7px 1px 0; }
+.searchResultsGrid .posterCaption b { font-size: 12px; }
+.searchResultsGrid .posterOverlay { padding: 26px 9px 10px; }
+.searchResultsGrid .posterOverlay b { font-size: .72rem; }
+.searchResultsGrid .posterOverlay span { font-size: .58rem; }
 @media (max-width: 1100px) {
   .searchResultsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
