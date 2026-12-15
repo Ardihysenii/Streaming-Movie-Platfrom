@@ -122,4 +122,4 @@
   .composer input { min-height: 44px; }
   .composer button { height: 44px; width: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .panel, .panel * { scroll-behavior: auto !important; transition: none !important; } }
