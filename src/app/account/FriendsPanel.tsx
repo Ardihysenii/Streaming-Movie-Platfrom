@@ -427,6 +427,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
     if (savedPref === "dismissed") setAlertPromptDismissed(true);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+  }, []);
+
   const readThreadCache = useCallback((threadKey: string): ChatMessage[] => {
     const inMem = threadCacheRef.current.get(threadKey);
     if (inMem) return inMem;
@@ -965,7 +970,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
   const togglePhoneAlerts = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) {
       setNotifyPerm("unsupported");
-      setNotice("This browser does not support system notifications.");
+      setNotice("On iPhone, add NightOwl to your Home Screen first, then open it there to enable notifications.");
       return;
     }
     const currentPerm = window.Notification.permission as AlertPermission;
@@ -1216,8 +1221,20 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
       friends: payload.friends.map((f) => (f.id === friendId ? { ...f, lastMessage: text, lastAt: nowIso } : f)),
     }));
     void post({ action: "dm_send", friendId, body: text }).then((body) => {
-      if (body && activeChatIdRef.current === friendId) void loadChat(friendId);
-      else if (!body) setMessages((current) => current.filter((message) => message.id !== pending.id));
+      if (!body) {
+        setMessages((current) => current.filter((message) => message.id !== pending.id));
+        return;
+      }
+      const confirmed: ChatMessage = {
+        id: body.message?.id ?? pending.id,
+        fromUsername: "You",
+        mine: true,
+        body: text,
+        createdAt: body.message?.createdAt ?? pending.createdAt,
+        status: body.message?.status === "seen" ? "seen" : "sent",
+      };
+      setMessages((current) => current.map((message) => (message.id === pending.id ? confirmed : message)));
+      if (activeChatIdRef.current === friendId) void loadChat(friendId);
     });
   };
 
@@ -1598,7 +1615,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                         <Avatar name={chatWith.username} color={chatWith.avatarColor} online={Boolean(chatWith.online)} />
                         <div className={styles.headText}>
                           <h2>@{chatWith.username}</h2>
-                          <p className={chatWith.online ? styles.live : ""}>{seenText(chatWith)}</p>
+                          <p className={chatWith.online ? styles.live : ""}>{seenText(chatWith)} · private chat</p>
                         </div>
                         <div className={styles.headActions}>
                           {currentTitle ? (

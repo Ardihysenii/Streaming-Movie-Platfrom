@@ -1550,3 +1550,17 @@
   .composer { padding-inline: 10px; }
   .composer textarea { max-height: 132px; }
 }
+
+/* final polish: keep the surface restrained and product-like */
+.panel::before { background: #ed3d32; height: 2px; }
+.panel { background: #121413; border-color: rgba(255,255,255,.13); }
+.tabs { background: #0d0f0e; }
+.badge, .tabBadge, .unreadBadge { background: #ed3d32; box-shadow: none; }
+.bubbleMine { background: #e2483f; }
+.sectionTitle { font-weight: 700; }
+.personRow { border-bottom: 1px solid rgba(255,255,255,.045); border-radius: 0; }
+.personRow:hover { background: rgba(255,255,255,.045); }
+.searchInput, .composer textarea { background: #0c0e0d; }
+.searchInput { border-radius: 8px; }
+.primaryButton, .sendButton { background: #e2483f; }
+.sendButton { color: #fff; }

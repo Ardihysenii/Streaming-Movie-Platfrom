@@ -1,0 +1,21 @@
+{
+  "name": "NightOwl",
+  "short_name": "NightOwl",
+  "description": "Your cinema, uninterrupted.",
+  "start_url": "/account/",
+  "display": "standalone",
+  "background_color": "#070809",
+  "theme_color": "#070809",
+  "icons": [
+    {
+      "src": "/nightowl-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/nightowl-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

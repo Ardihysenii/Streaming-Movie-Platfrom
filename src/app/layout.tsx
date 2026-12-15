@@ -11,6 +11,12 @@ export const metadata: Metadata = {
   title: "NIGHTOWL — Your cinema, uninterrupted",
   description: "A personal, cinematic movie discovery and viewing interface.",
   applicationName: "NIGHTOWL",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "NightOwl",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
