@@ -258,6 +258,16 @@
 
 .playButton svg { fill: currentColor; height: 16.8px; width: 16.8px; }
 
+.comingSoonButton,
+.comingSoonButton:hover {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.82);
+  cursor: default;
+  transform: none;
+}
+.comingSoonButton svg { fill: none; stroke: currentColor; }
+
 .myListButton:global(.wishlist-toggle) {
   backdrop-filter: blur(18px) saturate(1.6);
   background: rgba(25, 27, 32, 0.62);

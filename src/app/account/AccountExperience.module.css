@@ -2027,6 +2027,15 @@
 }
 .homeHeroPlay:hover { background: #fff; transform: translateY(-1px); }
 .homeHeroPlay svg { fill: currentColor; height: 16.8px; width: 16.8px; }
+.homeHeroComingSoon,
+.homeHeroComingSoon:hover {
+  background: rgba(255,255,255,.14);
+  border-color: rgba(255,255,255,.25);
+  color: rgba(255,255,255,.82);
+  cursor: default;
+  transform: none;
+}
+.homeHeroComingSoon svg { fill: none; stroke: currentColor; }
 .homeHeroMyList:global(.wishlist-toggle) {
   backdrop-filter: blur(18px) saturate(1.6);
   background: rgba(25,27,32,.62);

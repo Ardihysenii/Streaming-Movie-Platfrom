@@ -136,6 +136,18 @@ function watchHref(title: AccountTitle, seasonNumber = 1, episodeNumber = 1) {
     : `/account/watch/?id=${id}`;
 }
 
+// A title whose release date is still in the future cannot be played yet.
+function isUpcoming(title: { releaseDate?: string | null } | null | undefined) {
+  const value = title?.releaseDate;
+  if (!value) return false;
+  const parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!parts) return false;
+  const release = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return release.getTime() > today.getTime();
+}
+
 function AccountShelfRail({
   children,
   className,
@@ -1490,10 +1502,17 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                     </div>
                     <div className={heroStyles.heroActionArea}>
                     <div className={heroStyles.heroButtons} ref={heroButtonsRef}>
-                      <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
-                        Play
-                      </Link>
+                      {isUpcoming(featuredTitle) ? (
+                        <span className={`${heroStyles.playButton} ${heroStyles.comingSoonButton}`} aria-disabled="true" aria-label={`${featuredTitle.title} is coming soon`}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 9h17M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+                          Coming Soon
+                        </span>
+                      ) : (
+                        <Link href={watchHref(featuredTitle)} className={heroStyles.playButton} aria-label={`Play ${featuredTitle.title}`}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
+                          Play
+                        </Link>
+                      )}
                       {wishlistMovie ? (
                         <WishlistButton
                           movie={wishlistMovie}
@@ -1742,10 +1761,17 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                           </p>
                           {homeHeroTitle.overview ? <p className={styles.homeHeroOverview}>{homeHeroTitle.overview}</p> : null}
                           <div className={styles.homeHeroActions}>
-                            <Link className={styles.homeHeroPlay} href={watchHref(homeHeroTitle, homeHeroTitle.seasons?.[0]?.seasonNumber ?? 1, 1)}>
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
-                              <span>Play</span>
-                            </Link>
+                            {isUpcoming(homeHeroTitle) ? (
+                              <span className={`${styles.homeHeroPlay} ${styles.homeHeroComingSoon}`} aria-disabled="true">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 9h17M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+                                <span>Coming Soon</span>
+                              </span>
+                            ) : (
+                              <Link className={styles.homeHeroPlay} href={watchHref(homeHeroTitle, homeHeroTitle.seasons?.[0]?.seasonNumber ?? 1, 1)}>
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4L19 12 7 4.8Z" /></svg>
+                                <span>Play</span>
+                              </Link>
+                            )}
                             {homeHeroWishlistMovie ? <WishlistButton movie={homeHeroWishlistMovie} className={styles.homeHeroMyList} icon="plus" label="My List" /> : null}
                           </div>
                         </>
