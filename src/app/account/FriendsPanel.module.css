@@ -1463,3 +1463,90 @@
   .panel, .toast, .profileCard, .profileOverlay, .badge, .jumpBottom { animation: none !important; }
   .stream { scroll-behavior: auto; }
 }
+
+/* ============================================================
+   Friends Hub v2 — editorial night desk
+   A quieter, more tactile surface than the old generic glass card.
+   ============================================================ */
+.panel {
+  --ink: #f7f2e8;
+  --muted: #a8a49d;
+  --line: rgba(247, 242, 232, .11);
+  --paper: #171817;
+  --paper-2: #20211f;
+  background: var(--paper);
+  border: 1px solid rgba(247, 242, 232, .16);
+  border-radius: 14px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .68), 0 2px 0 rgba(255,255,255,.04) inset;
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.panel::before { background: linear-gradient(90deg, #ed3d32 0 26%, #e7b76d 26% 50%, #7da399 50% 73%, #aa91c3 73%); content: ""; height: 3px; left: 0; position: absolute; right: 0; top: 0; z-index: 2; }
+.head { border-bottom: 1px solid var(--line); padding: 18px 18px 14px; }
+.headText h2 { color: var(--ink); font-size: 18px; letter-spacing: -.035em; }
+.headText p { color: var(--muted); }
+.eyebrow { color: #e7b76d !important; letter-spacing: .18em; }
+.headActions { gap: 7px; }
+.iconButton { background: transparent; border-color: var(--line); border-radius: 9px; height: 32px; width: 32px; }
+.iconButton:hover { background: rgba(247,242,232,.1); }
+.tabs { background: #111211; border-bottom: 1px solid var(--line); gap: 0; padding: 0 12px; }
+.tabs button { color: #87857f; font-size: 11px; letter-spacing: .02em; padding: 13px 8px 11px; }
+.tabs .tabActive { color: var(--ink); }
+.tabs .tabActive::after { background: #ed3d32; height: 3px; left: 10px; right: 10px; }
+.tabBadge { background: #ed3d32; }
+.scroll { padding: 16px 18px 20px; }
+.section { gap: 22px; }
+.group { border-top: 1px solid var(--line); padding-top: 13px; }
+.group:first-child { border-top: 0; padding-top: 0; }
+.sectionTitle { color: #8d8b85; font-size: 10px; letter-spacing: .16em; margin-bottom: 9px; }
+.searchInput { background: #101110; border: 1px solid var(--line); border-radius: 9px; height: 43px; }
+.searchInput:focus { border-color: rgba(231,183,109,.7); box-shadow: 0 0 0 3px rgba(231,183,109,.1); }
+.activeStrip { gap: 15px; margin: 1px 0 0; padding: 4px 0 8px; }
+.activeNode { color: #bcb8b0; }
+.activeNode:hover { color: #fff; transform: none; }
+.personRow { border-radius: 9px; min-height: 61px; padding: 4px 7px; }
+.personRow:hover { background: rgba(247,242,232,.06); }
+.personRowUnread { background: rgba(237,61,50,.09); }
+.personRowUnread::before { background: #ed3d32; bottom: 10px; top: 10px; }
+.personButton { gap: 12px; padding: 7px 3px; }
+.personText b { color: #f3eee4; font-size: 13px; }
+.personText small { color: #85837d; }
+.personText .previewUnread { color: #d9d3c8; }
+.avatar { box-shadow: 0 0 0 2px #171817; }
+.avatarSm { height: 34px; width: 34px; }
+.presenceOnline { background: #86b79b; box-shadow: 0 0 0 2px #171817, 0 0 8px rgba(134,183,155,.55); }
+.primaryButton { background: #ed3d32; border-radius: 8px; box-shadow: none; min-height: 33px; }
+.primaryButton:hover { filter: brightness(1.12); }
+.ghostButton { background: transparent; border-color: var(--line); border-radius: 8px; }
+.ghostButton:hover { background: rgba(247,242,232,.1); }
+.claimCard, .hostCard { background: #20211f; border: 1px solid rgba(231,183,109,.25); border-radius: 10px; }
+.emptyState { padding: 34px 20px; }
+.emptyIcon { background: #20211f; border-color: var(--line); }
+.stream { background: #101110; padding: 16px 18px 10px; }
+.bubble { background: #292a27; border-radius: 15px 15px 15px 4px; }
+.bubbleMine { background: #ed3d32; border-radius: 15px 15px 4px 15px; box-shadow: none; }
+.composer { background: #171817; border-top: 1px solid var(--line); padding: 11px 14px calc(12px + env(safe-area-inset-bottom)); }
+.composer textarea { background: #101110; border-color: var(--line); border-radius: 12px; min-height: 40px; padding: 10px 12px; }
+.composer textarea:focus { border-color: rgba(231,183,109,.65); }
+.sendButton { background: #e7b76d; box-shadow: none; color: #171817; }
+.profileCard { background: #20211f; border: 1px solid var(--line); border-radius: 12px; }
+.profileOverlay { background: rgba(8,9,8,.78); }
+.notice { background: rgba(231,183,109,.12); border-color: rgba(231,183,109,.25); }
+.error { background: rgba(237,61,50,.12); border-color: rgba(237,61,50,.4); }
+.alertCard { background: #20211f; border-color: rgba(231,183,109,.24); border-radius: 10px; }
+.inviteBanner { background: #20211f; border-color: rgba(237,61,50,.3); border-radius: 10px; }
+@media (min-width: 721px) { .panel { width: 448px; height: min(78vh, 720px); } }
+@media (max-width: 720px) {
+  .panel { border-radius: 18px 18px 0 0; height: min(94dvh, 900px); max-height: calc(100dvh - var(--friends-kb, 0px)); }
+  .head { padding: 14px 15px 12px; }
+  .scroll { padding: 14px 15px calc(18px + env(safe-area-inset-bottom)); }
+  .tabs { padding-inline: 8px; }
+  .tabs button { min-height: 46px; padding-inline: 7px; }
+  .searchInput { height: 46px; }
+  .personRow { min-height: 66px; }
+  .rowMenu { opacity: 1; }
+  .stream { padding: 14px 12px 8px; }
+  .bubble { max-width: 86%; }
+  .composer { padding-inline: 10px; }
+  .composer textarea { max-height: 132px; }
+}

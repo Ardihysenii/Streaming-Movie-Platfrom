@@ -90,7 +90,7 @@ type SocialPayload = {
   groups?: Array<{ id: string; name: string; ownerId: string; memberCount: number }>;
   circleTrending?: Array<{ title: string; count: number }>;
 };
-type ChatMessage = { id: string; fromUsername: string; mine: boolean; body: string; createdAt: string; pending?: boolean };
+type ChatMessage = { id: string; fromUsername: string; mine: boolean; body: string; createdAt: string; status?: "sent" | "seen"; pending?: boolean };
 type Toast = { title: string; body: string; friendId?: string; tab?: Tab };
 
 export type SuggestableTitle = {
@@ -203,7 +203,7 @@ const mergeMessages = (server: ChatMessage[], current: ChatMessage[]): ChatMessa
   const merged = [...trimmed, ...stillPending];
   if (
     merged.length === current.length &&
-    merged.every((message, index) => message.id === current[index].id && Boolean(message.pending) === Boolean(current[index].pending))
+    merged.every((message, index) => message.id === current[index].id && Boolean(message.pending) === Boolean(current[index].pending) && message.status === current[index].status)
   ) {
     return current;
   }
@@ -1205,6 +1205,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
       mine: true,
       body: text,
       createdAt: nowIso,
+      status: "sent",
       pending: true,
     };
     setMessages((current) => [...current, pending]);
@@ -2410,10 +2411,7 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                               <h3 className={styles.sectionTitle}>Your groups</h3>
                               {data?.groups?.length ? (
                                 <ul className={styles.rows}>
-                                  {data.groups.map((group) => {
-                                    const userId = data.user.id;
-                                    const cachedThread = readThreadCache(`grp:${userId}:${group.id}`);
-                                    const latest = cachedThread[cachedThread.length - 1];
+                              {data.groups.map((group) => {
                                     return (
                                       <li key={group.id} className={styles.personRow}>
                                         <button type="button" className={styles.personButton} onClick={() => openGroup(group)}>
@@ -2421,13 +2419,11 @@ export default function FriendsPanel({ currentTitle }: { currentTitle: Suggestab
                                           <span className={styles.personText}>
                                             <b>{group.name}</b>
                                             <small>
-                                              {latest
-                                                ? `${latest.mine ? "You" : `@${latest.fromUsername}`}: ${latest.body.slice(0, 44)}`
-                                                : `${group.memberCount} member${group.memberCount === 1 ? "" : "s"}`}
+                                              {`${group.memberCount} member${group.memberCount === 1 ? "" : "s"}`}
                                             </small>
                                           </span>
                                           <span className={styles.rowTail}>
-                                            {latest ? <time className={styles.time}>{timeAgo(latest.createdAt)}</time> : null}
+                                            <time className={styles.time}>Open chat</time>
                                           </span>
                                         </button>
                                         <button type="button" className={styles.ghostButton} onClick={() => openGroup(group)}>Open</button>
@@ -2679,15 +2675,13 @@ function ChatStream({
   copiedId: string | null;
   onCopy: (message: ChatMessage) => void;
 }) {
-  let lastDay = "";
   return (
     <>
       {messages.length ? null : <p className={styles.streamEmpty}>No messages yet. Start the conversation.</p>}
       {messages.map((message, index) => {
         const day = dayOf(message.createdAt);
-        const newDay = day !== lastDay;
-        lastDay = day;
         const previous = messages[index - 1];
+        const newDay = index === 0 || day !== dayOf(previous?.createdAt ?? "");
         const grouped =
           Boolean(previous) &&
           !newDay &&
@@ -2721,7 +2715,7 @@ function ChatStream({
                   </button>
                   <time>
                     {clock(message.createdAt)}
-                    {message.pending ? " · sending" : ""}
+                    {message.pending ? " · sending" : message.mine ? ` · ${message.status === "seen" ? "seen" : "sent"}` : ""}
                   </time>
                 </div>
               </div>

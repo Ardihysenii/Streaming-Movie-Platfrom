@@ -529,7 +529,16 @@ class handler(BaseHTTPRequestHandler):
 
     def _remove_friend(self, conn, user, body):
         friend_id = str(body.get("friendId") or "")
+        if not friend_id or friend_id == user["id"]:
+            _send(self, 400, {"error": "Invalid friend."})
+            return
         low, high = sorted([user["id"], friend_id])
+        if not conn.execute(
+            "SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s",
+            (low, high),
+        ).fetchone():
+            _send(self, 404, {"error": "Friendship not found."})
+            return
         conn.execute("DELETE FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high))
         _send(self, 200, {"ok": True})
 
@@ -579,13 +588,16 @@ class handler(BaseHTTPRequestHandler):
         _send(self, 200, {"ok": True})
 
     def _chat_thread(self, conn, user, friend_id):
+        if not friend_id or friend_id == user["id"]:
+            _send(self, 400, {"error": "Invalid conversation."})
+            return
         low, high = sorted([user["id"], friend_id])
         if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
             _send(self, 403, {"error": "You can only message friends."})
             return
         rows = conn.execute(
             """
-            SELECT m.id::text, fu.username, m.from_user::text, m.body, m.created_at::text
+            SELECT m.id::text, fu.username, m.from_user::text, m.body, m.created_at::text, m.read_at IS NOT NULL
             FROM nightowl_direct_messages m
             JOIN nightowl_account_users fu ON fu.id = m.from_user
             WHERE (m.from_user::text = %s AND m.to_user::text = %s)
@@ -602,13 +614,16 @@ class handler(BaseHTTPRequestHandler):
         _send(self, 200, {
             "friend": {"id": friend_id, "username": friend[0] if friend else ""},
             "messages": [
-                {"id": r[0], "fromUsername": r[1], "mine": r[2] == user["id"], "body": r[3], "createdAt": r[4]}
+                {"id": r[0], "fromUsername": r[1], "mine": r[2] == user["id"], "body": r[3], "createdAt": r[4], "status": "seen" if r[5] else "sent"}
                 for r in reversed(rows)
             ],
         })
 
     def _dm_send(self, conn, user, body):
         friend_id = str(body.get("friendId") or "")
+        if not friend_id or friend_id == user["id"]:
+            _send(self, 400, {"error": "Invalid conversation."})
+            return
         text = body.get("body")
         if not isinstance(text, str):
             raise ValueError("Write a message.")
@@ -619,8 +634,11 @@ class handler(BaseHTTPRequestHandler):
         if not conn.execute("SELECT 1 FROM nightowl_friendships WHERE user_low::text = %s AND user_high::text = %s", (low, high)).fetchone():
             _send(self, 403, {"error": "You can only message friends."})
             return
-        conn.execute("INSERT INTO nightowl_direct_messages (from_user, to_user, body) VALUES (%s, %s, %s)", (user["id"], friend_id, text))
-        _send(self, 200, {"ok": True})
+        row = conn.execute(
+            "INSERT INTO nightowl_direct_messages (from_user, to_user, body) VALUES (%s, %s, %s) RETURNING id::text, created_at::text",
+            (user["id"], friend_id, text),
+        ).fetchone()
+        _send(self, 200, {"ok": True, "message": {"id": row[0], "createdAt": row[1], "status": "sent"}})
 
     def _group_thread(self, conn, user, group_id):
         if not conn.execute("SELECT 1 FROM nightowl_group_members WHERE group_id::text = %s AND user_id::text = %s", (group_id, user["id"])).fetchone():
