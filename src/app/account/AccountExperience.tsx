@@ -1810,7 +1810,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                   {accountSearchLoading ? <p className={styles.shelfEmpty} role="status">Searching titles…</p> : null}
                   {!accountSearchLoading && searchQuery.trim() && !accountSearchError && !accountSearchResults.length ? <p className={styles.shelfEmpty}>No titles found. Try another search.</p> : null}
                   {accountSearchResults.length ? (
-                    <AccountShelfRail className={styles.posterRail} itemCount={accountSearchResults.length} label="Search results">
+                    <div className={styles.searchResultsGrid}>
                       {accountSearchResults.map((title) => (
                         <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))}>
                           <span className={styles.posterFrame}>
@@ -1820,7 +1820,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                           <span className={styles.posterCaption}><b>{title.title}</b></span>
                         </button>
                       ))}
-                    </AccountShelfRail>
+                    </div>
                   ) : null}
                 </section>
               ) : null}
