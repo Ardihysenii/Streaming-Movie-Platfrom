@@ -1597,16 +1597,68 @@
 
 /* My Space: the personal library in the account look. */
 .mySpace a.posterCard { text-decoration: none; }
-.libraryProgress {
-  background: rgba(255, 255, 255, 0.24);
-  bottom: 0;
-  height: 4px;
-  left: 0;
+.libraryCard { min-width: 0; position: relative; }
+.libraryCard .posterCard { width: 100%; }
+.libraryRemove {
+  align-items: center;
+  backdrop-filter: blur(10px) saturate(140%);
+  background: rgba(8, 9, 11, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  height: 26px;
+  justify-content: center;
+  opacity: 0;
   position: absolute;
-  right: 0;
+  right: 8px;
+  top: 8px;
+  transform: scale(0.9);
+  transition: opacity 180ms ease, transform 180ms ease, background 180ms ease, border-color 180ms ease;
+  width: 26px;
+  z-index: 3;
+}
+.libraryCard:hover .libraryRemove,
+.libraryRemove:focus-visible { opacity: 1; transform: scale(1); }
+.libraryRemove:hover { background: #e50914; border-color: #e50914; }
+.libraryRemove svg { fill: none; height: 11px; stroke: currentColor; stroke-linecap: round; stroke-width: 2.4; width: 11px; }
+@media (hover: none) {
+  .libraryRemove { opacity: 1; transform: scale(1); }
+}
+.libraryProgress {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  bottom: 9px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.5);
+  height: 4px;
+  left: 10px;
+  position: absolute;
+  right: 10px;
   z-index: 2;
 }
-.libraryProgress i { background: #e50914; border-radius: 0 999px 999px 0; display: block; height: 100%; }
+.libraryProgress i {
+  background: linear-gradient(90deg, #ff5a63, #e50914 65%, #ff2d3a);
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(229, 9, 20, 0.75);
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  position: relative;
+}
+.libraryProgress i::after {
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+  content: "";
+  height: 6px;
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+}
 @media (max-width: 1100px) {
   .searchResultsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

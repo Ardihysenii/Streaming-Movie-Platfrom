@@ -7,7 +7,7 @@ import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
 import type { ContinueWatchingItem, Movie, WishlistItem } from "@/lib/types";
-import { readAccountLibrary, type AccountLibrary } from "@/lib/storage";
+import { readAccountLibrary, writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
 import styles from "./AccountExperience.module.css";
 import FriendsPanel from "./FriendsPanel";
 import heroStyles from "./AccountDetailsHero.module.css";
@@ -372,13 +372,30 @@ export default function AccountExperience({ initialSearch = "", initialSection }
       setLibrary({ continueWatching, wishlist });
     };
     void load();
-    const events = ["nova:continue-updated", "nova:wishlist-updated", "nova:settings-updated"];
-    events.forEach((event) => window.addEventListener(event, load));
     return () => {
       active = false;
-      events.forEach((event) => window.removeEventListener(event, load));
     };
   }, []);
+
+  // Persist a My Space change to this browser and the account server.
+  const syncMySpaceLibrary = useCallback((next: { continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }) => {
+    const current = readAccountLibrary();
+    writeAccountLibrary({ continueWatching: next.continueWatching, wishlist: next.wishlist, settings: current.settings });
+    void fetch("/api/account", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ library: { ...current, continueWatching: next.continueWatching, wishlist: next.wishlist } }),
+    }).catch(() => undefined);
+  }, []);
+
+  const removeLibraryEntry = (kind: "continue" | "wishlist", key: string) => {
+    const next = {
+      continueWatching: kind === "continue" ? library.continueWatching.filter((item) => String(item.id) !== key) : library.continueWatching,
+      wishlist: kind === "wishlist" ? library.wishlist.filter((item) => `${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}` !== key) : library.wishlist,
+    };
+    setLibrary(next);
+    syncMySpaceLibrary(next);
+  };
 
   const setHeroCompact = useCallback((next: boolean) => {
     if (heroCompactRef.current === next) return;
@@ -818,6 +835,16 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     }
   }, [activeSection]);
 
+  // Leaving a sub-route (My Space, Search) through the top nav should also
+  // leave the URL behind, so a refresh doesn't jump you back into it.
+  const syncAccountRoute = () => {
+    if (typeof window === "undefined") return;
+    const path = window.location.pathname;
+    if (path.startsWith("/account/") && path !== "/account/" && !path.startsWith("/account/watch")) {
+      window.history.replaceState(null, "", "/account/");
+    }
+  };
+
   const chooseMedia = (filter: AccountMediaFilter, section: string, nextSort: AccountSortMode = "popular") => {
     setMediaFilter(filter);
     setSortMode(nextSort);
@@ -825,6 +852,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     setMobileDockTab(section === "home" ? "home" : "browse");
     clearFeature();
     setSearchOpen(false);
+    syncAccountRoute();
   };
 
   const chooseAnime = () => {
@@ -834,6 +862,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     setMobileDockTab("browse");
     clearFeature();
     setSearchOpen(false);
+    syncAccountRoute();
   };
 
   const toggleAccountSearch = () => {
@@ -1917,16 +1946,21 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                               : 0;
                             const poster = libraryPoster(item);
                             return (
-                              <Link key={`continue:${item.id}`} className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
-                                <span className={styles.posterFrame}>
-                                  {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
-                                  <span className={styles.libraryProgress} aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
-                                </span>
-                                <span className={styles.posterCaption}>
-                                  <b>{item.title}</b>
-                                  <span>{item.media_type === "tv" && item.season_number ? `S${item.season_number} E${item.episode_number ?? 1} · ` : ""}{progress ? `${progress}% watched` : "Resume"}</span>
-                                </span>
-                              </Link>
+                              <div key={`continue:${item.id}`} className={styles.libraryCard}>
+                                <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
+                                  <span className={styles.posterFrame}>
+                                    {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                    <span className={styles.libraryProgress} aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
+                                  </span>
+                                  <span className={styles.posterCaption}>
+                                    <b>{item.title}</b>
+                                    <span>{item.media_type === "tv" && item.season_number ? `S${item.season_number} E${item.episode_number ?? 1} · ` : ""}{progress ? `${progress}% watched` : "Resume"}</span>
+                                  </span>
+                                </Link>
+                                <button type="button" className={styles.libraryRemove} onClick={() => removeLibraryEntry("continue", String(item.id))} aria-label={`Remove ${item.title} from Continue Watching`}>
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                                </button>
+                              </div>
                             );
                           })}
                         </AccountShelfRail>
@@ -1943,12 +1977,17 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                           {library.wishlist.map((item) => {
                             const poster = libraryPoster(item);
                             return (
-                              <Link key={`wishlist:${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`} className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
-                                <span className={styles.posterFrame}>
-                                  {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
-                                </span>
-                                <span className={styles.posterCaption}><b>{item.title}</b></span>
-                              </Link>
+                              <div key={`wishlist:${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`} className={styles.libraryCard}>
+                                <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
+                                  <span className={styles.posterFrame}>
+                                    {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                  </span>
+                                  <span className={styles.posterCaption}><b>{item.title}</b></span>
+                                </Link>
+                                <button type="button" className={styles.libraryRemove} onClick={() => removeLibraryEntry("wishlist", `${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`)} aria-label={`Remove ${item.title} from My List`}>
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                                </button>
+                              </div>
                             );
                           })}
                         </AccountShelfRail>
