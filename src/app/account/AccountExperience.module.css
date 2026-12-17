@@ -1594,6 +1594,19 @@
   padding: 8px 3px 15px;
 }
 .searchResultsGrid .posterCard { width: 100%; }
+
+/* My Space: the personal library in the account look. */
+.mySpace a.posterCard { text-decoration: none; }
+.libraryProgress {
+  background: rgba(255, 255, 255, 0.24);
+  bottom: 0;
+  height: 4px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+.libraryProgress i { background: #e50914; border-radius: 0 999px 999px 0; display: block; height: 100%; }
 @media (max-width: 1100px) {
   .searchResultsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
-import type { Movie } from "@/lib/types";
+import type { ContinueWatchingItem, Movie, WishlistItem } from "@/lib/types";
+import { readAccountLibrary, type AccountLibrary } from "@/lib/storage";
 import styles from "./AccountExperience.module.css";
 import FriendsPanel from "./FriendsPanel";
 import heroStyles from "./AccountDetailsHero.module.css";
@@ -148,6 +149,32 @@ function isUpcoming(title: { releaseDate?: string | null } | null | undefined) {
   return release.getTime() > today.getTime();
 }
 
+// Merge the browser library with the copy stored on the account server,
+// keeping the newest version of every entry.
+function mergeLibraryItems<T>(localItems: T[], remoteItems: T[], keyOf: (item: T) => string, timestampOf: (item: T) => number) {
+  const merged = new Map<string, T>();
+  for (const item of [...remoteItems, ...localItems]) {
+    const key = keyOf(item);
+    const current = merged.get(key);
+    if (!current || timestampOf(item) >= timestampOf(current)) merged.set(key, item);
+  }
+  return [...merged.values()];
+}
+
+function libraryPoster(item: Movie) {
+  const path = item.poster_path;
+  if (!path) return null;
+  return path.startsWith("http") ? path : `https://image.tmdb.org/t/p/w342${path}`;
+}
+
+function libraryWatchHref(item: Movie) {
+  if (item.media_type === "tv") {
+    const id = encodeURIComponent(String(item.series_id ?? item.tmdb_id ?? item.id));
+    return `/account/watch/?id=${id}&type=tv&season=${item.season_number ?? 1}&episode=${item.episode_number ?? 1}`;
+  }
+  return `/account/watch/?id=${encodeURIComponent(String(item.tmdb_id ?? item.id))}`;
+}
+
 function AccountShelfRail({
   children,
   className,
@@ -239,7 +266,7 @@ function AccountShelfRail({
   );
 }
 
-export default function AccountExperience({ initialSearch = "" }: { initialSearch?: string }) {
+export default function AccountExperience({ initialSearch = "", initialSection }: { initialSearch?: string; initialSection?: string }) {
   const { setSettingsOpen } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
@@ -247,11 +274,12 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const [youMayLike, setYouMayLike] = useState<AccountTitle[]>([]);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
-  const [activeSection, setActiveSection] = useState(initialSearch ? "search" : "home");
+  const [activeSection, setActiveSection] = useState(initialSection ?? (initialSearch ? "search" : "home"));
   const [mobileNavOpen, setMobileNavOpen] = useState(true);
   const [mobileDockTab, setMobileDockTab] = useState<"home" | "browse" | "search">(initialSearch ? "search" : "home");
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [library, setLibrary] = useState<{ continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }>({ continueWatching: [], wishlist: [] });
   const [email, setEmail] = useState("");
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
@@ -315,6 +343,42 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
   const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
+
+  // My Space library: the browser copy merged with the account server copy.
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const local = readAccountLibrary();
+      let remote: Partial<AccountLibrary> = {};
+      try {
+        const response = await fetch("/api/account", { cache: "no-store" });
+        if (response.ok) remote = ((await response.json()).library ?? {}) as Partial<AccountLibrary>;
+      } catch {
+        // Offline: the browser copy is still enough to render the page.
+      }
+      if (!active) return;
+      const continueWatching = mergeLibraryItems<ContinueWatchingItem>(
+        local.continueWatching,
+        Array.isArray(remote.continueWatching) ? remote.continueWatching : [],
+        (item) => String(item.id),
+        (item) => Number(item.updatedAt) || 0,
+      ).sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt)).slice(0, 12);
+      const wishlist = mergeLibraryItems<WishlistItem>(
+        local.wishlist,
+        Array.isArray(remote.wishlist) ? remote.wishlist : [],
+        (item) => `${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`,
+        (item) => Number(item.addedAt) || 0,
+      ).sort((a, b) => Number(b.addedAt) - Number(a.addedAt));
+      setLibrary({ continueWatching, wishlist });
+    };
+    void load();
+    const events = ["nova:continue-updated", "nova:wishlist-updated", "nova:settings-updated"];
+    events.forEach((event) => window.addEventListener(event, load));
+    return () => {
+      active = false;
+      events.forEach((event) => window.removeEventListener(event, load));
+    };
+  }, []);
 
   const setHeroCompact = useCallback((next: boolean) => {
     if (heroCompactRef.current === next) return;
@@ -1306,7 +1370,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
             <button type="button" className={activeSection === "tv" ? styles.navActive : ""} onClick={() => chooseMedia("tv", "tv")}>TV SHOWS</button>
             <button type="button" className={activeSection === "movies" ? styles.navActive : ""} onClick={() => chooseMedia("movie", "movies")}>MOVIES</button>
             <button type="button" className={activeSection === "latest" ? styles.navActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>LATEST</button>
-            <Link href="/wishlist/" className={styles.sideLink}>MY LIST</Link>
+            <Link href="/account/my-space/" className={styles.sideLink}>MY LIST</Link>
           </nav>
         </aside>
 
@@ -1339,7 +1403,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                   <button type="button" className={activeSection === "movies" ? styles.accountNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>Movies</button>
                   <button type="button" className={activeSection === "anime" ? styles.accountNavActive : ""} onClick={chooseAnime}>Anime</button>
                   <button type="button" className={activeSection === "latest" ? styles.accountNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}>New &amp; Popular</button>
-                  <Link href="/wishlist/" className={activeSection === "my-space" ? styles.accountNavActive : ""}>My Space</Link>
+                  <Link href="/account/my-space/" className={activeSection === "my-space" ? styles.accountNavActive : ""}>My Space</Link>
                 </nav>
                 <div className={styles.accountHeaderActions}>
                   <div
@@ -1436,7 +1500,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
               <button type="button" className={activeSection === "movies" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("movie", "movies")}>Movies</button>
               <button type="button" className={activeSection === "anime" ? styles.mobileNavActive : ""} onClick={chooseAnime}>Anime</button>
               <button type="button" className={activeSection === "latest" ? styles.mobileNavActive : ""} onClick={() => chooseMedia("all", "latest", "latest")}><span className={styles.mobileNavDesktopLabel}>New &amp; Popular</span><span className={styles.mobileNavCompactLabel}>New &amp; Hot</span></button>
-              <Link href="/wishlist/" className={styles.mobileNavLink}>My Space</Link>
+              <Link href="/account/my-space/" className={styles.mobileNavLink}>My Space</Link>
             </nav>
           ) : null}
 
@@ -1682,7 +1746,7 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
             </div>
           ) : null}
             <section className={styles.catalogHome} aria-label="Browse movies and series" aria-hidden={selectedGenre ? true : undefined} inert={selectedGenre ? true : undefined}>
-              {activeSection !== "search" ? (
+              {activeSection !== "search" && activeSection !== "my-space" ? (
                 <>
                   <section
                     className={styles.homeFeaturedHero}
@@ -1829,6 +1893,72 @@ export default function AccountExperience({ initialSearch = "" }: { initialSearc
                 </>
               ) : null}
               {error && !loadingCatalog ? <p className={styles.catalogError} role="alert">{error}</p> : null}
+              {activeSection === "my-space" ? (
+                <section className={styles.mySpace} aria-label="My Space">
+                  <header className={styles.catalogPageHeading}>
+                    <p className={styles.catalogEyebrow}>Your library</p>
+                    <h1>My Space</h1>
+                    <p className={styles.shelfNote}>
+                      {library.continueWatching.length + library.wishlist.length
+                        ? `${library.continueWatching.length} in progress · ${library.wishlist.length} saved`
+                        : "Everything you watch or save lands here."}
+                    </p>
+                  </header>
+                  <div className={styles.homepageShelves}>
+                    <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf}`} aria-labelledby="my-space-continue">
+                      <div className={styles.accountShelfHeading}>
+                        <div><h2 id="my-space-continue">Continue Watching</h2></div>
+                      </div>
+                      {library.continueWatching.length ? (
+                        <AccountShelfRail className={styles.posterRail} itemCount={library.continueWatching.length} label="Continue Watching">
+                          {library.continueWatching.map((item) => {
+                            const progress = item.estimatedDurationSeconds > 0
+                              ? Math.min(100, Math.max(1, Math.round((item.watchedSeconds / item.estimatedDurationSeconds) * 100)))
+                              : 0;
+                            const poster = libraryPoster(item);
+                            return (
+                              <Link key={`continue:${item.id}`} className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
+                                <span className={styles.posterFrame}>
+                                  {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                  <span className={styles.libraryProgress} aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
+                                </span>
+                                <span className={styles.posterCaption}>
+                                  <b>{item.title}</b>
+                                  <span>{item.media_type === "tv" && item.season_number ? `S${item.season_number} E${item.episode_number ?? 1} · ` : ""}{progress ? `${progress}% watched` : "Resume"}</span>
+                                </span>
+                              </Link>
+                            );
+                          })}
+                        </AccountShelfRail>
+                      ) : (
+                        <p className={styles.shelfEmpty}>Nothing in Continue Watching yet - start a movie or an episode and it will show up here.</p>
+                      )}
+                    </section>
+                    <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf}`} aria-labelledby="my-space-list">
+                      <div className={styles.accountShelfHeading}>
+                        <div><h2 id="my-space-list">My List</h2></div>
+                      </div>
+                      {library.wishlist.length ? (
+                        <AccountShelfRail className={styles.posterRail} itemCount={library.wishlist.length} label="My List">
+                          {library.wishlist.map((item) => {
+                            const poster = libraryPoster(item);
+                            return (
+                              <Link key={`wishlist:${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`} className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
+                                <span className={styles.posterFrame}>
+                                  {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                </span>
+                                <span className={styles.posterCaption}><b>{item.title}</b></span>
+                              </Link>
+                            );
+                          })}
+                        </AccountShelfRail>
+                      ) : (
+                        <p className={styles.shelfEmpty}>Your list is empty - tap My List on any title and it will be saved here.</p>
+                      )}
+                    </section>
+                  </div>
+                </section>
+              ) : null}
               {activeSection === "search" ? (
                 <section ref={accountSearchResultsRef} className={styles.genreShelf} aria-label="Search results">
                   {accountSearchError ? <p className={styles.catalogError} role="alert">{accountSearchError}</p> : null}
