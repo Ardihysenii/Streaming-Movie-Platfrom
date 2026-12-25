@@ -283,9 +283,15 @@ function AccountShelfRail({
 
   const updateArrowHeight = useCallback(() => {
     const rail = railRef.current;
-    const artwork = rail?.querySelector<HTMLElement>(".accountTopTenArtwork, .posterFrame");
-    if (rail && artwork) {
-      rail.parentElement?.style.setProperty("--account-rail-arrow-height", `${artwork.getBoundingClientRect().height}px`);
+    const shell = rail?.parentElement;
+    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}`);
+    if (shell && artwork) {
+      const shellRect = shell.getBoundingClientRect();
+      const artworkRect = artwork.getBoundingClientRect();
+      if (artworkRect.height > 0) {
+        shell.style.setProperty("--account-rail-arrow-top", `${Math.max(0, Math.round(artworkRect.top - shellRect.top))}px`);
+        shell.style.setProperty("--account-rail-arrow-height", `${Math.round(artworkRect.height)}px`);
+      }
     }
   }, []);
 
@@ -296,6 +302,7 @@ function AccountShelfRail({
       if (frameRef.current !== null) return;
       frameRef.current = window.requestAnimationFrame(() => {
         frameRef.current = null;
+        updateArrowHeight();
         updateEdges();
       });
     };
@@ -320,9 +327,14 @@ function AccountShelfRail({
   const scrollRail = (direction: -1 | 1) => {
     const rail = railRef.current;
     if (!rail) return;
+    const step = Math.max(320, rail.clientWidth * 0.82);
+    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const targetLeft = Math.max(0, Math.min(maxScroll, rail.scrollLeft + direction * step));
+    setCanScrollLeft(targetLeft > 4);
+    setCanScrollRight(targetLeft < maxScroll - 4);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     rail.scrollBy({
-      left: direction * Math.max(320, rail.clientWidth * 0.82),
+      left: direction * step,
       behavior: reducedMotion ? "instant" : "smooth",
     });
   };
