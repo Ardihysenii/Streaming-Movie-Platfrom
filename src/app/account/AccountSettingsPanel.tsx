@@ -98,6 +98,8 @@ export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSet
   const [syncMessage, setSyncMessage] = useState("");
   const [notice, setNotice] = useState("");
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(false);
 
   const loadAccount = useCallback(async () => {
     const response = await fetch("/api/account", { cache: "no-store" });
@@ -137,12 +139,32 @@ export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSet
 
   useEffect(() => {
     if (!open) return;
+    setSettingsOpen(true);
     loadAccount()
       .catch((reason: unknown) => {
         setError(reason instanceof Error ? reason.message : "Account service is unavailable.");
       })
       .finally(() => setLoading(false));
-  }, [open, loadAccount]);
+    mountedRef.current = true;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      mountedRef.current = false;
+    };
+  }, [open, loadAccount, setSettingsOpen, onClose]);
+
+  useEffect(() => {
+    if (!open) {
+      setSettingsOpen(false);
+      setLoading(true);
+      setError("");
+      setSyncMessage("");
+      setNotice("");
+    }
+  }, [open, setSettingsOpen]);
 
   const syncLibrary = useCallback(async () => {
     if (!user) return;
@@ -241,199 +263,216 @@ export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSet
     updateSettings({ [key]: !settings[key as keyof NovaSettings] as any });
   };
 
-  if (!open) return null;
+  if (!open && !mountedRef.current) return null;
 
-  return (
-    <>
-      <div
-        className={styles.accountSettingsBackdrop}
-        aria-hidden="true"
-        onClick={onClose}
-      />
-      <aside className={styles.accountSettingsDrawer} data-open={open} aria-label="NIGHTOWL account settings" role="dialog" aria-modal="true">
+  const backdrop = (
+    <div
+      className={styles.accountSettingsBackdrop}
+      aria-hidden="true"
+      data-visible={open}
+      onClick={onClose}
+    />
+  );
+
+  const drawer = (
+    <aside
+      ref={drawerRef}
+      className={`${styles.accountSettingsDrawer} ${open ? styles.accountSettingsDrawerOpen : ""}`}
+      aria-label="NIGHTOWL account settings"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className={styles.accountSettingsDrawerHead}>
         <button type="button" className={styles.accountSettingsClose} onClick={onClose} aria-label="Close settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
+      </div>
 
-        <div className={styles.accountSettingsDrawerBody}>
-          <div className={styles.accountSettingsSection}>
-            <h2 className={styles.accountSettingsSectionTitle}>Account</h2>
+      <div className={styles.accountSettingsDrawerBody}>
+        <div className={styles.accountSettingsSection}>
+          <h2 className={styles.accountSettingsSectionTitle}>Account</h2>
 
-            {loading ? (
-              <p className={styles.accountSettingsMuted}>Checking account…</p>
-            ) : user ? (
-              <>
-                <div className={styles.accountSettingsIdentity}>
-                  <span className={styles.accountSettingsAvatar} aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
-                  <div>
-                    <strong>{user.email}</strong>
-                    <small>{user.isAdmin ? "Owner account" : "Signed in"}</small>
-                  </div>
+          {loading ? (
+            <div className={styles.accountSettingsSkeletonBlock} />
+          ) : user ? (
+            <>
+              <div className={styles.accountSettingsIdentity}>
+                <span className={styles.accountSettingsAvatar} aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+                <div>
+                  <strong>{user.email}</strong>
+                  <small>{user.isAdmin ? "Owner account" : "Signed in"}</small>
                 </div>
-                {syncMessage && <p className={styles.accountSettingsStatus} role="status">{syncMessage}</p>}
-                <div className={styles.accountSettingsStatRow}>
-                  <div className={styles.accountSettingsStat}>
-                    <span className={styles.accountSettingsStatValue}>{continueCount}</span>
-                    <span className={styles.accountSettingsStatLabel}>Continue Watching</span>
-                  </div>
-                  <div className={styles.accountSettingsStat}>
-                    <span className={styles.accountSettingsStatValue}>{wishlistCount}</span>
-                    <span className={styles.accountSettingsStatLabel}>My List</span>
-                  </div>
-                </div>
-                <button type="button" className={styles.accountSettingsButtonDanger} onClick={handleSignOut} disabled={busy}>
-                  {busy ? "Signing out…" : "Sign out"}
-                </button>
-              </>
-            ) : (
-              <form className={styles.accountSettingsForm} onSubmit={handleSubmit}>
-                <div className={styles.accountSettingsField}>
-                  <label>Email</label>
-                  <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-                </div>
-                <div className={styles.accountSettingsField}>
-                  <label>Password</label>
-                  <input type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 12 : 1} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} />
-                </div>
-                {mode === "register" ? (
-                  <>
-                    <p className={styles.accountSettingsHint}>Use at least 12 characters.</p>
-                    <div className={styles.accountSettingsField}>
-                      <label>Confirm password</label>
-                      <input type="password" name="confirmation" autoComplete="new-password" required minLength={12} maxLength={256} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
-                    </div>
-                  </>
-                ) : null}
-                {notice && <p className={styles.accountSettingsNotice} role="status">{notice}</p>}
-                {error && <p className={styles.accountSettingsError} role="alert">{error}</p>}
-                <button type="submit" className={styles.accountSettingsButton} disabled={busy}>
-                  {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
-                </button>
-                <button type="button" className={styles.accountSettingsMode} onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
-                  {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
-                </button>
-                {mode === "register" ? (
-                  <p className={styles.accountSettingsHint}>The owner reviews signup requests in Neon. You can sign in after approval.</p>
-                ) : (
-                  <p className={styles.accountSettingsHint}>Sign in to sync your progress and My List.</p>
-                )}
-              </form>
-            )}
-            {error && user && <p className={styles.accountSettingsError} role="alert">{error}</p>}
-          </div>
-
-          <div className={styles.accountSettingsSection}>
-            <h2 className={styles.accountSettingsSectionTitle}>Display</h2>
-            <div className={styles.accountSettingsField}>
-              <label>Accent color</label>
-              <div className={styles.accountSettingsAccentPicker}>
-                {ACCENT_OPTIONS.map((accent) => (
-                  <button
-                    key={accent.value}
-                    type="button"
-                    className={`${styles.accountSettingsAccentChip} ${settings.accent === accent.value ? styles.accountSettingsAccentChipActive : ""}`}
-                    onClick={() => updateSettings({ accent: accent.value })}
-                    aria-pressed={settings.accent === accent.value}
-                  >
-                    <span className={styles.accountSettingsAccentDot} style={{ backgroundColor: accent.dot }} aria-hidden="true" />
-                    {accent.label}
-                  </button>
-                ))}
               </div>
-            </div>
-            <div className={styles.accountSettingsField}>
-              <label className={styles.accountSettingsLabelRow}>
-                <span>Density</span>
-                <select
-                  className={styles.accountSettingsSelect}
-                  value={settings.density}
-                  onChange={(event) => updateSettings({ density: event.target.value as "cinematic" | "compact" })}
+              {syncMessage && <p className={styles.accountSettingsStatus} role="status">{syncMessage}</p>}
+              <div className={styles.accountSettingsStatRow}>
+                <div className={styles.accountSettingsStat}>
+                  <span className={styles.accountSettingsStatValue}>{continueCount}</span>
+                  <span className={styles.accountSettingsStatLabel}>Continue Watching</span>
+                </div>
+                <div className={styles.accountSettingsStat}>
+                  <span className={styles.accountSettingsStatValue}>{wishlistCount}</span>
+                  <span className={styles.accountSettingsStatLabel}>My List</span>
+                </div>
+              </div>
+              <button type="button" className={styles.accountSettingsButtonDanger} onClick={handleSignOut} disabled={busy}>
+                {busy ? "Signing out…" : "Sign out"}
+              </button>
+            </>
+          ) : (
+            <form className={styles.accountSettingsForm} onSubmit={handleSubmit}>
+              <div className={styles.accountSettingsField}>
+                <label>Email</label>
+                <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+              </div>
+              <div className={styles.accountSettingsField}>
+                <label>Password</label>
+                <input type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 12 : 1} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} />
+              </div>
+              {mode === "register" ? (
+                <>
+                  <p className={styles.accountSettingsHint}>Use at least 12 characters.</p>
+                  <div className={styles.accountSettingsField}>
+                    <label>Confirm password</label>
+                    <input type="password" name="confirmation" autoComplete="new-password" required minLength={12} maxLength={256} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+                  </div>
+                </>
+              ) : null}
+              {notice && <p className={styles.accountSettingsNotice} role="status">{notice}</p>}
+              {error && <p className={styles.accountSettingsError} role="alert">{error}</p>}
+              <button type="submit" className={styles.accountSettingsButton} disabled={busy}>
+                {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
+              </button>
+              <button type="button" className={styles.accountSettingsMode} onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+                {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
+              </button>
+              {mode === "register" ? (
+                <p className={styles.accountSettingsHint}>The owner reviews signup requests in Neon. You can sign in after approval.</p>
+              ) : (
+                <p className={styles.accountSettingsHint}>Sign in to sync your progress and My List.</p>
+              )}
+            </form>
+          )}
+          {error && user && <p className={styles.accountSettingsError} role="alert">{error}</p>}
+        </div>
+
+        <div className={styles.accountSettingsSection}>
+          <h2 className={styles.accountSettingsSectionTitle}>Display</h2>
+          <div className={styles.accountSettingsField}>
+            <label>Accent color</label>
+            <div className={styles.accountSettingsAccentPicker}>
+              {ACCENT_OPTIONS.map((accent) => (
+                <button
+                  key={accent.value}
+                  type="button"
+                  className={`${styles.accountSettingsAccentChip} ${settings.accent === accent.value ? styles.accountSettingsAccentChipActive : ""}`}
+                  onClick={() => updateSettings({ accent: accent.value })}
+                  aria-pressed={settings.accent === accent.value}
                 >
-                  {DENSITY_OPTIONS.map((d) => (
-                    <option key={d.value} value={d.value}>{d.label}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className={styles.accountSettingsToggleRow}>
-              <label className={styles.accountSettingsToggleLabel}>Show film grain</label>
-              <button
-                type="button"
-                className={`${styles.accountSettingsToggle} ${settings.showFilmGrain ? styles.accountSettingsToggleOn : ""}`}
-                onClick={() => toggleSetting("showFilmGrain")}
-                aria-pressed={settings.showFilmGrain}
-              />
+                  <span className={styles.accountSettingsAccentDot} style={{ backgroundColor: accent.dot }} aria-hidden="true" />
+                  {accent.label}
+                </button>
+              ))}
             </div>
           </div>
-
-          <div className={styles.accountSettingsSection}>
-            <h2 className={styles.accountSettingsSectionTitle}>Playback</h2>
-            <div className={styles.accountSettingsToggleRow}>
-              <label className={styles.accountSettingsToggleLabel}>Autoplay hero previews</label>
-              <button
-                type="button"
-                className={`${styles.accountSettingsToggle} ${settings.autoplayHero ? styles.accountSettingsToggleOn : ""}`}
-                onClick={() => toggleSetting("autoplayHero")}
-                aria-pressed={settings.autoplayHero}
-              />
-            </div>
-            <div className={styles.accountSettingsToggleRow}>
-              <label className={styles.accountSettingsToggleLabel}>Autoplay next episode</label>
-              <button
-                type="button"
-                className={`${styles.accountSettingsToggle} ${settings.autoplayPlayer ? styles.accountSettingsToggleOn : ""}`}
-                onClick={() => toggleSetting("autoplayPlayer")}
-                aria-pressed={settings.autoplayPlayer}
-              />
-            </div>
-            <div className={styles.accountSettingsField}>
-              <label>Subtitle language</label>
+          <div className={styles.accountSettingsField}>
+            <label className={styles.accountSettingsLabelRow}>
+              <span>Density</span>
               <select
                 className={styles.accountSettingsSelect}
-                value={settings.subtitleLanguage}
-                onChange={(event) => updateSettings({ subtitleLanguage: event.target.value })}
+                value={settings.density}
+                onChange={(event) => updateSettings({ density: event.target.value as "cinematic" | "compact" })}
               >
-                {SUBTITLE_LANGUAGES.map((lang) => (
-                  <option key={lang} value={lang}>{lang.toUpperCase()}</option>
+                {DENSITY_OPTIONS.map((d) => (
+                  <option key={d.value} value={d.value}>{d.label}</option>
                 ))}
               </select>
-            </div>
+            </label>
           </div>
-
-          <div className={styles.accountSettingsSection}>
-            <h2 className={styles.accountSettingsSectionTitle}>Accessibility</h2>
-            <div className={styles.accountSettingsToggleRow}>
-              <label className={styles.accountSettingsToggleLabel}>Reduce motion</label>
-              <button
-                type="button"
-                className={`${styles.accountSettingsToggle} ${settings.reduceMotion ? styles.accountSettingsToggleOn : ""}`}
-                onClick={() => toggleSetting("reduceMotion")}
-                aria-pressed={settings.reduceMotion}
-              />
-            </div>
-          </div>
-
-          <div className={styles.accountSettingsSection}>
-            <h2 className={styles.accountSettingsSectionTitle}>Data &amp; reset</h2>
-            <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
-              if (window.confirm("Clear your Continue Watching history? This can't be undone.")) {
-                writeAccountLibrary({ continueWatching: [], wishlist: local.wishlist, settings: local.settings });
-                setSyncMessage("Continue Watching cleared.");
-              }
-            }}>
-              Clear Continue Watching
-            </button>
-            <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
-              if (window.confirm("Clear your My List? This can't be undone.")) {
-                writeAccountLibrary({ continueWatching: local.continueWatching, wishlist: [], settings: local.settings });
-                setSyncMessage("My List cleared.");
-              }
-            }}>
-              Clear My List
-            </button>
+          <div className={styles.accountSettingsToggleRow}>
+            <label className={styles.accountSettingsToggleLabel}>Show film grain</label>
+            <button
+              type="button"
+              className={`${styles.accountSettingsToggle} ${settings.showFilmGrain ? styles.accountSettingsToggleOn : ""}`}
+              onClick={() => toggleSetting("showFilmGrain")}
+              aria-pressed={settings.showFilmGrain}
+            />
           </div>
         </div>
-      </aside>
+
+        <div className={styles.accountSettingsSection}>
+          <h2 className={styles.accountSettingsSectionTitle}>Playback</h2>
+          <div className={styles.accountSettingsToggleRow}>
+            <label className={styles.accountSettingsToggleLabel}>Autoplay hero previews</label>
+            <button
+              type="button"
+              className={`${styles.accountSettingsToggle} ${settings.autoplayHero ? styles.accountSettingsToggleOn : ""}`}
+              onClick={() => toggleSetting("autoplayHero")}
+              aria-pressed={settings.autoplayHero}
+            />
+          </div>
+          <div className={styles.accountSettingsToggleRow}>
+            <label className={styles.accountSettingsToggleLabel}>Autoplay next episode</label>
+            <button
+              type="button"
+              className={`${styles.accountSettingsToggle} ${settings.autoplayPlayer ? styles.accountSettingsToggleOn : ""}`}
+              onClick={() => toggleSetting("autoplayPlayer")}
+              aria-pressed={settings.autoplayPlayer}
+            />
+          </div>
+          <div className={styles.accountSettingsField}>
+            <label>Subtitle language</label>
+            <select
+              className={styles.accountSettingsSelect}
+              value={settings.subtitleLanguage}
+              onChange={(event) => updateSettings({ subtitleLanguage: event.target.value })}
+            >
+              {SUBTITLE_LANGUAGES.map((lang) => (
+                <option key={lang} value={lang}>{lang.toUpperCase()}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className={styles.accountSettingsSection}>
+          <h2 className={styles.accountSettingsSectionTitle}>Accessibility</h2>
+          <div className={styles.accountSettingsToggleRow}>
+            <label className={styles.accountSettingsToggleLabel}>Reduce motion</label>
+            <button
+              type="button"
+              className={`${styles.accountSettingsToggle} ${settings.reduceMotion ? styles.accountSettingsToggleOn : ""}`}
+              onClick={() => toggleSetting("reduceMotion")}
+              aria-pressed={settings.reduceMotion}
+            />
+          </div>
+        </div>
+
+        <div className={styles.accountSettingsSection}>
+          <h2 className={styles.accountSettingsSectionTitle}>Data &amp; reset</h2>
+          <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
+            if (window.confirm("Clear your Continue Watching history? This can't be undone.")) {
+              writeAccountLibrary({ continueWatching: [], wishlist: local.wishlist, settings: local.settings });
+              setSyncMessage("Continue Watching cleared.");
+            }
+          }}>
+            Clear Continue Watching
+          </button>
+          <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
+            if (window.confirm("Clear your My List? This can't be undone.")) {
+              writeAccountLibrary({ continueWatching: local.continueWatching, wishlist: [], settings: local.settings });
+              setSyncMessage("My List cleared.");
+            }
+          }}>
+            Clear My List
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+
+  return (
+    <>
+      {backdrop}
+      {drawer}
     </>
   );
 }
