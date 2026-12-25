@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
+import { AccountSettingsPanel } from "./AccountSettingsPanel";
 import { useNovaSettings } from "@/components/Providers";
 import type { ContinueWatchingItem, Movie, WishlistItem } from "@/lib/types";
 import { readAccountLibrary, writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
@@ -360,6 +361,7 @@ function AccountShelfRail({
 
 export default function AccountExperience({ initialSearch = "", initialSection }: { initialSearch?: string; initialSection?: string }) {
   const { setSettingsOpen } = useNovaSettings();
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
   const [titlePageClosing, setTitlePageClosing] = useState(false);
@@ -1565,9 +1567,10 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       backdropUrl: featuredTitle.backdropUrl,
                     } : null}
                   />
-                  <button type="button" className={styles.headerAccountButton} onClick={() => setSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
+                  <button type="button" className={styles.headerAccountButton} onClick={() => setAccountSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
                   </button>
+                  <AccountSettingsPanel open={accountSettingsOpen} onClose={() => setAccountSettingsOpen(false)} initialEmail={email} />
                 </div>
               </header>
               <nav className={`${styles.mobileBottomDock} ${searchOpen ? styles.mobileBottomDockSearchOpen : ""}`} aria-label="Quick navigation">
