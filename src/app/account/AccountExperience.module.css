@@ -1281,7 +1281,7 @@
   background: transparent;
   border: 0;
   box-shadow: none;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.94);
   cursor: pointer;
   display: flex;
   height: var(--account-rail-arrow-height, clamp(220px, 24vw, 340px));
@@ -1289,8 +1289,8 @@
   padding: 0;
   position: absolute;
   top: 8px;
-  transition: color 220ms ease;
-  width: clamp(52px, 4vw, 66px);
+  transition: color 220ms ease, opacity 220ms ease;
+  width: clamp(54px, 4.4vw, 72px);
   z-index: 6;
 }
 .accountRailArrow:hover,
@@ -1299,22 +1299,42 @@
   outline: none;
 }
 .accountRailArrow svg {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 12, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-sizing: content-box;
   fill: none;
-  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
-  height: 28px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+  height: 20px;
+  padding: 8px;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
-  transition: transform 220ms cubic-bezier(.2,.8,.2,1);
-  width: 28px;
+  stroke-width: 2.1;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), background 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  width: 20px;
+}
+.accountRailArrow:hover svg,
+.accountRailArrow:focus-visible svg {
+  background: rgba(10, 12, 16, 0.94);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.95);
 }
 .accountRailArrowRight:hover svg,
-.accountRailArrowRight:focus-visible svg { transform: translateX(3px); }
+.accountRailArrowRight:focus-visible svg { transform: translateX(2px) scale(1.05); }
 .accountRailArrowLeft:hover svg,
-.accountRailArrowLeft:focus-visible svg { transform: translateX(-3px); }
-.accountRailArrowLeft { left: 0; }
-.accountRailArrowRight { right: 0; }
+.accountRailArrowLeft:focus-visible svg { transform: translateX(-2px) scale(1.05); }
+.accountRailArrowLeft {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0) 100%);
+  left: 0;
+}
+.accountRailArrowRight {
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.42) 58%, rgba(0, 0, 0, 0) 100%);
+  right: 0;
+}
 .accountTopTenCard {
   flex: 0 0 clamp(190px, 15vw, 240px);
   min-width: 0;
@@ -3506,7 +3526,31 @@
   .accountLanding .homepageShelves .posterRail { padding-bottom: 0; }
   .accountLanding .homepageShelves .posterCaption,
   .accountLanding .homepageShelves .posterOverlay { display: none; }
-  .accountLanding .homepageShelves .posterFallback { color: transparent; }
+  .accountLanding .homepageShelves .posterFallback { color: rgba(255, 255, 255, 0.85); }
+}
+
+/* Smooth poster loading & shimmer so cards never appear stuck black */
+.posterImg {
+  opacity: 0;
+  transform: translateZ(0);
+  transition: opacity 220ms ease;
+  will-change: opacity;
+}
+.posterImgLoaded {
+  opacity: 1;
+}
+.posterFrame {
+  animation: posterShimmer 1.6s linear infinite;
+  background: linear-gradient(110deg, #16181e 25%, #222630 50%, #16181e 75%);
+  background-size: 200% 100%;
+  transform: translateZ(0);
+}
+.homepageShelf {
+  contain: layout style;
+}
+@keyframes posterShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 /* Exact button treatment for the Hero Feature Card only. */

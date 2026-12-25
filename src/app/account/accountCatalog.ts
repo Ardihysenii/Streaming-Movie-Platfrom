@@ -151,7 +151,14 @@ type TmdbSeasonDetails = {
 };
 
 function image(path: string | null | undefined, size: string) {
-  return path ? IMAGE_BASE + "/" + size + path : null;
+  if (!path || typeof path !== "string" || !path.startsWith("/") || path.includes("..") || /[\s\\]/.test(path)) return null;
+  if (!/^[a-zA-Z0-9_]+$/.test(size)) return null;
+  return IMAGE_BASE + "/" + size + path;
+}
+
+const TRAILER_KEY_RE = /^[A-Za-z0-9_-]{6,20}$/;
+function safeTrailerKey(key: string | null | undefined): string | null {
+  return key && TRAILER_KEY_RE.test(key) ? key : null;
 }
 
 function cleanBackdropPath(details: TmdbDetails) {
@@ -174,15 +181,128 @@ function currentDate() {
   return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 }
 
+const TMDB_CACHE_PREFIX = "nightowl:tmdb:v1:";
+const TMDB_DEFAULT_TTL_MS = 10 * 60 * 1000;
+const TMDB_SEARCH_TTL_MS = 2 * 60 * 1000;
+const TMDB_TIMEOUT_MS = 10000;
+const TMDB_MAX_MEMORY_ENTRIES = 160;
+const tmdbMemoryCache = new Map<string, { expiresAt: number; data: unknown }>();
+const tmdbInflight = new Map<string, Promise<unknown>>();
+
+function readTmdbCache<T>(key: string): T | null {
+  const now = Date.now();
+  const mem = tmdbMemoryCache.get(key);
+  if (mem) {
+    if (mem.expiresAt > now) return mem.data as T;
+    tmdbMemoryCache.delete(key);
+  }
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(TMDB_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { expiresAt: number; data: T };
+    if (parsed && parsed.expiresAt > now) {
+      tmdbMemoryCache.set(key, parsed);
+      return parsed.data;
+    }
+    window.sessionStorage.removeItem(TMDB_CACHE_PREFIX + key);
+  } catch {
+    /* ignore storage errors */
+  }
+  return null;
+}
+
+function writeTmdbCache<T>(key: string, data: T, ttlMs: number) {
+  const entry = { expiresAt: Date.now() + ttlMs, data };
+  if (tmdbMemoryCache.size >= TMDB_MAX_MEMORY_ENTRIES) {
+    const oldestKey = tmdbMemoryCache.keys().next().value;
+    if (oldestKey !== undefined) tmdbMemoryCache.delete(oldestKey);
+  }
+  tmdbMemoryCache.set(key, entry);
+  if (typeof window === "undefined") return;
+  try {
+    const serialized = JSON.stringify(entry);
+    if (serialized.length < 180000) {
+      window.sessionStorage.setItem(TMDB_CACHE_PREFIX + key, serialized);
+    }
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+async function fetchWithTimeout(url: string, callerSignal?: AbortSignal): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TMDB_TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      clearTimeout(timeout);
+      throw new DOMException("Request aborted", "AbortError");
+    }
+    callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+  }
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+    if (callerSignal) callerSignal.removeEventListener("abort", onCallerAbort);
+  }
+}
+
 async function tmdb<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   if (!TMDB_KEY) throw new Error("TMDB is not configured for the account experience.");
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("..")) {
+    throw new Error("Invalid catalog path.");
+  }
   const url = new URL(TMDB_BASE + path);
   url.searchParams.set("api_key", TMDB_KEY);
   url.searchParams.set("language", "en-US");
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  const response = await fetch(url.toString(), { signal, cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load this title from TMDB.");
-  return response.json() as Promise<T>;
+  const sortedEntries = Object.entries(params).sort(([a], [b]) => a.localeCompare(b));
+  for (const [key, value] of sortedEntries) url.searchParams.set(key, value);
+
+  const cacheKey = path + "?" + sortedEntries.map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
+  const cached = readTmdbCache<T>(cacheKey);
+  if (cached !== null) return cached;
+
+  const isSearch = path.startsWith("/search/");
+  const ttlMs = isSearch ? TMDB_SEARCH_TTL_MS : TMDB_DEFAULT_TTL_MS;
+
+  const inflight = tmdbInflight.get(cacheKey);
+  if (inflight && !signal) return inflight as Promise<T>;
+
+  const requestUrl = url.toString();
+  const task = (async () => {
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetchWithTimeout(requestUrl, signal);
+        if (!response.ok) {
+          if (response.status >= 500 && attempt === 0 && !signal?.aborted) {
+            await new Promise((resolve) => setTimeout(resolve, 260));
+            continue;
+          }
+          throw new Error("Could not load this title from TMDB.");
+        }
+        const json = (await response.json()) as T;
+        writeTmdbCache(cacheKey, json, ttlMs);
+        return json;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        lastError = error;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 260));
+          continue;
+        }
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error("Could not load this title from TMDB.");
+  })();
+
+  if (!signal) {
+    tmdbInflight.set(cacheKey, task);
+    task.finally(() => tmdbInflight.delete(cacheKey));
+  }
+  return task;
 }
 
 function isReleased(item: TmdbListItem, mediaType: "movie" | "tv") {
@@ -571,7 +691,7 @@ export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal
     contentRating,
     popularity: Number(details.popularity) || title.popularity,
     runtimeMinutes: title.mediaType === "tv" ? details.episode_run_time?.[0] ?? null : details.runtime ?? null,
-    trailerKey: preferredTrailer?.key ?? null,
+    trailerKey: safeTrailerKey(preferredTrailer?.key),
     titleLogoUrl: image(preferredLogo?.file_path, "w780"),
     backdropUrl: image(heroBackdrop?.file_path, "original") ?? image(details.backdrop_path, "original") ?? title.backdropUrl,
     posterUrl: image(details.poster_path, "w500") ?? title.posterUrl,

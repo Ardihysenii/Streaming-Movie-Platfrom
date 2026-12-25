@@ -175,6 +175,86 @@ function libraryWatchHref(item: Movie) {
   return `/account/watch/?id=${encodeURIComponent(String(item.tmdb_id ?? item.id))}`;
 }
 
+const TRAILER_KEY_RE = /^[A-Za-z0-9_-]{6,20}$/;
+
+function safeMediaUrl(url: string | null | undefined): string | null {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function SmartPoster({
+  primaryUrl,
+  fallbackUrl,
+  title,
+  priority = false,
+  className,
+}: {
+  primaryUrl: string | null | undefined;
+  fallbackUrl?: string | null | undefined;
+  title: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  const candidates = useMemo(() => {
+    const list: string[] = [];
+    const safePrimary = safeMediaUrl(primaryUrl);
+    if (safePrimary) {
+      list.push(safePrimary);
+      if (safePrimary.includes("image.tmdb.org/t/p/w500/")) {
+        list.push(safePrimary.replace("/w500/", "/w342/"));
+      }
+    }
+    const safeFallback = safeMediaUrl(fallbackUrl);
+    if (safeFallback && !list.includes(safeFallback)) list.push(safeFallback);
+    return list;
+  }, [primaryUrl, fallbackUrl]);
+
+  const [attemptIndex, setAttemptIndex] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const activeSrc = candidates[attemptIndex] ?? null;
+
+  useEffect(() => {
+    setAttemptIndex(0);
+    setLoaded(false);
+  }, [primaryUrl, fallbackUrl]);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [activeSrc]);
+
+  if (!activeSrc) {
+    return <span className={styles.posterFallback}>{title}</span>;
+  }
+
+  return (
+    <img
+      ref={imgRef}
+      src={activeSrc}
+      alt=""
+      loading="eager"
+      decoding={priority ? "sync" : "async"}
+      fetchPriority={priority ? "high" : "auto"}
+      className={`${className ? `${className} ` : ""}${styles.posterImg} ${loaded ? styles.posterImgLoaded : ""}`}
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        setLoaded(false);
+        setAttemptIndex((idx) => idx + 1);
+      }}
+    />
+  );
+}
+
 function AccountShelfRail({
   children,
   className,
@@ -1562,7 +1642,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                 ref={heroViewportRef}
                 style={featuredTitle.backdropUrl ? { backgroundImage: `url("${featuredTitle.backdropUrl}")` } : undefined}
               >
-                {featuredTitle.trailerKey && trailerStarted ? (
+                {featuredTitle.trailerKey && TRAILER_KEY_RE.test(featuredTitle.trailerKey) && trailerStarted ? (
                   <iframe
                     ref={trailerFrameRef}
                     className={`${heroStyles.trailerFrame} ${trailerVisible ? heroStyles.trailerVisible : ""}`}
@@ -1738,7 +1818,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         }))}
                       >
                         <span className={styles.youMayLikeFrame}>
-                          {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.youMayLikeFallback}>{title.title}</span>}
+                          <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} />
                         </span>
                         <span className={styles.youMayLikeCaption}>{title.title}</span>
                       </button>
@@ -1907,7 +1987,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                           {shelf.titles.map((title, index) => (
                             <button type="button" className={styles.posterCard} key={`${shelf.id}:${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))} aria-label={shelf.id === "top-ten" ? `Top ${String(index + 1).padStart(2, "0")}: ${title.title}` : `Open ${title.title}`}>
                               <span className={`${styles.posterFrame} ${shelf.id === "top-ten" ? styles.homepageTopTenPoster : ""}`}>
-                                {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                                <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} priority={index < 6} />
                                 {shelf.id === "top-ten" ? <span className={styles.homepageTopTenBadge}>TOP {String(index + 1).padStart(2, "0")}</span> : null}
                                 <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                               </span>
@@ -1949,7 +2029,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                               <div key={`continue:${item.id}`} className={styles.libraryCard}>
                                 <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
                                   <span className={styles.posterFrame}>
-                                    {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                    <SmartPoster primaryUrl={poster} title={item.title} priority />
                                     <span className={styles.libraryProgress} aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
                                   </span>
                                   <span className={styles.posterCaption}>
@@ -1980,7 +2060,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                               <div key={`wishlist:${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`} className={styles.libraryCard}>
                                 <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
                                   <span className={styles.posterFrame}>
-                                    {poster ? <img src={poster} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{item.title}</span>}
+                                    <SmartPoster primaryUrl={poster} title={item.title} />
                                   </span>
                                   <span className={styles.posterCaption}><b>{item.title}</b></span>
                                 </Link>
@@ -2009,7 +2089,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       {accountSearchResults.map((title) => (
                         <button type="button" className={styles.posterCard} key={`${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))}>
                           <span className={styles.posterFrame}>
-                            {title.posterUrl ?? title.backdropUrl ? <img src={title.posterUrl ?? title.backdropUrl!} alt="" loading="lazy" decoding="async" /> : <span className={styles.posterFallback}>{title.title}</span>}
+                            <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} />
                             <span className={styles.posterOverlay}><b>{title.title}</b><span>{title.year} <i>★ {title.rating.toFixed(1)}</i></span></span>
                           </span>
                           <span className={styles.posterCaption}><b>{title.title}</b></span>
