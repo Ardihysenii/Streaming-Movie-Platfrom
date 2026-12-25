@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { useNovaSettings } from "@/components/Providers";
 import {
   readAccountLibrary,
   writeAccountLibrary,
   type AccountLibrary,
 } from "@/lib/storage";
-import type { ContinueWatchingItem, WishlistItem } from "@/lib/types";
+import type { ContinueWatchingItem, NovaSettings, WishlistItem } from "@/lib/types";
 import styles from "./AccountExperience.module.css";
 
 type AccountUser = { id: string; email: string; isAdmin: boolean };
@@ -66,6 +66,19 @@ async function readError(response: Response) {
   }
 }
 
+const ACCENT_OPTIONS: { value: "signal" | "cobalt" | "sage"; label: string; dot: string }[] = [
+  { value: "signal", label: "Signal red", dot: "#e50914" },
+  { value: "cobalt", label: "Cobalt blue", dot: "#2563eb" },
+  { value: "sage", label: "Sage green", dot: "#4ade80" },
+];
+
+const DENSITY_OPTIONS: { value: "cinematic" | "compact"; label: string }[] = [
+  { value: "cinematic", label: "Cinematic" },
+  { value: "compact", label: "Compact" },
+];
+
+const SUBTITLE_LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "nl", "ja", "ko", "zh"];
+
 type AccountSettingsPanelProps = {
   open: boolean;
   onClose: () => void;
@@ -73,6 +86,7 @@ type AccountSettingsPanelProps = {
 };
 
 export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSettingsPanelProps) {
+  const { settings, updateSettings, setSettingsOpen } = useNovaSettings();
   const [user, setUser] = useState<AccountUser | null>(null);
   const [email, setEmail] = useState(initialEmail ?? "");
   const [password, setPassword] = useState("");
@@ -219,11 +233,15 @@ export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSet
     }
   };
 
-  if (!open) return null;
-
   const local = readAccountLibrary();
   const continueCount = local.continueWatching.length;
   const wishlistCount = local.wishlist.length;
+
+  const toggleSetting = (key: keyof NovaSettings) => {
+    updateSettings({ [key]: !settings[key as keyof NovaSettings] as any });
+  };
+
+  if (!open) return null;
 
   return (
     <>
@@ -232,84 +250,190 @@ export function AccountSettingsPanel({ open, onClose, initialEmail }: AccountSet
         aria-hidden="true"
         onClick={onClose}
       />
-      <div className={styles.accountSettingsPanel} aria-label="NIGHTOWL account settings" role="dialog" aria-modal="true">
-        <button type="button" className={styles.accountSettingsClose} onClick={onClose} aria-label="Close account settings">
+      <aside className={styles.accountSettingsDrawer} data-open={open} aria-label="NIGHTOWL account settings" role="dialog" aria-modal="true">
+        <button type="button" className={styles.accountSettingsClose} onClick={onClose} aria-label="Close settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
 
-        <div className={styles.accountSettingsBody}>
-          <div className={styles.accountSettingsHeader}>
-            <span className={styles.accountSettingsMark} aria-hidden="true">N</span>
-            <div>
-              <p className={styles.accountSettingsEyebrow}>Across your devices</p>
-              <h2 className={styles.accountSettingsTitle}>NIGHTOWL account</h2>
-              <p className={styles.accountSettingsDescription}>Keep your progress and My List with you.</p>
+        <div className={styles.accountSettingsDrawerBody}>
+          <div className={styles.accountSettingsSection}>
+            <h2 className={styles.accountSettingsSectionTitle}>Account</h2>
+
+            {loading ? (
+              <p className={styles.accountSettingsMuted}>Checking account…</p>
+            ) : user ? (
+              <>
+                <div className={styles.accountSettingsIdentity}>
+                  <span className={styles.accountSettingsAvatar} aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
+                  <div>
+                    <strong>{user.email}</strong>
+                    <small>{user.isAdmin ? "Owner account" : "Signed in"}</small>
+                  </div>
+                </div>
+                {syncMessage && <p className={styles.accountSettingsStatus} role="status">{syncMessage}</p>}
+                <div className={styles.accountSettingsStatRow}>
+                  <div className={styles.accountSettingsStat}>
+                    <span className={styles.accountSettingsStatValue}>{continueCount}</span>
+                    <span className={styles.accountSettingsStatLabel}>Continue Watching</span>
+                  </div>
+                  <div className={styles.accountSettingsStat}>
+                    <span className={styles.accountSettingsStatValue}>{wishlistCount}</span>
+                    <span className={styles.accountSettingsStatLabel}>My List</span>
+                  </div>
+                </div>
+                <button type="button" className={styles.accountSettingsButtonDanger} onClick={handleSignOut} disabled={busy}>
+                  {busy ? "Signing out…" : "Sign out"}
+                </button>
+              </>
+            ) : (
+              <form className={styles.accountSettingsForm} onSubmit={handleSubmit}>
+                <div className={styles.accountSettingsField}>
+                  <label>Email</label>
+                  <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
+                </div>
+                <div className={styles.accountSettingsField}>
+                  <label>Password</label>
+                  <input type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 12 : 1} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} />
+                </div>
+                {mode === "register" ? (
+                  <>
+                    <p className={styles.accountSettingsHint}>Use at least 12 characters.</p>
+                    <div className={styles.accountSettingsField}>
+                      <label>Confirm password</label>
+                      <input type="password" name="confirmation" autoComplete="new-password" required minLength={12} maxLength={256} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+                    </div>
+                  </>
+                ) : null}
+                {notice && <p className={styles.accountSettingsNotice} role="status">{notice}</p>}
+                {error && <p className={styles.accountSettingsError} role="alert">{error}</p>}
+                <button type="submit" className={styles.accountSettingsButton} disabled={busy}>
+                  {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
+                </button>
+                <button type="button" className={styles.accountSettingsMode} onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
+                  {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
+                </button>
+                {mode === "register" ? (
+                  <p className={styles.accountSettingsHint}>The owner reviews signup requests in Neon. You can sign in after approval.</p>
+                ) : (
+                  <p className={styles.accountSettingsHint}>Sign in to sync your progress and My List.</p>
+                )}
+              </form>
+            )}
+            {error && user && <p className={styles.accountSettingsError} role="alert">{error}</p>}
+          </div>
+
+          <div className={styles.accountSettingsSection}>
+            <h2 className={styles.accountSettingsSectionTitle}>Display</h2>
+            <div className={styles.accountSettingsField}>
+              <label>Accent color</label>
+              <div className={styles.accountSettingsAccentPicker}>
+                {ACCENT_OPTIONS.map((accent) => (
+                  <button
+                    key={accent.value}
+                    type="button"
+                    className={`${styles.accountSettingsAccentChip} ${settings.accent === accent.value ? styles.accountSettingsAccentChipActive : ""}`}
+                    onClick={() => updateSettings({ accent: accent.value })}
+                    aria-pressed={settings.accent === accent.value}
+                  >
+                    <span className={styles.accountSettingsAccentDot} style={{ backgroundColor: accent.dot }} aria-hidden="true" />
+                    {accent.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={styles.accountSettingsField}>
+              <label className={styles.accountSettingsLabelRow}>
+                <span>Density</span>
+                <select
+                  className={styles.accountSettingsSelect}
+                  value={settings.density}
+                  onChange={(event) => updateSettings({ density: event.target.value as "cinematic" | "compact" })}
+                >
+                  {DENSITY_OPTIONS.map((d) => (
+                    <option key={d.value} value={d.value}>{d.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className={styles.accountSettingsToggleRow}>
+              <label className={styles.accountSettingsToggleLabel}>Show film grain</label>
+              <button
+                type="button"
+                className={`${styles.accountSettingsToggle} ${settings.showFilmGrain ? styles.accountSettingsToggleOn : ""}`}
+                onClick={() => toggleSetting("showFilmGrain")}
+                aria-pressed={settings.showFilmGrain}
+              />
             </div>
           </div>
 
-          {loading ? (
-            <p className={styles.accountSettingsStatus}>Checking account…</p>
-          ) : user ? (
-            <>
-              <div className={styles.accountSettingsIdentity}>
-                <span className={styles.accountSettingsAvatar} aria-hidden="true">{user.email.slice(0, 1).toUpperCase()}</span>
-                <div>
-                  <strong>{user.email}</strong>
-                  <small>{user.isAdmin ? "Owner account" : "Signed in"}</small>
-                </div>
-              </div>
-              {syncMessage && <p className={styles.accountSettingsStatus} role="status">{syncMessage}</p>}
-              <div className={styles.accountSettingsStats}>
-                <div className={styles.accountSettingsStat}>
-                  <span className={styles.accountSettingsStatValue}>{continueCount}</span>
-                  <span className={styles.accountSettingsStatLabel}>Continue Watching</span>
-                </div>
-                <div className={styles.accountSettingsStat}>
-                  <span className={styles.accountSettingsStatValue}>{wishlistCount}</span>
-                  <span className={styles.accountSettingsStatLabel}>My List</span>
-                </div>
-              </div>
-              <button type="button" className={styles.accountSettingsButton} onClick={handleSignOut} disabled={busy}>
-                {busy ? "Signing out…" : "Sign out"}
-              </button>
-            </>
-          ) : (
-            <form className={styles.accountSettingsForm} onSubmit={handleSubmit}>
-              <label>
-                <span>Email</span>
-                <input type="email" name="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />
-              </label>
-              <label>
-                <span>Password</span>
-                <input type="password" name="password" autoComplete={mode === "register" ? "new-password" : "current-password"} required minLength={mode === "register" ? 12 : 1} maxLength={256} value={password} onChange={(event) => setPassword(event.target.value)} />
-              </label>
-              {mode === "register" ? (
-                <>
-                  <p className={styles.accountSettingsHint}>Use at least 12 characters.</p>
-                  <label>
-                    <span>Confirm password</span>
-                    <input type="password" name="confirmation" autoComplete="new-password" required minLength={12} maxLength={256} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
-                  </label>
-                </>
-              ) : null}
-              {notice && <p className={styles.accountSettingsNotice} role="status">{notice}</p>}
-              {error && <p className={styles.accountSettingsError} role="alert">{error}</p>}
-              <button type="submit" className={styles.accountSettingsButton} disabled={busy}>
-                {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
-              </button>
-              <button type="button" className={styles.accountSettingsMode} onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
-                {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
-              </button>
-              {mode === "register" ? (
-                <p className={styles.accountSettingsHint}>The owner reviews signup requests in Neon. You can sign in after approval.</p>
-              ) : (
-                <p className={styles.accountSettingsHint}>Sign in to sync your progress and My List.</p>
-              )}
-            </form>
-          )}
-          {error && user && <p className={styles.accountSettingsError} role="alert">{error}</p>}
+          <div className={styles.accountSettingsSection}>
+            <h2 className={styles.accountSettingsSectionTitle}>Playback</h2>
+            <div className={styles.accountSettingsToggleRow}>
+              <label className={styles.accountSettingsToggleLabel}>Autoplay hero previews</label>
+              <button
+                type="button"
+                className={`${styles.accountSettingsToggle} ${settings.autoplayHero ? styles.accountSettingsToggleOn : ""}`}
+                onClick={() => toggleSetting("autoplayHero")}
+                aria-pressed={settings.autoplayHero}
+              />
+            </div>
+            <div className={styles.accountSettingsToggleRow}>
+              <label className={styles.accountSettingsToggleLabel}>Autoplay next episode</label>
+              <button
+                type="button"
+                className={`${styles.accountSettingsToggle} ${settings.autoplayPlayer ? styles.accountSettingsToggleOn : ""}`}
+                onClick={() => toggleSetting("autoplayPlayer")}
+                aria-pressed={settings.autoplayPlayer}
+              />
+            </div>
+            <div className={styles.accountSettingsField}>
+              <label>Subtitle language</label>
+              <select
+                className={styles.accountSettingsSelect}
+                value={settings.subtitleLanguage}
+                onChange={(event) => updateSettings({ subtitleLanguage: event.target.value })}
+              >
+                {SUBTITLE_LANGUAGES.map((lang) => (
+                  <option key={lang} value={lang}>{lang.toUpperCase()}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className={styles.accountSettingsSection}>
+            <h2 className={styles.accountSettingsSectionTitle}>Accessibility</h2>
+            <div className={styles.accountSettingsToggleRow}>
+              <label className={styles.accountSettingsToggleLabel}>Reduce motion</label>
+              <button
+                type="button"
+                className={`${styles.accountSettingsToggle} ${settings.reduceMotion ? styles.accountSettingsToggleOn : ""}`}
+                onClick={() => toggleSetting("reduceMotion")}
+                aria-pressed={settings.reduceMotion}
+              />
+            </div>
+          </div>
+
+          <div className={styles.accountSettingsSection}>
+            <h2 className={styles.accountSettingsSectionTitle}>Data &amp; reset</h2>
+            <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
+              if (window.confirm("Clear your Continue Watching history? This can't be undone.")) {
+                writeAccountLibrary({ continueWatching: [], wishlist: local.wishlist, settings: local.settings });
+                setSyncMessage("Continue Watching cleared.");
+              }
+            }}>
+              Clear Continue Watching
+            </button>
+            <button type="button" className={styles.accountSettingsButtonOutline} onClick={() => {
+              if (window.confirm("Clear your My List? This can't be undone.")) {
+                writeAccountLibrary({ continueWatching: local.continueWatching, wishlist: [], settings: local.settings });
+                setSyncMessage("My List cleared.");
+              }
+            }}>
+              Clear My List
+            </button>
+          </div>
         </div>
-      </div>
+      </aside>
     </>
   );
 }
