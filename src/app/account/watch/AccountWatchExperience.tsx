@@ -59,6 +59,7 @@ export default function AccountWatchExperience() {
   const seasonNumber = Math.max(1, Number(searchParams.get("season")) || 1);
   const episodeNumber = Math.max(1, Number(searchParams.get("episode")) || 1);
   const partyCodeFromUrl = searchParams.get("party")?.trim().toUpperCase() ?? "";
+  const watcherRoleFromUrl = searchParams.get("partyRole") === "watcher";
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
   const playerProvider: AccountPlayerProvider = configuredPlayerProvider === "vidfast" ? "vidfast" : "bingeapi";
   const useProxy = playerProvider === "vidfast" && searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
@@ -67,10 +68,12 @@ export default function AccountWatchExperience() {
     : BINGEAPI_ORIGIN;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const playerShellRef = useRef<HTMLElement>(null);
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
   const resumeSeekSentRef = useRef(false);
   const playerReadyRef = useRef(false);
+  const watcherAudioAppliedRef = useRef(false);
   const playerStateRef = useRef<"playing" | "paused">("paused");
   const partyRef = useRef<WatchParty | null>(null);
   const partyPollBusyRef = useRef(false);
@@ -94,6 +97,10 @@ export default function AccountWatchExperience() {
   const [partyBusy, setPartyBusy] = useState(false);
   const [partyError, setPartyError] = useState("");
   const [partyNotice, setPartyNotice] = useState("");
+  const [watcherVolume, setWatcherVolume] = useState(1);
+  const [watcherMuted, setWatcherMuted] = useState(false);
+  const [watcherSubtitleLanguage, setWatcherSubtitleLanguage] = useState("");
+  const watcherPlaybackMode = watcherRoleFromUrl || Boolean(partyCode && partyCode !== partyCodeFromUrl && hostedRoomCode !== partyCode);
 
   useEffect(() => {
     if (!id) return;
@@ -180,10 +187,11 @@ export default function AccountWatchExperience() {
         ? `/embed/tv/${cleanId}/${seasonNumber}/${episodeNumber}`
         : `/embed/movie/${cleanId}`;
       const params = new URLSearchParams({
-        autoplay: settings.autoplayPlayer ? "1" : "0",
+        autoplay: settings.autoplayPlayer && !watcherPlaybackMode ? "1" : "0",
         color: "E50914",
         resume: "0",
       });
+      if (watcherPlaybackMode && watcherSubtitleLanguage) params.set("sub_lang", watcherSubtitleLanguage);
       return `${BINGEAPI_ORIGIN}${path}?${params.toString()}`;
     }
 
@@ -194,9 +202,9 @@ export default function AccountWatchExperience() {
     });
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${playerOrigin}${path}?${params.toString()}`;
-  }, [episodeNumber, id, mediaType, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer]);
+  }, [episodeNumber, hostedRoomCode, id, mediaType, partyCode, partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
 
-  const sendBingeCommand = useCallback((command: "play" | "pause" | "seek", value?: number) => {
+  const sendBingeCommand = useCallback((command: "play" | "pause" | "seek" | "volume" | "mute" | "unmute" | "fullscreen", value?: number) => {
     if (playerProvider !== "bingeapi") return;
     frameRef.current?.contentWindow?.postMessage(
       { source: "bingeapi_player_command", command, ...(value === undefined ? {} : { value }) },
@@ -206,6 +214,7 @@ export default function AccountWatchExperience() {
 
   useEffect(() => {
     playerReadyRef.current = false;
+    watcherAudioAppliedRef.current = false;
     playerStateRef.current = "paused";
     currentTimeRef.current = 0;
     resumeSeekSentRef.current = false;
@@ -304,7 +313,7 @@ export default function AccountWatchExperience() {
     void joinAndLoad();
     const timer = window.setInterval(() => {
       if (joined && document.visibilityState === "visible") void loadParty();
-    }, 1000);
+    }, 500);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -327,6 +336,14 @@ export default function AccountWatchExperience() {
       if (playerProvider === "bingeapi" && message.source === "bingeapi_player") {
         const eventInfo = Number(message.info);
         playerReadyRef.current = true;
+        if (watcherPlaybackMode && !watcherAudioAppliedRef.current) {
+          sendBingeCommand("volume", watcherMuted ? 0 : watcherVolume);
+          if (watcherMuted) sendBingeCommand("mute");
+          watcherAudioAppliedRef.current = true;
+        }
+        if (message.event === "volume" && Number.isFinite(eventInfo)) setWatcherVolume(Math.min(1, Math.max(0, eventInfo)));
+        if (message.event === "mute") setWatcherMuted(true);
+        if (message.event === "unmute") setWatcherMuted(false);
         if (message.event === "time" && Number.isFinite(eventInfo) && eventInfo >= 0) {
           currentTimeRef.current = eventInfo;
           const activeParty = partyRef.current;
@@ -367,7 +384,7 @@ export default function AccountWatchExperience() {
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, sendBingeCommand, updateHostParty]);
+  }, [partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, sendBingeCommand, updateHostParty, watcherMuted, watcherPlaybackMode, watcherVolume]);
 
   const playerName = playerProvider === "bingeapi" ? "BingeAPI" : "VidFast";
 
@@ -445,11 +462,11 @@ export default function AccountWatchExperience() {
       partyRef.current = optimisticParty;
       setWatchParty(optimisticParty);
       setPartyCode(code);
-      setJoinCode(code);
       const url = new URL(window.location.href);
       url.searchParams.set("party", code);
+      url.searchParams.delete("partyRole");
       router.replace(`${url.pathname}${url.search}`, { scroll: false });
-      await updateHostParty(playerStateRef.current, currentTimeRef.current);
+      void updateHostParty(playerStateRef.current, currentTimeRef.current);
       setPartyNotice("Room ready. Share this code with your friends.");
     } catch (requestError) {
       setPartyError(requestError instanceof Error ? requestError.message : "Could not create a watch room.");
@@ -477,6 +494,7 @@ export default function AccountWatchExperience() {
         id: String(joinedParty.title.id),
         type: joinedParty.title.mediaType === "tv" ? "tv" : "movie",
         party: code,
+        partyRole: "watcher",
       });
       if (joinedParty.title.mediaType === "tv") {
         params.set("season", String(joinedParty.episode?.season ?? 1));
@@ -523,6 +541,7 @@ export default function AccountWatchExperience() {
       setPartyNotice("You left the watch room.");
       const url = new URL(window.location.href);
       url.searchParams.delete("party");
+      url.searchParams.delete("partyRole");
       router.replace(`${url.pathname}${url.search}`, { scroll: false });
     } catch (requestError) {
       setPartyError(requestError instanceof Error ? requestError.message : "Could not leave the room.");
@@ -566,6 +585,7 @@ export default function AccountWatchExperience() {
 
       <div className={styles.content}>
         <section
+          ref={playerShellRef}
           className={styles.playerShell}
           aria-label={title ? `Playing ${title.title}` : "Video player"}
         >
@@ -580,6 +600,74 @@ export default function AccountWatchExperience() {
             tabIndex={isRoomWatcher ? -1 : 0}
             aria-disabled={isRoomWatcher ? true : undefined}
           />
+          {isRoomWatcher ? (
+            <div className={styles.watcherControls} aria-label="Your local player settings">
+              <button
+                type="button"
+                className={styles.watcherMuteButton}
+                onClick={() => {
+                  const nextMuted = !watcherMuted;
+                  setWatcherMuted(nextMuted);
+                  sendBingeCommand(nextMuted ? "mute" : "unmute");
+                  if (!nextMuted) sendBingeCommand("volume", watcherVolume);
+                }}
+                aria-label={watcherMuted ? "Unmute" : "Mute"}
+                title={watcherMuted ? "Unmute" : "Mute"}
+              >
+                {watcherMuted ? "Unmute" : "Mute"}
+              </button>
+              <input
+                className={styles.watcherVolume}
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={watcherMuted ? 0 : watcherVolume}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  setWatcherVolume(value);
+                  if (watcherMuted && value > 0) setWatcherMuted(false);
+                  sendBingeCommand("volume", value);
+                }}
+                aria-label="Your volume"
+              />
+              <label className={styles.watcherSubtitleLabel}>
+                <span>Subtitles</span>
+                <select
+                  value={watcherSubtitleLanguage}
+                  onChange={(event) => setWatcherSubtitleLanguage(event.target.value)}
+                  aria-label="Your subtitle language"
+                >
+                  <option value="">Player default</option>
+                  <option value="eng">English</option>
+                  <option value="alb">Albanian</option>
+                  <option value="spa">Spanish</option>
+                  <option value="fre">French</option>
+                  <option value="ger">German</option>
+                  <option value="ita">Italian</option>
+                  <option value="jpn">Japanese</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className={styles.watcherFullscreenButton}
+                onClick={() => {
+                  const shell = playerShellRef.current;
+                  if (document.fullscreenElement === shell) {
+                    void document.exitFullscreen();
+                  } else if (shell?.requestFullscreen) {
+                    void shell.requestFullscreen().catch(() => sendBingeCommand("fullscreen"));
+                  } else {
+                    sendBingeCommand("fullscreen");
+                  }
+                }}
+                aria-label="Toggle fullscreen"
+                title="Fullscreen"
+              >
+                Fullscreen
+              </button>
+            </div>
+          ) : null}
         </section>
 
         <section className={styles.watchTogether} aria-label="Watch together">

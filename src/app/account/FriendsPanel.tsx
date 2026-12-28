@@ -43,6 +43,7 @@ export default function FriendsPanel() {
         id: String(party.title.id),
         type: party.title.mediaType === "tv" ? "tv" : "movie",
         party: cleanCode,
+        partyRole: "watcher",
       });
       if (party.title.mediaType === "tv") {
         params.set("season", String(party.episode?.season ?? 1));

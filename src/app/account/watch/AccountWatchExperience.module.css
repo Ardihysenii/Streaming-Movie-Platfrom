@@ -183,7 +183,51 @@
   pointer-events: auto;
 }
 .playerFollowerLocked { pointer-events: none; }
-
+.watcherControls {
+  position: absolute;
+  z-index: 2;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-left: auto;
+  padding: 9px 11px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 13px;
+  color: #fff;
+  background: rgba(9,11,14,.82);
+  box-shadow: 0 8px 28px rgba(0,0,0,.32);
+  backdrop-filter: blur(16px) saturate(1.35);
+}
+.watcherMuteButton,.watcherFullscreenButton {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 9px;
+  color: rgba(255,255,255,.9);
+  background: rgba(255,255,255,.07);
+  cursor: pointer;
+  font: 600 10px Montserrat, Outfit, Inter, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.watcherMuteButton:hover,.watcherFullscreenButton:hover { background: rgba(255,255,255,.14); }
+.watcherVolume { width: 84px; accent-color: #e50914; cursor: pointer; }
+.watcherSubtitleLabel { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.56); font-size: 9px; font-weight: 600; white-space: nowrap; }
+.watcherSubtitleLabel select {
+  max-width: 110px;
+  min-height: 32px;
+  padding: 0 23px 0 9px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 9px;
+  color: #fff;
+  background: #17191c;
+  font: 600 10px Montserrat, Outfit, Inter, system-ui, sans-serif;
+}
 .titlePanel {
   display: grid;
   grid-template-columns: 92px minmax(0,1fr) minmax(220px,.52fr);
@@ -306,6 +350,12 @@
   .headerTitle { display: none; }
   .headerActions { grid-column: 3; font-size: 8px; }
   .playerShell { height: min(62svh, 500px); min-height: 420px; border-radius: 17px; }
+  .watcherControls { right: 8px; bottom: 8px; left: 8px; gap: 6px; max-width: calc(100% - 16px); padding: 6px; border-radius: 10px; }
+  .watcherMuteButton,.watcherFullscreenButton { min-height: 31px; padding-inline: 7px; font-size: 9px; }
+  .watcherVolume { width: clamp(40px, 13vw, 58px); }
+  .watcherSubtitleLabel { gap: 3px; font-size: 8px; }
+  .watcherSubtitleLabel > span { display: none; }
+  .watcherSubtitleLabel select { max-width: 80px; min-height: 31px; padding-left: 6px; font-size: 9px; }
   .watchTogether { gap: 12px; margin-top: 13px; padding: 11px; }
   .watchTogetherIntro { gap: 9px; }
   .watchTogetherIcon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; }
