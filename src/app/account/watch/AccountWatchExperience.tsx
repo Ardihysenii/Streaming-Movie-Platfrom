@@ -30,6 +30,7 @@ type PlayerMessage = {
 type WatchParty = {
   code: string;
   isHost: boolean;
+  serverIsHost?: boolean;
   hostId: string;
   title: { id: string | number; mediaType: "movie" | "tv"; title: string };
   episode: { season: number; episode: number; name?: string } | null;
@@ -86,6 +87,7 @@ export default function AccountWatchExperience() {
   const [episodesError, setEpisodesError] = useState("");
   const [titleAccent, setTitleAccent] = useState("#e50914");
   const [partyCode, setPartyCode] = useState(partyCodeFromUrl);
+  const [hostedRoomCode, setHostedRoomCode] = useState("");
   const [watchParty, setWatchParty] = useState<WatchParty | null>(null);
   const [watchTogetherOpen, setWatchTogetherOpen] = useState(false);
   const [joinCode, setJoinCode] = useState("");
@@ -235,6 +237,14 @@ export default function AccountWatchExperience() {
   }, []);
 
   useEffect(() => {
+    try {
+      setHostedRoomCode(window.sessionStorage.getItem("midsnack.watch-room-host") ?? "");
+    } catch {
+      setHostedRoomCode("");
+    }
+  }, []);
+
+  useEffect(() => {
     if (partyCodeFromUrl) setWatchTogetherOpen(true);
     if (partyCodeFromUrl !== partyCode) setPartyCode(partyCodeFromUrl);
   }, [partyCode, partyCodeFromUrl]);
@@ -259,7 +269,12 @@ export default function AccountWatchExperience() {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(typeof body?.error === "string" ? body.error : "Could not load this watch room.");
         if (!active || !body?.party) return;
-        const nextParty = body.party as WatchParty;
+        const serverParty = body.party as WatchParty;
+        const nextParty: WatchParty = {
+          ...serverParty,
+          serverIsHost: serverParty.isHost,
+          isHost: serverParty.isHost && hostedRoomCode === serverParty.code,
+        };
         partyRef.current = nextParty;
         setWatchParty(nextParty);
         setPartyError("");
@@ -294,7 +309,7 @@ export default function AccountWatchExperience() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [partyCode, playerProvider, sendBingeCommand]);
+  }, [hostedRoomCode, partyCode, playerProvider, sendBingeCommand]);
 
   useEffect(() => {
     resumeSeekSentRef.current = false;
@@ -410,9 +425,16 @@ export default function AccountWatchExperience() {
       const body = await postWatchParty({ action: "party_create", title: roomTitle, episode });
       const code = typeof body.code === "string" ? body.code.toUpperCase() : "";
       if (!code) throw new Error("The room was created without a code. Try again.");
+      try {
+        window.sessionStorage.setItem("midsnack.watch-room-host", code);
+      } catch {
+        // The host role remains active in this page session if storage is unavailable.
+      }
+      setHostedRoomCode(code);
       const optimisticParty: WatchParty = {
         code,
         isHost: true,
+        serverIsHost: true,
         hostId: "",
         title: { id: roomTitle.id, mediaType, title: title.title },
         episode,
@@ -484,10 +506,20 @@ export default function AccountWatchExperience() {
     if (!watchParty || partyBusy) return;
     setPartyBusy(true);
     try {
-      await postWatchParty({ action: "party_leave", code: watchParty.code });
+      if (!(watchParty.serverIsHost && !watchParty.isHost)) {
+        await postWatchParty({ action: "party_leave", code: watchParty.code });
+      }
       partyRef.current = null;
       setWatchParty(null);
       setPartyCode("");
+      if (watchParty.isHost && hostedRoomCode === watchParty.code) {
+        try {
+          window.sessionStorage.removeItem("midsnack.watch-room-host");
+        } catch {
+          // No-op if browser storage is unavailable.
+        }
+        setHostedRoomCode("");
+      }
       setPartyNotice("You left the watch room.");
       const url = new URL(window.location.href);
       url.searchParams.delete("party");
@@ -500,7 +532,7 @@ export default function AccountWatchExperience() {
   };
 
   const releaseYear = title?.release_date?.slice(0, 4) ?? "";
-  const isRoomHost = Boolean(watchParty?.isHost && watchParty.code === partyCode);
+  const isRoomHost = Boolean(watchParty?.isHost && watchParty.code === partyCode && hostedRoomCode === partyCode);
   const isRoomWatcher = Boolean(partyCode || partyCodeFromUrl) && !isRoomHost;
   const watchTogetherStatus = watchParty?.code === partyCode
     ? `${watchParty.members.length || 1} watching · ${isRoomHost ? "HOST · controls enabled" : "WATCHER · following host"}`
