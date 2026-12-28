@@ -254,7 +254,7 @@ export default function AccountWatchExperience() {
           const targetPosition = Math.max(0, Number(nextParty.positionSeconds) || 0);
           if (Math.abs(currentTimeRef.current - targetPosition) > 2.5) sendBingeCommand("seek", targetPosition);
           const targetState = nextParty.state === "playing" ? "playing" : "paused";
-          if (playerStateRef.current !== targetState) sendBingeCommand(targetState);
+          if (playerStateRef.current !== targetState) sendBingeCommand(targetState === "playing" ? "play" : "pause");
         }
       } catch (requestError) {
         if (active) setPartyError(requestError instanceof Error ? requestError.message : "Could not load this watch room.");
@@ -382,7 +382,7 @@ export default function AccountWatchExperience() {
       const episode = mediaType === "tv" ? {
         season: seasonNumber,
         episode: episodeNumber,
-        name: episodes.find((item) => item.episode_number === episodeNumber)?.name ?? "",
+        name: episodes.find((item) => item.episodeNumber === episodeNumber)?.name ?? "",
       } : null;
       const roomTitle = {
         id: Number(id) || id,
