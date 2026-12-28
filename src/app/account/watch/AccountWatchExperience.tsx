@@ -75,6 +75,7 @@ export default function AccountWatchExperience() {
   const partyPollBusyRef = useRef(false);
   const partyUpdateBusyRef = useRef(false);
   const pendingHostUpdateRef = useRef<{ state: "playing" | "paused"; positionSeconds: number } | null>(null);
+  const lastPartySyncCodeRef = useRef("");
   const partyHeartbeatAtRef = useRef(0);
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
@@ -264,9 +265,11 @@ export default function AccountWatchExperience() {
         setPartyError("");
         if (!nextParty.isHost && playerProvider === "bingeapi" && playerReadyRef.current) {
           const targetPosition = Math.max(0, Number(nextParty.positionSeconds) || 0);
-          if (Math.abs(currentTimeRef.current - targetPosition) > 2.5) sendBingeCommand("seek", targetPosition);
+          const firstSync = lastPartySyncCodeRef.current !== nextParty.code;
+          if (firstSync || Math.abs(currentTimeRef.current - targetPosition) > 0.9) sendBingeCommand("seek", targetPosition);
           const targetState = nextParty.state === "playing" ? "playing" : "paused";
-          if (playerStateRef.current !== targetState) sendBingeCommand(targetState === "playing" ? "play" : "pause");
+          if (firstSync || playerStateRef.current !== targetState) sendBingeCommand(targetState === "playing" ? "play" : "pause");
+          lastPartySyncCodeRef.current = nextParty.code;
         }
       } catch (requestError) {
         if (active) setPartyError(requestError instanceof Error ? requestError.message : "Could not load this watch room.");
@@ -286,7 +289,7 @@ export default function AccountWatchExperience() {
     void joinAndLoad();
     const timer = window.setInterval(() => {
       if (joined && document.visibilityState === "visible") void loadParty();
-    }, 1500);
+    }, 1000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -497,6 +500,13 @@ export default function AccountWatchExperience() {
   };
 
   const releaseYear = title?.release_date?.slice(0, 4) ?? "";
+  const isRoomHost = Boolean(watchParty?.isHost && watchParty.code === partyCode);
+  const isRoomWatcher = Boolean(partyCode || partyCodeFromUrl) && !isRoomHost;
+  const watchTogetherStatus = watchParty?.code === partyCode
+    ? `${watchParty.members.length || 1} watching · ${isRoomHost ? "HOST · controls enabled" : "WATCHER · following host"}`
+    : partyCode
+      ? "Joining room · player locked"
+      : "Create a room or join friends with a code.";
   const runtimeLabel = title && title.runtime > 0
     ? [Math.floor(title.runtime / 60) ? `${Math.floor(title.runtime / 60)}h` : "", title.runtime % 60 ? `${title.runtime % 60}m` : ""].filter(Boolean).join(" ")
     : "";
@@ -530,13 +540,13 @@ export default function AccountWatchExperience() {
           <iframe
             ref={frameRef}
             key={playerUrl}
-            className={`${styles.vidfastFrame}${watchParty && !watchParty.isHost ? ` ${styles.playerFollowerLocked}` : ""}`}
+            className={`${styles.vidfastFrame}${isRoomWatcher ? ` ${styles.playerFollowerLocked}` : ""}`}
             src={playerUrl}
             title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
-            tabIndex={watchParty && !watchParty.isHost ? -1 : 0}
-            aria-disabled={watchParty && !watchParty.isHost ? true : undefined}
+            tabIndex={isRoomWatcher ? -1 : 0}
+            aria-disabled={isRoomWatcher ? true : undefined}
           />
         </section>
 
@@ -547,7 +557,7 @@ export default function AccountWatchExperience() {
             </span>
             <span className={styles.watchTogetherCopy}>
               <strong>{watchParty ? "Watching together" : "Watch together"}</strong>
-              <small>{watchParty ? `${watchParty.members.length || 1} watching · ${watchParty.isHost ? "You’re hosting" : "Following host · controls locked"}` : "Create a room or join friends with a code."}</small>
+              <small>{watchTogetherStatus}</small>
             </span>
           </div>
           <button
@@ -556,18 +566,18 @@ export default function AccountWatchExperience() {
             onClick={() => setWatchTogetherOpen((open) => !open)}
             aria-expanded={watchTogetherOpen}
           >
-            {watchParty ? `Room ${watchParty.code}` : watchTogetherOpen ? "Close" : "Set up room"}
+            {watchParty?.code === partyCode ? `Room ${watchParty.code}` : watchTogetherOpen ? "Close" : "Set up room"}
           </button>
           {watchTogetherOpen ? (
             <div className={styles.watchTogetherPanel}>
               {playerProvider !== "bingeapi" ? (
                 <p className={styles.watchTogetherHint}>Playback sync is available with the BingeAPI player. Switch the account player provider to use watch rooms.</p>
-              ) : watchParty ? (
+              ) : watchParty?.code === partyCode ? (
                 <div className={styles.watchRoomActive}>
-                  <div><span>ROOM CODE</span><strong>{watchParty.code}</strong><small>{watchParty.isHost ? "Share this code with your friends." : `Hosted by ${watchParty.members.find((member) => member.id === watchParty.hostId)?.username ?? "your friend"}.`}</small></div>
+                  <div><span>ROOM CODE · {isRoomHost ? "HOST" : "WATCHER"}</span><strong>{watchParty.code}</strong><small>{isRoomHost ? "Share this code. Your playback controls lead the room." : `Following ${watchParty.members.find((member) => member.id === watchParty.hostId)?.username ?? "the host"} at the same playback position.`}</small></div>
                   <div className={styles.watchRoomActions}>
                     <button type="button" onClick={() => void copyRoomCode()}>Copy code</button>
-                    <button type="button" onClick={() => void leaveWatchRoom()} disabled={partyBusy}>{partyBusy ? "Leaving…" : watchParty.isHost ? "End room" : "Leave room"}</button>
+                    <button type="button" onClick={() => void leaveWatchRoom()} disabled={partyBusy}>{partyBusy ? "Leaving…" : isRoomHost ? "End room" : "Leave room"}</button>
                   </div>
                 </div>
               ) : (
