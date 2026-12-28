@@ -182,6 +182,7 @@
   background: #000;
   pointer-events: auto;
 }
+.playerFollowerLocked { pointer-events: none; }
 
 .titlePanel {
   display: grid;

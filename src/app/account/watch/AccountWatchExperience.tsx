@@ -74,6 +74,7 @@ export default function AccountWatchExperience() {
   const partyRef = useRef<WatchParty | null>(null);
   const partyPollBusyRef = useRef(false);
   const partyUpdateBusyRef = useRef(false);
+  const pendingHostUpdateRef = useRef<{ state: "playing" | "paused"; positionSeconds: number } | null>(null);
   const partyHeartbeatAtRef = useRef(0);
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
@@ -209,12 +210,23 @@ export default function AccountWatchExperience() {
 
   const updateHostParty = useCallback(async (state: "playing" | "paused", positionSeconds = currentTimeRef.current) => {
     const activeParty = partyRef.current;
-    if (!activeParty?.isHost || partyUpdateBusyRef.current) return;
+    if (!activeParty?.isHost) return;
+    const update = { state, positionSeconds: Math.max(0, positionSeconds) };
+    if (partyUpdateBusyRef.current) {
+      pendingHostUpdateRef.current = update;
+      return;
+    }
     partyUpdateBusyRef.current = true;
     try {
-      await postWatchParty({ action: "party_update", code: activeParty.code, state, positionSeconds: Math.max(0, positionSeconds) });
-      partyHeartbeatAtRef.current = Date.now();
+      let nextUpdate: typeof update | null = update;
+      while (nextUpdate) {
+        await postWatchParty({ action: "party_update", code: activeParty.code, ...nextUpdate });
+        partyHeartbeatAtRef.current = Date.now();
+        nextUpdate = pendingHostUpdateRef.current;
+        pendingHostUpdateRef.current = null;
+      }
     } catch (requestError) {
+      pendingHostUpdateRef.current = null;
       setPartyError(requestError instanceof Error ? requestError.message : "Could not sync the room.");
     } finally {
       partyUpdateBusyRef.current = false;
@@ -518,11 +530,13 @@ export default function AccountWatchExperience() {
           <iframe
             ref={frameRef}
             key={playerUrl}
-            className={styles.vidfastFrame}
+            className={`${styles.vidfastFrame}${watchParty && !watchParty.isHost ? ` ${styles.playerFollowerLocked}` : ""}`}
             src={playerUrl}
             title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
+            tabIndex={watchParty && !watchParty.isHost ? -1 : 0}
+            aria-disabled={watchParty && !watchParty.isHost ? true : undefined}
           />
         </section>
 
@@ -533,7 +547,7 @@ export default function AccountWatchExperience() {
             </span>
             <span className={styles.watchTogetherCopy}>
               <strong>{watchParty ? "Watching together" : "Watch together"}</strong>
-              <small>{watchParty ? `${watchParty.members.length || 1} watching · ${watchParty.isHost ? "You’re hosting" : "Host controls playback"}` : "Create a room or join friends with a code."}</small>
+              <small>{watchParty ? `${watchParty.members.length || 1} watching · ${watchParty.isHost ? "You’re hosting" : "Following host · controls locked"}` : "Create a room or join friends with a code."}</small>
             </span>
           </div>
           <button

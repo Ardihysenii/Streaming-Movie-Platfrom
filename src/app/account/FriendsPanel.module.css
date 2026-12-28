@@ -143,6 +143,19 @@
 .roomFootnote { margin: 0; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.08); color: rgba(255,255,255,.43); font-size: 10px; line-height: 1.5; }
 .roomFootnote strong { color: rgba(255,255,255,.76); font-weight: 650; }
 @media (max-width: 720px) {
-  .roomPanel { height: auto; max-height: calc(92dvh - env(safe-area-inset-bottom)); }
-  .roomContent { gap: 18px; padding: 21px 18px calc(22px + env(safe-area-inset-bottom)); }
+  .roomPanel {
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    left: 10px;
+    width: calc(100% - 20px);
+    height: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    border-radius: 18px;
+  }
+  .roomContent {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    gap: 17px;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+  }
 }
