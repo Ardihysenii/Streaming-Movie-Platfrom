@@ -123,3 +123,26 @@
   .composer button { height: 44px; width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel, .panel * { scroll-behavior: auto !important; transition: none !important; } }
+
+.roomPanel { height: auto; min-height: 0; max-height: calc(100vh - 110px); }
+.roomContent { display: grid; gap: 22px; padding: 24px 20px 22px; }
+.roomIntro { display: grid; gap: 8px; }
+.roomEyebrow { color: #e9a9ad; font-size: 9px; font-weight: 750; letter-spacing: .18em; }
+.roomIntro h2 { margin: 0; color: #fff; font-size: 20px; font-weight: 750; letter-spacing: -.04em; }
+.roomIntro p { max-width: 330px; margin: 0; color: rgba(255,255,255,.58); font-size: 12px; line-height: 1.6; }
+.roomForm { display: grid; gap: 8px; }
+.roomForm label { color: rgba(255,255,255,.7); font-size: 11px; font-weight: 650; }
+.roomForm input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; outline: 0; color: #fff; background: #0d0f0e; font: 700 16px Montserrat, Outfit, Inter, system-ui, sans-serif; letter-spacing: .16em; }
+.roomForm input::placeholder { color: rgba(255,255,255,.32); font-size: 12px; font-weight: 450; letter-spacing: .02em; }
+.roomForm input:focus { border-color: rgba(229,9,20,.65); box-shadow: 0 0 0 3px rgba(229,9,20,.1); }
+.roomForm > button { min-height: 44px; border: 1px solid rgba(229,9,20,.7); border-radius: 10px; color: #fff; background: #e50914; cursor: pointer; font: 700 12px Montserrat, Outfit, Inter, system-ui, sans-serif; transition: filter .18s ease, transform .18s ease; }
+.roomForm > button:hover:not(:disabled) { filter: brightness(1.1); }
+.roomForm > button:active:not(:disabled) { transform: scale(.985); }
+.roomForm > button:disabled { cursor: not-allowed; opacity: .48; }
+.roomError { margin: 2px 0 0; color: #ff9ba8; font-size: 11px; line-height: 1.4; }
+.roomFootnote { margin: 0; padding-top: 15px; border-top: 1px solid rgba(255,255,255,.08); color: rgba(255,255,255,.43); font-size: 10px; line-height: 1.5; }
+.roomFootnote strong { color: rgba(255,255,255,.76); font-weight: 650; }
+@media (max-width: 720px) {
+  .roomPanel { height: auto; max-height: calc(92dvh - env(safe-area-inset-bottom)); }
+  .roomContent { gap: 18px; padding: 21px 18px calc(22px + env(safe-area-inset-bottom)); }
+}

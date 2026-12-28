@@ -1557,16 +1557,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.1 4.1" /></svg>
                     </button>
                   </div>
-                  <FriendsPanel
-                    currentTitle={featuredTitle ? {
-                      id: featuredTitle.id,
-                      mediaType: featuredTitle.mediaType,
-                      title: featuredTitle.title,
-                      year: featuredTitle.year,
-                      posterUrl: featuredTitle.posterUrl,
-                      backdropUrl: featuredTitle.backdropUrl,
-                    } : null}
-                  />
+                  <FriendsPanel />
                   <button type="button" className={styles.headerAccountButton} onClick={() => setAccountSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
                   </button>

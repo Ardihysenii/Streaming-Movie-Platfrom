@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNovaSettings } from "@/components/Providers";
 import { getSavedProgress, saveWatchProgress } from "@/lib/storage";
 import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
@@ -27,14 +27,37 @@ type PlayerMessage = {
   status?: Record<string, unknown>;
   [key: string]: unknown;
 };
+type WatchParty = {
+  code: string;
+  isHost: boolean;
+  hostId: string;
+  title: { id: string | number; mediaType: "movie" | "tv"; title: string };
+  episode: { season: number; episode: number; name?: string } | null;
+  state: "playing" | "paused";
+  positionSeconds: number;
+  members: Array<{ id: string; username: string | null }>;
+};
+
+async function postWatchParty(payload: Record<string, unknown>) {
+  const response = await fetch("/api/social", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof body?.error === "string" ? body.error : "Watch room request failed.");
+  return body as Record<string, unknown>;
+}
 
 export default function AccountWatchExperience() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { settings } = useNovaSettings();
   const id = searchParams.get("id")?.trim() ?? "";
   const mediaType = searchParams.get("type") === "tv" ? "tv" : "movie";
   const seasonNumber = Math.max(1, Number(searchParams.get("season")) || 1);
   const episodeNumber = Math.max(1, Number(searchParams.get("episode")) || 1);
+  const partyCodeFromUrl = searchParams.get("party")?.trim().toUpperCase() ?? "";
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
   const playerProvider: AccountPlayerProvider = configuredPlayerProvider === "vidfast" ? "vidfast" : "bingeapi";
   const useProxy = playerProvider === "vidfast" && searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
@@ -46,6 +69,12 @@ export default function AccountWatchExperience() {
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
   const resumeSeekSentRef = useRef(false);
+  const playerReadyRef = useRef(false);
+  const playerStateRef = useRef<"playing" | "paused">("paused");
+  const partyRef = useRef<WatchParty | null>(null);
+  const partyPollBusyRef = useRef(false);
+  const partyUpdateBusyRef = useRef(false);
+  const partyHeartbeatAtRef = useRef(0);
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
   const [resumeAt, setResumeAt] = useState(0);
@@ -54,6 +83,13 @@ export default function AccountWatchExperience() {
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [episodesError, setEpisodesError] = useState("");
   const [titleAccent, setTitleAccent] = useState("#e50914");
+  const [partyCode, setPartyCode] = useState(partyCodeFromUrl);
+  const [watchParty, setWatchParty] = useState<WatchParty | null>(null);
+  const [watchTogetherOpen, setWatchTogetherOpen] = useState(false);
+  const [joinCode, setJoinCode] = useState("");
+  const [partyBusy, setPartyBusy] = useState(false);
+  const [partyError, setPartyError] = useState("");
+  const [partyNotice, setPartyNotice] = useState("");
 
   useEffect(() => {
     if (!id) return;
@@ -156,8 +192,98 @@ export default function AccountWatchExperience() {
     return `${playerOrigin}${path}?${params.toString()}`;
   }, [episodeNumber, id, mediaType, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer]);
 
+  const sendBingeCommand = useCallback((command: "play" | "pause" | "seek", value?: number) => {
+    if (playerProvider !== "bingeapi") return;
+    frameRef.current?.contentWindow?.postMessage(
+      { source: "bingeapi_player_command", command, ...(value === undefined ? {} : { value }) },
+      playerOrigin,
+    );
+  }, [playerOrigin, playerProvider]);
+
+  useEffect(() => {
+    playerReadyRef.current = false;
+    playerStateRef.current = "paused";
+    currentTimeRef.current = 0;
+    resumeSeekSentRef.current = false;
+  }, [playerUrl]);
+
+  const updateHostParty = useCallback(async (state: "playing" | "paused", positionSeconds = currentTimeRef.current) => {
+    const activeParty = partyRef.current;
+    if (!activeParty?.isHost || partyUpdateBusyRef.current) return;
+    partyUpdateBusyRef.current = true;
+    try {
+      await postWatchParty({ action: "party_update", code: activeParty.code, state, positionSeconds: Math.max(0, positionSeconds) });
+      partyHeartbeatAtRef.current = Date.now();
+    } catch (requestError) {
+      setPartyError(requestError instanceof Error ? requestError.message : "Could not sync the room.");
+    } finally {
+      partyUpdateBusyRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (partyCodeFromUrl) setWatchTogetherOpen(true);
+    if (partyCodeFromUrl !== partyCode) setPartyCode(partyCodeFromUrl);
+  }, [partyCode, partyCodeFromUrl]);
+
+  useEffect(() => {
+    if (!partyCode) {
+      partyRef.current = null;
+      setWatchParty(null);
+      return;
+    }
+    if (playerProvider !== "bingeapi") {
+      setPartyError("Watch together playback sync currently requires the BingeAPI player.");
+      return;
+    }
+    let active = true;
+    let joined = false;
+    const loadParty = async () => {
+      if (partyPollBusyRef.current) return;
+      partyPollBusyRef.current = true;
+      try {
+        const response = await fetch(`/api/social?party=${encodeURIComponent(partyCode)}`, { cache: "no-store" });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(typeof body?.error === "string" ? body.error : "Could not load this watch room.");
+        if (!active || !body?.party) return;
+        const nextParty = body.party as WatchParty;
+        partyRef.current = nextParty;
+        setWatchParty(nextParty);
+        setPartyError("");
+        if (!nextParty.isHost && playerProvider === "bingeapi" && playerReadyRef.current) {
+          const targetPosition = Math.max(0, Number(nextParty.positionSeconds) || 0);
+          if (Math.abs(currentTimeRef.current - targetPosition) > 2.5) sendBingeCommand("seek", targetPosition);
+          const targetState = nextParty.state === "playing" ? "playing" : "paused";
+          if (playerStateRef.current !== targetState) sendBingeCommand(targetState);
+        }
+      } catch (requestError) {
+        if (active) setPartyError(requestError instanceof Error ? requestError.message : "Could not load this watch room.");
+      } finally {
+        partyPollBusyRef.current = false;
+      }
+    };
+    const joinAndLoad = async () => {
+      try {
+        await postWatchParty({ action: "party_join", code: partyCode });
+        joined = true;
+        if (active) await loadParty();
+      } catch (requestError) {
+        if (active) setPartyError(requestError instanceof Error ? requestError.message : "Could not join this watch room.");
+      }
+    };
+    void joinAndLoad();
+    const timer = window.setInterval(() => {
+      if (joined && document.visibilityState === "visible") void loadParty();
+    }, 1500);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [partyCode, playerProvider, sendBingeCommand]);
+
   useEffect(() => {
     resumeSeekSentRef.current = false;
+    playerReadyRef.current = false;
     const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
       if (event.origin !== playerOrigin || event.source !== frameRef.current?.contentWindow) return;
       let message: PlayerMessage | null = null;
@@ -170,10 +296,26 @@ export default function AccountWatchExperience() {
 
       if (playerProvider === "bingeapi" && message.source === "bingeapi_player") {
         const eventInfo = Number(message.info);
-        if (message.event === "time" && Number.isFinite(eventInfo) && eventInfo >= 0) currentTimeRef.current = eventInfo;
+        playerReadyRef.current = true;
+        if (message.event === "time" && Number.isFinite(eventInfo) && eventInfo >= 0) {
+          currentTimeRef.current = eventInfo;
+          const activeParty = partyRef.current;
+          if (activeParty?.isHost && Date.now() - partyHeartbeatAtRef.current >= 5000) {
+            void updateHostParty(playerStateRef.current, eventInfo);
+          }
+        }
         if (message.event === "duration" && Number.isFinite(eventInfo) && eventInfo > 0) durationRef.current = eventInfo;
-        if (resumeAt > 0 && !resumeSeekSentRef.current) {
-          frameRef.current?.contentWindow?.postMessage({ source: "bingeapi_player_command", command: "seek", value: Math.floor(resumeAt) }, playerOrigin);
+        if (message.event === "play" || message.event === "pause") {
+          playerStateRef.current = message.event === "play" ? "playing" : "paused";
+          const activeParty = partyRef.current;
+          if (activeParty?.isHost) void updateHostParty(playerStateRef.current, currentTimeRef.current);
+        }
+        if (message.event === "seek" && Number.isFinite(eventInfo) && eventInfo >= 0) {
+          currentTimeRef.current = eventInfo;
+          if (partyRef.current?.isHost) void updateHostParty(playerStateRef.current, eventInfo);
+        }
+        if (!partyCodeFromUrl && resumeAt > 0 && !resumeSeekSentRef.current) {
+          sendBingeCommand("seek", Math.floor(resumeAt));
           resumeSeekSentRef.current = true;
         }
         return;
@@ -195,7 +337,7 @@ export default function AccountWatchExperience() {
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [playerOrigin, playerProvider, resumeAt]);
+  }, [partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, sendBingeCommand, updateHostParty]);
 
   const playerName = playerProvider === "bingeapi" ? "BingeAPI" : "VidFast";
 
@@ -230,6 +372,117 @@ export default function AccountWatchExperience() {
       saveProgress();
     };
   }, [saveProgress]);
+
+  const createWatchRoom = async () => {
+    if (!title || playerProvider !== "bingeapi" || partyBusy) return;
+    setPartyBusy(true);
+    setPartyError("");
+    setPartyNotice("");
+    try {
+      const episode = mediaType === "tv" ? {
+        season: seasonNumber,
+        episode: episodeNumber,
+        name: episodes.find((item) => item.episode_number === episodeNumber)?.name ?? "",
+      } : null;
+      const roomTitle = {
+        id: Number(id) || id,
+        mediaType,
+        title: title.title,
+        year: title.release_date?.slice(0, 4) ?? "",
+        posterUrl: title.poster_path ? imageUrl(title.poster_path, "w342") : null,
+        backdropUrl: title.backdrop_path ? imageUrl(title.backdrop_path, "w1280") : null,
+      };
+      const body = await postWatchParty({ action: "party_create", title: roomTitle, episode });
+      const code = typeof body.code === "string" ? body.code.toUpperCase() : "";
+      if (!code) throw new Error("The room was created without a code. Try again.");
+      const optimisticParty: WatchParty = {
+        code,
+        isHost: true,
+        hostId: "",
+        title: { id: roomTitle.id, mediaType, title: title.title },
+        episode,
+        state: playerStateRef.current,
+        positionSeconds: currentTimeRef.current,
+        members: [],
+      };
+      partyRef.current = optimisticParty;
+      setWatchParty(optimisticParty);
+      setPartyCode(code);
+      setJoinCode(code);
+      const url = new URL(window.location.href);
+      url.searchParams.set("party", code);
+      router.replace(`${url.pathname}${url.search}`, { scroll: false });
+      await updateHostParty(playerStateRef.current, currentTimeRef.current);
+      setPartyNotice("Room ready. Share this code with your friends.");
+    } catch (requestError) {
+      setPartyError(requestError instanceof Error ? requestError.message : "Could not create a watch room.");
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+
+  const joinWatchRoom = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const code = joinCode.trim().toUpperCase();
+    if (code.length !== 6 || playerProvider !== "bingeapi" || partyBusy) return;
+    setPartyBusy(true);
+    setPartyError("");
+    setPartyNotice("");
+    try {
+      await postWatchParty({ action: "party_join", code });
+      const response = await fetch(`/api/social?party=${encodeURIComponent(code)}`, { cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.party?.title?.id) {
+        throw new Error(typeof body?.error === "string" ? body.error : "Could not open that watch room.");
+      }
+      const joinedParty = body.party as WatchParty;
+      const params = new URLSearchParams({
+        id: String(joinedParty.title.id),
+        type: joinedParty.title.mediaType === "tv" ? "tv" : "movie",
+        party: code,
+      });
+      if (joinedParty.title.mediaType === "tv") {
+        params.set("season", String(joinedParty.episode?.season ?? 1));
+        params.set("episode", String(joinedParty.episode?.episode ?? 1));
+      }
+      setPartyCode(code);
+      setWatchTogetherOpen(false);
+      router.replace(`/account/watch/?${params.toString()}`, { scroll: false });
+    } catch (requestError) {
+      setPartyError(requestError instanceof Error ? requestError.message : "Could not join that watch room.");
+    } finally {
+      setPartyBusy(false);
+    }
+  };
+
+  const copyRoomCode = async () => {
+    if (!watchParty) return;
+    try {
+      await navigator.clipboard.writeText(watchParty.code);
+      setPartyNotice("Room code copied.");
+    } catch {
+      setPartyNotice(`Share room code ${watchParty.code} with your friends.`);
+    }
+  };
+
+  const leaveWatchRoom = async () => {
+    if (!watchParty || partyBusy) return;
+    setPartyBusy(true);
+    try {
+      await postWatchParty({ action: "party_leave", code: watchParty.code });
+      partyRef.current = null;
+      setWatchParty(null);
+      setPartyCode("");
+      setPartyNotice("You left the watch room.");
+      const url = new URL(window.location.href);
+      url.searchParams.delete("party");
+      router.replace(`${url.pathname}${url.search}`, { scroll: false });
+    } catch (requestError) {
+      setPartyError(requestError instanceof Error ? requestError.message : "Could not leave the room.");
+    } finally {
+      setPartyBusy(false);
+    }
+  };
 
   const releaseYear = title?.release_date?.slice(0, 4) ?? "";
   const runtimeLabel = title && title.runtime > 0
@@ -271,6 +524,54 @@ export default function AccountWatchExperience() {
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
           />
+        </section>
+
+        <section className={styles.watchTogether} aria-label="Watch together">
+          <div className={styles.watchTogetherIntro}>
+            <span className={styles.watchTogetherIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.4-3.1 2.3-4.8 5.5-4.8s5.1 1.7 5.5 4.8M16 6.5a3 3 0 0 1 0 5.8M17 14.6c2 .6 3.2 2 3.6 4.4" /></svg>
+            </span>
+            <span className={styles.watchTogetherCopy}>
+              <strong>{watchParty ? "Watching together" : "Watch together"}</strong>
+              <small>{watchParty ? `${watchParty.members.length || 1} watching · ${watchParty.isHost ? "You’re hosting" : "Host controls playback"}` : "Create a room or join friends with a code."}</small>
+            </span>
+          </div>
+          <button
+            type="button"
+            className={styles.watchTogetherToggle}
+            onClick={() => setWatchTogetherOpen((open) => !open)}
+            aria-expanded={watchTogetherOpen}
+          >
+            {watchParty ? `Room ${watchParty.code}` : watchTogetherOpen ? "Close" : "Set up room"}
+          </button>
+          {watchTogetherOpen ? (
+            <div className={styles.watchTogetherPanel}>
+              {playerProvider !== "bingeapi" ? (
+                <p className={styles.watchTogetherHint}>Playback sync is available with the BingeAPI player. Switch the account player provider to use watch rooms.</p>
+              ) : watchParty ? (
+                <div className={styles.watchRoomActive}>
+                  <div><span>ROOM CODE</span><strong>{watchParty.code}</strong><small>{watchParty.isHost ? "Share this code with your friends." : `Hosted by ${watchParty.members.find((member) => member.id === watchParty.hostId)?.username ?? "your friend"}.`}</small></div>
+                  <div className={styles.watchRoomActions}>
+                    <button type="button" onClick={() => void copyRoomCode()}>Copy code</button>
+                    <button type="button" onClick={() => void leaveWatchRoom()} disabled={partyBusy}>{partyBusy ? "Leaving…" : watchParty.isHost ? "End room" : "Leave room"}</button>
+                  </div>
+                </div>
+              ) : (
+                <div className={styles.watchRoomSetup}>
+                  <div className={styles.watchRoomCreate}>
+                    <div><strong>Start a room for this title</strong><small>Your friends join the same movie or episode. You control playback.</small></div>
+                    <button type="button" onClick={() => void createWatchRoom()} disabled={!title || partyBusy}>{partyBusy ? "Creating…" : "Create room"}</button>
+                  </div>
+                  <form className={styles.watchRoomJoin} onSubmit={joinWatchRoom}>
+                    <label htmlFor="watch-room-code">Have a room code?</label>
+                    <div><input id="watch-room-code" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} placeholder="6 character code" autoComplete="off" maxLength={6} /><button type="submit" disabled={joinCode.length !== 6 || partyBusy}>{partyBusy ? "Joining…" : "Join room"}</button></div>
+                  </form>
+                </div>
+              )}
+              {partyNotice ? <p className={styles.watchTogetherNotice} role="status">{partyNotice}</p> : null}
+              {partyError ? <p className={styles.watchTogetherError} role="alert">{partyError}</p> : null}
+            </div>
+          ) : null}
         </section>
 
         {mediaType === "movie" ? (
