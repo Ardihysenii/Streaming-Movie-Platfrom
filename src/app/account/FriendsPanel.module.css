@@ -144,12 +144,13 @@
 .roomFootnote strong { color: rgba(255,255,255,.76); font-weight: 650; }
 @media (max-width: 720px) {
   .roomPanel {
-    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    bottom: calc(var(--friends-vv-bottom, 0px) + env(safe-area-inset-bottom) + 12px);
     left: 10px;
     width: calc(100% - 20px);
     height: auto;
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    max-height: calc(var(--friends-vv-height, 100dvh) - 24px);
     border-radius: 18px;
+    top: auto;
   }
   .roomContent {
     min-height: 0;

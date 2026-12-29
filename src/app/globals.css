@@ -12393,6 +12393,16 @@ body:has(.hero) .site-header .header-actions {
 .settings-panel-minimal .settings-tool-arrow svg { display: block; width: 16px; height: 16px; }
 @media (max-width: 400px) { .settings-panel-minimal .settings-tool-card { padding: 16px 12px; gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .settings-panel-minimal .settings-tool-card { transition: none; } }
+.settings-signin-cta { align-items: center; background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.11); border-radius: 12px; color: #f4f4f5; display: flex; gap: 14px; justify-content: space-between; margin-top: 20px; min-height: 72px; padding: 14px 16px; text-decoration: none; transition: background .2s ease,border-color .2s ease; }
+.settings-signin-cta:hover { background: rgba(255,255,255,.075); border-color: rgba(255,255,255,.22); }
+.settings-signin-cta > span:first-child { display: grid; gap: 5px; }
+.settings-signin-cta strong { font-size: 13px; font-weight: 650; }
+.settings-signin-cta small { color: #a1a1ad; font-size: 11px; }
+.settings-signin-cta > span:last-child { color: var(--accent); flex: 0 0 18px; }
+.settings-signin-cta svg { height: 17px; width: 17px; }
+@media (max-width: 680px) {
+  .settings-panel { bottom: auto; height: var(--settings-vv-height, 100dvh); max-height: var(--settings-vv-height, 100dvh); padding-bottom: max(24px, env(safe-area-inset-bottom)); top: var(--settings-vv-offset, 0px); }
+}
 
 /* Hero arrows retain their vertical centering through every interaction state. */
 .hero .hero-arrow,

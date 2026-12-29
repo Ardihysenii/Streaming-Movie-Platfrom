@@ -1,20 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AgentIcon, ArrowRightIcon, CloseIcon } from "./Icons";
 import { NovaAgentPanel } from "./NovaAgentPanel";
-import { AccountSettings } from "./AccountSettings";
 import { useNovaSettings } from "./Providers";
 
 export function SettingsPanel() {
   const { settingsOpen, setSettingsOpen } = useNovaSettings();
+  const pathname = usePathname();
+  const visible = settingsOpen && !pathname.startsWith("/account");
   const [agentOpen, setAgentOpen] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const viewport = window.visualViewport;
+    const updateViewport = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      const offset = viewport?.offsetTop ?? 0;
+      document.documentElement.style.setProperty("--settings-vv-height", `${height}px`);
+      document.documentElement.style.setProperty("--settings-vv-offset", `${offset}px`);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSettingsOpen(false); };
+    updateViewport();
+    viewport?.addEventListener("resize", updateViewport);
+    viewport?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      viewport?.removeEventListener("resize", updateViewport);
+      viewport?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [visible]);
 
   return (
     <>
-      <div className={`settings-layer${settingsOpen ? " is-open" : ""}`} aria-hidden={!settingsOpen} inert={!settingsOpen}>
-        <button className="settings-backdrop" aria-label="Close settings" onClick={() => setSettingsOpen(false)} tabIndex={settingsOpen ? 0 : -1} />
+      <div className={`settings-layer${visible ? " is-open" : ""}`} aria-hidden={!visible} inert={!visible}>
+        <button className="settings-backdrop" aria-label="Close settings" onClick={() => setSettingsOpen(false)} tabIndex={visible ? 0 : -1} />
         <aside className="settings-panel settings-panel-minimal" aria-label="NIGHTOWL settings">
           <header>
             <div><p className="eyebrow">Your cinema tools</p><h2>Settings</h2></div>
@@ -32,7 +60,10 @@ export function SettingsPanel() {
               <span className="settings-tool-arrow" aria-hidden="true"><ArrowRightIcon /></span>
             </Link>
           </nav>
-          <AccountSettings />
+          <Link className="settings-signin-cta" href="/sign-in/" onClick={() => setSettingsOpen(false)}>
+            <span><strong>Sign in or create an account</strong><small>Sync your watch progress and My List.</small></span>
+            <span aria-hidden="true"><ArrowRightIcon /></span>
+          </Link>
         </aside>
       </div>
       <NovaAgentPanel open={agentOpen} onClose={() => setAgentOpen(false)} />

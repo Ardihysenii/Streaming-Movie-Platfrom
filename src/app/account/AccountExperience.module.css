@@ -4337,3 +4337,72 @@
     width: 100vw;
   }
 }
+
+/* Premium account settings drawer */
+.accountSettingsPremium {
+  background: #171920;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 18px 0 0 18px;
+  box-shadow: -24px 0 72px rgba(0,0,0,.62);
+  max-width: min(590px, 92vw);
+  overflow: hidden;
+  width: 590px;
+}
+.accountSettingsBackdrop { border: 0; cursor: default; padding: 0; }
+.accountSettingsPremiumHead {
+  align-items: flex-start;
+  background: rgba(23,25,32,.97);
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: space-between;
+  padding: 27px 28px 21px;
+  position: relative;
+  z-index: 2;
+}
+.accountSettingsPremiumTitle { min-width: 0; }
+.accountSettingsPremiumEyebrow { color: #e50914; display: block; font-size: 9px; font-weight: 750; letter-spacing: .17em; margin-bottom: 8px; }
+.accountSettingsPremiumTitle h2 { color: #fff; font-size: 26px; letter-spacing: -.045em; line-height: 1.1; margin: 0; }
+.accountSettingsPremiumTitle p { color: rgba(255,255,255,.52); font-size: 11px; line-height: 1.45; margin: 7px 0 0; }
+.accountSettingsPremiumHead .accountSettingsClose { flex: 0 0 38px; }
+.accountSettingsPremiumLayout { display: flex; flex: 1; min-height: 0; }
+.accountSettingsCategoryNav { background: #13151b; border-right: 1px solid rgba(255,255,255,.06); display: flex; flex: 0 0 205px; flex-direction: column; gap: 3px; overflow-y: auto; overscroll-behavior: contain; padding: 17px 10px; }
+.accountSettingsCategoryButton { align-items: center; background: transparent; border: 1px solid transparent; border-radius: 9px; color: rgba(255,255,255,.58); cursor: pointer; display: flex; font: 550 11px/1.3 Montserrat, Outfit, Inter, system-ui, sans-serif; gap: 10px; min-height: 39px; padding: 0 10px; text-align: left; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.accountSettingsCategoryButton > span { color: rgba(255,255,255,.5); display: grid; flex: 0 0 17px; font-size: 14px; font-weight: 700; place-items: center; }
+.accountSettingsCategoryButton > b { color: rgba(255,255,255,.32); font-size: 16px; font-weight: 400; margin-left: auto; }
+.accountSettingsCategoryButton:hover { background: rgba(255,255,255,.045); color: #fff; }
+.accountSettingsCategoryButtonActive { background: rgba(229,9,20,.12); border-color: rgba(229,9,20,.18); color: #fff; }
+.accountSettingsCategoryButtonActive > span { color: #ff5b64; }
+.accountSettingsCategoryButtonActive > b { color: rgba(255,255,255,.68); }
+.accountSettingsPremiumContent { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 23px calc(28px + env(safe-area-inset-bottom)); scrollbar-color: rgba(255,255,255,.18) transparent; scrollbar-width: thin; }
+.accountSettingsCategoryHeading { align-items: center; display: flex; gap: 12px; margin: 0 0 21px; }
+.accountSettingsCategoryHeading > span { align-items: center; background: rgba(229,9,20,.11); border: 1px solid rgba(229,9,20,.2); border-radius: 10px; color: #ff5b64; display: inline-flex; flex: 0 0 38px; font-size: 17px; font-weight: 700; height: 38px; justify-content: center; }
+.accountSettingsCategoryHeading h3 { color: #fff; font-size: 17px; letter-spacing: -.025em; margin: 0; }
+.accountSettingsCategoryHeading p { color: rgba(255,255,255,.43); font-size: 10px; margin: 4px 0 0; }
+.accountSettingsPremiumCard, .accountSettingsInfoCard { background: #20232c; border: 1px solid rgba(255,255,255,.055); border-radius: 12px; display: grid; gap: 15px; margin: 0 0 13px; padding: 16px; }
+.accountSettingsInfoCard strong { color: #f5f5f7; font-size: 12px; }
+.accountSettingsInfoCard p { color: rgba(255,255,255,.58); font-size: 11px; line-height: 1.5; margin: 0; }
+.accountSettingsInfoCard small { color: rgba(255,255,255,.35); font-size: 10px; line-height: 1.45; }
+.accountSettingsPremiumCard .accountSettingsToggleRow { border-bottom: 1px solid rgba(255,255,255,.055); min-height: 42px; padding-bottom: 12px; }
+.accountSettingsPremiumCard .accountSettingsToggleRow:last-child { border-bottom: 0; padding-bottom: 0; }
+.accountSettingsPremiumField { align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.accountSettingsPremiumField > label { color: rgba(255,255,255,.75); font-size: 11px; font-weight: 550; }
+.accountSettingsPremiumField .accountSettingsSelect { max-width: 150px; }
+.accountSettingsPremiumContent .accountSettingsButtonOutline { text-decoration: none; }
+.accountSettingsInlineNote { color: rgba(255,255,255,.47); font-size: 10px; line-height: 1.5; margin: 0; }
+.accountSettingsMetaLine { border-top: 1px solid rgba(255,255,255,.06); color: rgba(255,255,255,.32); font-size: 9px; padding-top: 12px; }
+.accountSettingsMobileBack { display: none; }
+@media (max-width: 720px) {
+  .accountSettingsPremium { border-radius: 0; height: var(--account-settings-vv-height, 100dvh); max-height: var(--account-settings-vv-height, 100dvh); max-width: 100%; top: var(--account-settings-vv-offset, 0px); width: 100%; }
+  .accountSettingsPremiumHead { min-height: 78px; padding: max(16px, env(safe-area-inset-top)) 18px 14px; }
+  .accountSettingsPremiumTitle h2 { font-size: 22px; }
+  .accountSettingsPremiumLayout { position: relative; }
+  .accountSettingsCategoryNav { border-right: 0; flex: 1; padding: 11px 14px calc(18px + env(safe-area-inset-bottom)); }
+  .accountSettingsCategoryButton { font-size: 13px; min-height: 48px; padding: 0 13px; }
+  .accountSettingsPremiumContent { background: #171920; inset: 0; padding: 12px 18px calc(24px + env(safe-area-inset-bottom)); position: absolute; transform: translateX(100%); transition: transform 350ms cubic-bezier(.22,1,.36,1); }
+  .accountSettingsPremiumContentMobileOpen { transform: translateX(0); }
+  .accountSettingsCategoryNav:not(.accountSettingsCategoryNavMobileOpen) { visibility: visible; }
+  .accountSettingsCategoryNavMobileOpen { visibility: hidden; }
+  .accountSettingsMobileBack { align-items: center; background: transparent; border: 0; color: rgba(255,255,255,.62); display: inline-flex; font: 600 12px Montserrat, Outfit, Inter, system-ui, sans-serif; gap: 6px; margin: 2px 0 22px; padding: 4px 0; }
+  .accountSettingsMobileBack:first-letter { color: #fff; font-size: 20px; }
+}

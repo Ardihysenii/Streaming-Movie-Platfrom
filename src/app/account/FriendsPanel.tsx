@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import styles from "./FriendsPanel.module.css";
 
 type PartyTitle = { id: string | number; mediaType: "movie" | "tv" };
@@ -24,6 +24,33 @@ export default function FriendsPanel() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [viewportStyle, setViewportStyle] = useState<CSSProperties>({});
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const viewport = window.visualViewport;
+    const updateViewport = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      const offset = viewport?.offsetTop ?? 0;
+      const bottom = Math.max(0, window.innerHeight - height - offset);
+      setViewportStyle({ "--friends-vv-height": `${height}px`, "--friends-vv-offset": `${offset}px`, "--friends-vv-bottom": `${bottom}px` } as CSSProperties);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    updateViewport();
+    viewport?.addEventListener("resize", updateViewport);
+    viewport?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      viewport?.removeEventListener("resize", updateViewport);
+      viewport?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   const joinRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,7 +93,7 @@ export default function FriendsPanel() {
       {open ? (
         <div className={styles.layer}>
           <button className={styles.scrim} type="button" aria-label="Close watch together" onClick={() => setOpen(false)} />
-          <section className={`${styles.panel} ${styles.roomPanel}`} role="dialog" aria-modal="true" aria-label="Watch together">
+          <section className={`${styles.panel} ${styles.roomPanel}`} style={viewportStyle} role="dialog" aria-modal="true" aria-label="Watch together">
             <header className={styles.panelHeader}>
               <div className={styles.brandMark}><span>▶</span></div>
               <div className={styles.headerIdentity}><strong>Watch together</strong><span>Join a friend’s room with a code</span></div>
@@ -80,7 +107,7 @@ export default function FriendsPanel() {
               </div>
               <form className={styles.roomForm} onSubmit={joinRoom}>
                 <label htmlFor="friends-watch-room-code">Room code</label>
-                <input id="friends-watch-room-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} placeholder="ABC123" maxLength={6} autoComplete="off" autoFocus />
+                <input id="friends-watch-room-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} placeholder="ABC123" maxLength={6} autoComplete="off" />
                 {error ? <p className={styles.roomError} role="alert">{error}</p> : null}
                 <button type="submit" disabled={code.length !== 6 || busy}>{busy ? "Joining room…" : "Join room"}</button>
               </form>
