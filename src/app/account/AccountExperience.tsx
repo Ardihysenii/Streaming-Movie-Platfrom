@@ -422,6 +422,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
   const [homeHeroAmbientRgb, setHomeHeroAmbientRgb] = useState("35, 59, 93");
   const [titleAmbientRgb, setTitleAmbientRgb] = useState("35, 59, 93");
+  const [titleAmbientHeight, setTitleAmbientHeight] = useState(1200);
   const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
   const [homeTrailerStarted, setHomeTrailerStarted] = useState(false);
   const [homeTrailerReady, setHomeTrailerReady] = useState(false);
@@ -469,6 +470,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const homeHeroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
+  const titlePageRef = useRef<HTMLDivElement>(null);
   const heroCompactRef = useRef(false);
 
   // My Space library: the browser copy merged with the account server copy.
@@ -1505,6 +1507,27 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     return () => { active = false; };
   }, [featuredTitle?.backdropUrl, featuredTitle?.id, featuredTitle?.mediaType, featuredTitle?.posterUrl]);
 
+  useEffect(() => {
+    const page = titlePageRef.current;
+    if (!page || !featuredTitle) return;
+    const selector = featuredTitle.mediaType === "tv" ? "#account-series-episodes" : "[data-title-color-stop]";
+    const measure = () => {
+      const stop = page.querySelector<HTMLElement>(selector);
+      const height = stop ? stop.offsetTop + stop.offsetHeight : page.scrollHeight;
+      setTitleAmbientHeight((current) => current === height ? current : height);
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(page);
+    page.querySelectorAll<HTMLElement>(":scope > *").forEach((element) => observer?.observe(element));
+    window.addEventListener("resize", measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [episodes.length, featuredTitle?.id, featuredTitle?.mediaType, youMayLike.length]);
+
   return (
     <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
       <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
@@ -1669,11 +1692,13 @@ export default function AccountExperience({ initialSearch = "", initialSection }
             <>
             <div
               className={`${styles.titleAmbient} ${titlePageClosing ? styles.titleAmbientClosing : ""}`}
-              style={{ backgroundImage: `radial-gradient(90vw 720px at 100% 0%, rgba(${titleAmbientRgb}, .447) 0%, rgba(0,0,0,0) 100%)` }}
+              style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` } : undefined}
               aria-hidden="true"
             />
             <div
+              ref={titlePageRef}
               className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}
+              style={{ "--title-tmdb-rgb": titleAmbientRgb, "--title-tmdb-height": `${titleAmbientHeight}px` } as CSSProperties}
             >
               <button
                 type="button"
@@ -1853,7 +1878,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
               ) : null}
 
               {youMayLike.length ? (
-                <section className={`inner-page-content ${styles.youMayLikeSection}`} aria-labelledby="account-you-may-like-title">
+                <section className={`inner-page-content ${styles.youMayLikeSection}`} data-title-color-stop="true" aria-labelledby="account-you-may-like-title">
                   <header className={styles.youMayLikeHeader}>
                     <h2 id="account-you-may-like-title">You may like</h2>
                     <p className={styles.youMayLikeSubtitle}>More titles like this one</p>
