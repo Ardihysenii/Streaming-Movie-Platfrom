@@ -73,40 +73,6 @@ function heroRgbFromHue(hue: number): string {
   return [red, green, blue].map((channel) => Math.round((channel + match) * 255)).join(", ");
 }
 
-function sampleArtworkHue(url: string): Promise<number | null> {
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.decoding = "async";
-    image.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = 32;
-        canvas.height = 32;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) { resolve(null); return; }
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-        const bins = Array.from({ length: 12 }, () => 0);
-        for (let offset = 0; offset < pixels.length; offset += 4) {
-          const red = pixels[offset]; const green = pixels[offset + 1]; const blue = pixels[offset + 2];
-          const high = Math.max(red, green, blue); const low = Math.min(red, green, blue);
-          const saturation = high === 0 ? 0 : (high - low) / high;
-          if (high < 42 || high > 225 || saturation < .28) continue;
-          const delta = high - low;
-          let hue = high === red ? ((green - blue) / delta) % 6 : high === green ? (blue - red) / delta + 2 : (red - green) / delta + 4;
-          hue = (hue * 60 + 360) % 360;
-          bins[Math.floor(hue / 30) % bins.length] += saturation * (.5 + high / 255);
-        }
-        const dominant = bins.indexOf(Math.max(...bins));
-        resolve(bins[dominant] > 0 ? dominant * 30 + 15 : null);
-      } catch { resolve(null); }
-    };
-    image.onerror = () => resolve(null);
-    image.src = url;
-  });
-}
-
 function heroHueForTitle(titleKey: string): number {
   let hash = 2166136261;
   for (let index = 0; index < titleKey.length; index += 1) {
@@ -421,8 +387,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [loadingHomepageShelves, setLoadingHomepageShelves] = useState(true);
   const [homeHeroIndex, setHomeHeroIndex] = useState(0);
   const [homeHeroAmbientRgb, setHomeHeroAmbientRgb] = useState("35, 59, 93");
-  const [titleAmbientRgb, setTitleAmbientRgb] = useState("35, 59, 93");
-  const [titleAmbientHeight, setTitleAmbientHeight] = useState(1200);
   const [homeHeroDetails, setHomeHeroDetails] = useState<Record<string, AccountTitle>>({});
   const [homeTrailerStarted, setHomeTrailerStarted] = useState(false);
   const [homeTrailerReady, setHomeTrailerReady] = useState(false);
@@ -470,7 +434,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const homeHeroTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const ignoreHomeHeroClickRef = useRef(false);
   const episodeSectionRef = useRef<HTMLElement>(null);
-  const titlePageRef = useRef<HTMLDivElement>(null);
   const heroCompactRef = useRef(false);
 
   // My Space library: the browser copy merged with the account server copy.
@@ -1494,40 +1457,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
 
   const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;
 
-  useEffect(() => {
-    if (!featuredTitle) return;
-    const fallbackHue = heroHueForTitle(`${featuredTitle.mediaType}:${featuredTitle.id}`);
-    setTitleAmbientRgb(heroRgbFromHue(fallbackHue));
-    const artworkUrl = featuredTitle.backdropUrl ?? featuredTitle.posterUrl;
-    if (!artworkUrl) return;
-    let active = true;
-    void sampleArtworkHue(artworkUrl).then((hue) => {
-      if (active && hue !== null) setTitleAmbientRgb(heroRgbFromHue(hue));
-    });
-    return () => { active = false; };
-  }, [featuredTitle?.backdropUrl, featuredTitle?.id, featuredTitle?.mediaType, featuredTitle?.posterUrl]);
-
-  useEffect(() => {
-    const page = titlePageRef.current;
-    if (!page || !featuredTitle) return;
-    const selector = featuredTitle.mediaType === "tv" ? "#account-series-episodes" : "[data-title-color-stop]";
-    const measure = () => {
-      const stop = page.querySelector<HTMLElement>(selector);
-      const height = stop ? stop.offsetTop + stop.offsetHeight : page.scrollHeight;
-      setTitleAmbientHeight((current) => current === height ? current : height);
-    };
-    const frame = window.requestAnimationFrame(measure);
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    observer?.observe(page);
-    page.querySelectorAll<HTMLElement>(":scope > *").forEach((element) => observer?.observe(element));
-    window.addEventListener("resize", measure);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [episodes.length, featuredTitle?.id, featuredTitle?.mediaType, youMayLike.length]);
-
   return (
     <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
       <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
@@ -1695,11 +1624,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
               style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` } : undefined}
               aria-hidden="true"
             />
-            <div
-              ref={titlePageRef}
-              className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}
-              style={{ "--title-tmdb-rgb": titleAmbientRgb, "--title-tmdb-height": `${titleAmbientHeight}px` } as CSSProperties}
-            >
+            <div className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}>
               <button
                 type="button"
                 className={styles.titleBackButton}
@@ -1878,7 +1803,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
               ) : null}
 
               {youMayLike.length ? (
-                <section className={`inner-page-content ${styles.youMayLikeSection}`} data-title-color-stop="true" aria-labelledby="account-you-may-like-title">
+                <section className={`inner-page-content ${styles.youMayLikeSection}`} aria-labelledby="account-you-may-like-title">
                   <header className={styles.youMayLikeHeader}>
                     <h2 id="account-you-may-like-title">You may like</h2>
                     <p className={styles.youMayLikeSubtitle}>More titles like this one</p>
