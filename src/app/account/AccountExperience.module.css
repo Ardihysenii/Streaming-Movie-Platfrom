@@ -4348,7 +4348,10 @@
   overflow: hidden;
   width: 590px;
 }
-.accountSettingsBackdrop { border: 0; cursor: default; padding: 0; }
+.accountSettingsBackdrop { border: 0; cursor: default; opacity: 0; padding: 0; pointer-events: none; visibility: hidden; }
+.accountSettingsBackdrop[data-visible="true"] { opacity: 1; pointer-events: auto; visibility: visible; }
+.accountSettingsDrawer { pointer-events: none; }
+.accountSettingsDrawerOpen { pointer-events: auto; }
 .accountSettingsPremiumHead {
   align-items: flex-start;
   background: rgba(23,25,32,.97);
@@ -4392,6 +4395,30 @@
 .accountSettingsInlineNote { color: rgba(255,255,255,.47); font-size: 10px; line-height: 1.5; margin: 0; }
 .accountSettingsMetaLine { border-top: 1px solid rgba(255,255,255,.06); color: rgba(255,255,255,.32); font-size: 9px; padding-top: 12px; }
 .accountSettingsMobileBack { display: none; }
+.accountSettingsProfileForm { display: grid; gap: 13px; margin-top: 16px; }
+.accountSettingsProfileForm > label, .accountSettingsProfileGrid > label { color: rgba(255,255,255,.73); display: grid; font-size: 10px; font-weight: 600; gap: 7px; min-width: 0; }
+.accountSettingsProfileForm input { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; box-sizing: border-box; color: #fff; font: 500 12px Montserrat, Outfit, Inter, system-ui, sans-serif; height: 40px; min-width: 0; outline: none; padding: 0 11px; width: 100%; }
+.accountSettingsProfileForm input:focus { border-color: rgba(229,9,20,.55); box-shadow: 0 0 0 3px rgba(229,9,20,.1); }
+.accountSettingsProfileForm input[readonly] { color: rgba(255,255,255,.45); }
+.accountSettingsProfileForm input[type="date"] { color-scheme: dark; }
+.accountSettingsProfileForm label > small { color: rgba(255,255,255,.38); font-size: 9px; font-weight: 400; line-height: 1.4; }
+.accountSettingsProfileGrid { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.accountSettingsAvatarEditor { align-items: center; background: #20232c; border: 1px solid rgba(255,255,255,.055); border-radius: 11px; display: flex; gap: 12px; padding: 13px; }
+.accountSettingsAvatarEditor > div { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 5px 10px; min-width: 0; }
+.accountSettingsAvatarEditor strong { color: #f5f5f7; font-size: 11px; width: 100%; }
+.accountSettingsAvatarEditor small { color: rgba(255,255,255,.4); font-size: 9px; line-height: 1.4; width: 100%; }
+.accountSettingsAvatar img { border-radius: inherit; height: 100%; object-fit: cover; width: 100%; }
+.accountSettingsUploadButton, .accountSettingsTextButton { color: #fff; cursor: pointer; font-size: 9px; font-weight: 650; }
+.accountSettingsUploadButton { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; padding: 7px 9px; }
+.accountSettingsUploadButton input { display: none; }
+.accountSettingsTextButton { background: transparent; border: 0; padding: 7px 0; }
+.accountSettingsOptional { color: rgba(255,255,255,.36); font-size: 9px; font-weight: 400; }
+.accountSettingsProfileActions { display: flex; gap: 8px; }
+.accountSettingsProfileActions > button { flex: 1; }
+.accountSettingsProfileActions .accountSettingsButton { height: 40px; }
+.accountSettingsPremiumCard .accountSettingsAccentPicker { flex-wrap: wrap; justify-content: flex-end; }
+.accountSettingsPremiumCard .accountSettingsAccentChip { font-size: 9px; padding: 7px 8px; }
+.accountSettingsPremiumCard .accountSettingsStatRow { margin-top: 0; }
 @media (max-width: 720px) {
   .accountSettingsPremium { border-radius: 0; height: var(--account-settings-vv-height, 100dvh); max-height: var(--account-settings-vv-height, 100dvh); max-width: 100%; top: var(--account-settings-vv-offset, 0px); width: 100%; }
   .accountSettingsPremiumHead { min-height: 78px; padding: max(16px, env(safe-area-inset-top)) 18px 14px; }
@@ -4405,4 +4432,7 @@
   .accountSettingsCategoryNavMobileOpen { visibility: hidden; }
   .accountSettingsMobileBack { align-items: center; background: transparent; border: 0; color: rgba(255,255,255,.62); display: inline-flex; font: 600 12px Montserrat, Outfit, Inter, system-ui, sans-serif; gap: 6px; margin: 2px 0 22px; padding: 4px 0; }
   .accountSettingsMobileBack:first-letter { color: #fff; font-size: 20px; }
+  .accountSettingsProfileGrid { grid-template-columns: 1fr; }
+  .accountSettingsProfileForm { gap: 12px; }
+  .accountSettingsPremiumContent { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 }
