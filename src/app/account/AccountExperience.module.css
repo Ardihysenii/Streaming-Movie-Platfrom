@@ -400,18 +400,7 @@
 }
 
 .titlePage {
-  background-color: #0a0a0a;
-  background-image: linear-gradient(
-    180deg,
-    rgba(var(--title-tmdb-rgb, 35, 59, 93), .46) 0%,
-    rgba(var(--title-tmdb-rgb, 35, 59, 93), .34) 24%,
-    rgba(var(--title-tmdb-rgb, 35, 59, 93), .21) 58%,
-    rgba(var(--title-tmdb-rgb, 35, 59, 93), .08) 84%,
-    transparent 100%
-  );
-  background-position: top center;
-  background-repeat: no-repeat;
-  background-size: 100% var(--title-tmdb-height, 1200px);
+  background: transparent;
   inset: 0;
   min-width: 0;
   overflow-y: auto;
@@ -900,7 +889,7 @@
   .movieCopy h1 { font-size: clamp(1.65rem, 8vw, 2.5rem); }
   .movieActions { margin-top: 24px; }
   .sidebar { position: fixed; }
-  .titlePage { background-color: #000; padding-top: 0; }
+  .titlePage { background: transparent; padding-top: 0; }
   .episodesSection { background: transparent; padding: 20px 24px calc(38px + env(safe-area-inset-bottom)); }
   .episodesHeader { gap: 8px; grid-template-columns: minmax(0, 1fr) auto; }
   .episodesHeader h2 { font-size: 24px; line-height: 1.6; }
@@ -3814,6 +3803,7 @@
 
 /* ambient artwork behind the details sheet - fades out with the closing animation */
 .titleAmbient {
+  background-color: #0a0a0a;
   background-position: center;
   background-size: cover;
   inset: 0;
