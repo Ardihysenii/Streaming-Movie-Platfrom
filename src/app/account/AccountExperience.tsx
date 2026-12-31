@@ -278,6 +278,7 @@ function HoverTrailer({ video }: { video: string }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     let disposed = false;
+    let reveal: number | undefined;
     let player: AccountYouTubePlayer | undefined;
     const container = host.current!;
     loadAccountYouTubeApi().then(api => {
@@ -291,14 +292,22 @@ function HoverTrailer({ video }: { video: string }) {
         events: {
           onReady: ({target}) => { if (!disposed) { target.mute(); target.playVideo(); } },
           onStateChange: ({data}) => {
-            if (!disposed && (data === 1 || data === api.PlayerState.ENDED)) setPlaying(data === 1);
+            if (disposed) return;
+            window.clearTimeout(reveal);
+            if (data === 1) {
+              // Let the embedded player's startup UI settle before fading from the poster.
+              reveal = window.setTimeout(() => setPlaying(true), 3200);
+            } else {
+              setPlaying(false);
+            }
           },
-          onError: () => { if (!disposed) setPlaying(false); },
+          onError: () => { window.clearTimeout(reveal); if (!disposed) setPlaying(false); },
         },
       });
     }).catch(() => { /* Keep the artwork visible when embedding is unavailable. */ });
     return () => {
       disposed = true;
+      window.clearTimeout(reveal);
       try { player?.destroy(); } catch { /* The iframe may already be detached. */ }
       container.replaceChildren();
     };
@@ -349,15 +358,17 @@ function useTitleHover() {
     source.setAttribute("popover", "manual");
     source.showPopover?.();
     const width = Math.min(460, Math.max(340, bounds.width * 1.65), window.innerHeight * .84);
-    const height = width * 9 / 16 + 156;
+    const height = width * 9 / 16 + 168;
     const left = Math.max(10, Math.min(bounds.left + (bounds.width - width) / 2, document.documentElement.clientWidth - width - 10));
     const top = Math.max(10, Math.min(bounds.top + (bounds.height - height) / 2, window.innerHeight - height - 10));
     Object.assign(source.style, { left: left+"px", top: top+"px", width: width+"px", height: height+"px" });
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.motion !== "reduced") {
+      const dx = bounds.left + bounds.width / 2 - left - width / 2;
+      const dy = bounds.top + bounds.height / 2 - top - height / 2;
       source.animate([
-        { left: bounds.left+"px", top: bounds.top+"px", width: bounds.width+"px", height: bounds.height+"px" },
-        { left: left+"px", top: top+"px", width: width+"px", height: height+"px" },
-      ], {duration: 300, easing: "cubic-bezier(.2,.75,.25,1)"});
+        { transform: `translate(${dx}px, ${dy}px) scale(${bounds.width / width}, ${bounds.height / height})` },
+        { transform: "none" },
+      ], {duration: 390, easing: "cubic-bezier(.22,.72,.2,1)"});
     }
     return () => {
       if (source.isConnected) source.hidePopover?.();
@@ -1661,7 +1672,8 @@ export default function AccountExperience({ initialSearch = "", initialSection }
               <span>{movie.media_type === "tv" ? "Series" : "Movie"}</span>
               {movie.season_number && <span>S{movie.season_number} E{movie.episode_number}</span>}
             </div>
-            <p>{preview.details?.genres.join(" • ") || movie.overview}</p>
+            {!!preview.details?.genres.length && <p className={styles.previewGenres}>{preview.details.genres.join(" • ")}</p>}
+            <p>{preview.details?.overview || movie.overview}</p>
           </div>
         </>) : null;
   const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;

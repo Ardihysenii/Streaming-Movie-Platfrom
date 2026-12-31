@@ -4529,8 +4529,8 @@
   border: 0;
   object-fit: cover;
 }
-.hoverTrailer { opacity: 0; transition: opacity .35s; }
-.hoverTrailer[data-playing=true] { opacity: 1; }
+.hoverTrailer { opacity: 0; pointer-events: none; }
+.hoverTrailer[data-playing=true] { opacity: 1; transition: opacity .45s ease; }
 .previewArt strong {
   position: absolute;
   inset: auto 0 0;
@@ -4553,7 +4553,20 @@
   filter: drop-shadow(0 2px 4px #0009);
   transition: max-height .3s;
 }
-.hoverTrailer[data-playing=true] + strong .previewLogo { max-height: 40px; }
+.previewArt strong { transition: opacity .32s ease; }
+.hoverTrailer[data-playing=true] + strong { opacity: 0; }
+.previewBody .previewGenres {
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  margin-bottom: 4px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .previewBody { animation: revealInfo .28s .11s ease-out backwards; }
+  @keyframes revealInfo { from { opacity: 0; transform: translateY(6px); } }
+}
 .previewBody { padding: 6px 18px 18px; }
 .previewActions, .previewMeta { display: flex; align-items: center; gap: 9px; }
 .previewActions :is(a,button) {
@@ -4582,6 +4595,7 @@
 .previewMeta { margin: 12px 0 7px; font-size: 13px; font-weight: 600; }
 .previewMeta b { color: #59d98b; }
 .previewBody p {
+  font-size: 13px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -4596,6 +4610,6 @@
   .posterCard:hover:not(:focus-visible) img { transform: none; filter: none; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .hoverTrailer,.previewArt .previewLogo { transition: none; }
+  .hoverTrailer[data-playing=true],.previewArt strong { transition: none; }
 }
 .previewActions .previewList svg { fill: currentColor; stroke: none; width: 18px; }
