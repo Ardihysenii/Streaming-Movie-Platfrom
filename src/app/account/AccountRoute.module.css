@@ -61,3 +61,71 @@
 }
 
 .sessionRetry:hover { background: rgba(255, 255, 255, .16); }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: grid;
+  place-items: center;
+  background: #020102;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: none;
+  transition: opacity .31s ease;
+}
+.intro[data-leaving=true] { opacity: 0; pointer-events: none; }
+.intro button {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: max(24px, env(safe-area-inset-right));
+  padding: 12px 16px;
+  color: #fffc;
+  background: #ffffff0c;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  font: 600 13px system-ui,sans-serif;
+  cursor: pointer;
+}
+.intro button:hover { background: #fff2; }
+.wordmark {
+  width: clamp(210px, 42vw, 590px);
+  max-width: 76vw;
+  position: relative;
+  animation: revealBrand 2.04s cubic-bezier(.2,.7,.3,1) both;
+}
+.wordmark img { display: block; width: 100%; height: auto; }
+.wordmark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask: url(/account/midsnack-logo.png) center/contain no-repeat;
+  background: linear-gradient(108deg, transparent 39%, #ff7441 47%, #fff4de 50%, #ff5230 53%, transparent 61%) 110% 0 / 240% 100% no-repeat;
+  animation: brandGleam 1.1s .45s ease-in-out both;
+}
+.beams {
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(ellipse at center, #e509143b, transparent 47%),
+    repeating-linear-gradient(90deg, transparent 0 2%, #ff1341aa 2.1%, #8e070e 2.4%, transparent 3.1% 6%, #ff561e 6.2%, transparent 6.4% 9%, #b01943 9.3%, transparent 10%);
+  mask-image: radial-gradient(ellipse, black, transparent 67%);
+  animation: lightBurst 2s ease-in-out both;
+}
+@keyframes lightBurst {
+  0% { transform: scaleX(.001); opacity: 0; }
+  19% { transform: scaleX(.018); opacity: 1; }
+  57% { transform: scaleX(.88); opacity: .46; }
+  100% { transform: scaleX(1.6); opacity: 0; }
+}
+@keyframes revealBrand {
+  0%, 12% { clip-path: inset(0 50%); transform: scale(.78); }
+  52% { clip-path: inset(0); filter: drop-shadow(0 0 25px #e5091477); }
+  100% { clip-path: inset(-30%); transform: scale(1.06); filter: none; }
+}
+@keyframes brandGleam { from { background-position: 110% 0; } to { background-position: -10% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .wordmark { animation: none; }
+  .wordmark::after, .beams { display: none; }
+  .intro { transition: none; }
+}

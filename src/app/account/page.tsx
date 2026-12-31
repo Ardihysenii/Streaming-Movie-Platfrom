@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AccountExperience from "./AccountExperience";
@@ -9,6 +10,8 @@ const SESSION_CHECK_ATTEMPTS = 3;
 
 export default function AccountPage() {
   const router = useRouter();
+  const [introDone, setIntroDone] = useState(false);
+  const [fading, setFading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
@@ -54,25 +57,40 @@ export default function AccountPage() {
     };
   }, [router, sessionCheckAttempt]);
 
-  if (checkingSession) {
-    return (
-      <main className={styles.accountLoading} aria-live="polite">
-        <img className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />
-      </main>
-    );
-  }
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "reduced";
+    const timer = window.setTimeout(() => setIntroDone(true), reduced ? 0 : 2050);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!introDone || checkingSession || !authorized) return;
+    const timer = window.setTimeout(() => setFading(true), 320);
+    return () => window.clearTimeout(timer);
+  }, [introDone, checkingSession, authorized]);
 
   if (sessionCheckFailed) {
     return (
       <main className={styles.accountLoading} aria-live="polite">
-        <img className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />
+        <Image unoptimized width={768} height={191} className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />
         <p className={styles.sessionError}>We couldn’t verify your session. Check your connection and try again.</p>
         <button className={styles.sessionRetry} type="button" onClick={() => setSessionCheckAttempt((attempt) => attempt + 1)}>Try again</button>
       </main>
     );
   }
 
-  if (!authorized) return null;
-
-  return <AccountExperience />;
+  return <>
+    {!fading && (
+      <div className={styles.intro} data-leaving={introDone && authorized}
+        role="status" aria-label="Opening MidSnack">
+        <div className={styles.beams} aria-hidden="true" />
+        <div className={styles.wordmark}>
+          <Image priority unoptimized src="/account/midsnack-logo.png" width={768} height={191} alt="MidSnack" />
+        </div>
+        {!introDone && <button type="button" onClick={() => setIntroDone(true)}>Skip intro</button>}
+      </div>
+    )}
+    {authorized && <AccountExperience />}
+  </>;
 }
