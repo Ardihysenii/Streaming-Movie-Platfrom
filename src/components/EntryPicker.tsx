@@ -64,7 +64,7 @@ export function EntryPicker({ onGuest }: { onGuest: () => void }) {
   return (
     <main className={styles.entry} style={{ "--scene": `url("${slide.art}")` } as React.CSSProperties}>
       <img className={styles.scene} key={slide.art} src={slide.art} alt="" />
-      <div className={styles.tint} aria-hidden="true" />
+      <div className={styles.tint} key={`reflection-${slide.art}`} aria-hidden="true" />
       <img className={styles.brand} src="/account/midsnack-logo.png" alt="MidSnack" />
       <section>
         <div className={styles.feature} key={slide.title}>
