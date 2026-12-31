@@ -4586,7 +4586,7 @@
 /* Title details share one scroll surface inside the modal. */
 .titlePage.titlePage {
   --section-gap: 24px;
-  --tile-width: 154px;
+  --tile-width: calc((100% - 4 * var(--tile-gap)) / 5);
   --tile-gap: 14px;
   --gutter: clamp(18px,4vw,48px);
   position: relative;
@@ -4702,20 +4702,21 @@
   }
   .titlePage .episodeCard {
     grid-template-columns: minmax(0,32%) minmax(0,1fr);
-    grid-template-rows: auto;
+    grid-template-rows: auto auto;
     padding: 12px 0;
-    gap: 8px 12px;
-    border: 0;
-    border-radius: 6px;
+    gap: 4px 12px;
+    border-bottom: 1px solid #292929;
+    border-radius: 0;
   }
   .titlePage .episodeCard:hover { background: transparent; }
   .titlePage .episodeNumber { display: none; }
-  .episodeThumb { grid-area: 1 / 1; }
+  .episodeThumb { grid-area: 1 / 1 / 3 / 2; }
   .episodeThumb svg { opacity: 1; width: 30px; height: 30px; padding: 3px; }
-  .titlePage .episodeDetails,.titlePage .episodeDetails:last-child { grid-area: 1 / 2; grid-template-columns: 1fr; align-self: center; gap: 3px; }
+  .titlePage .episodeDetails { grid-area: 1 / 2; gap: 8px; }
+  .titlePage .episodeDetails:last-child { grid-area: 1 / 2 / 3 / 3; }
   .titlePage .episodeDetails strong { font-size: 14px; line-height: 1.32; }
   .episodeDuration { font-size: 12px; color: #aaa; }
-  .titlePage .episodeOverview { grid-column: 1 / -1; color: #aaa; font-size: 13px; }
+  .titlePage .episodeOverview { grid-area: 2 / 2; color: #aaa; font-size: 13px; }
   .titlePage .episodesSeasonPicker summary span { font-size: 14px; }
   .titlePage :is(.episodesHeader,.youMayLikeHeader) h2,
   .titlePage .accountCredits :global(.credits-heading h2) { font-size: 19px; letter-spacing: -.3px; }
@@ -4735,7 +4736,7 @@
 .titlePage .youMayLikeHeader { margin-bottom: 14px; }
 .titlePage .youMayLikeCard { display: flex; }
 .titlePage .youMayLikeCaption { max-width: 100%; }
-.titlePage .youMayLikeRail { grid-template-columns: repeat(auto-fill,var(--tile-width)); }
+.titlePage .youMayLikeRail { grid-template-columns: repeat(5,minmax(0,1fr)); }
 @media(max-width:720px) {
   .titlePage.titlePage { --tile-width: 96px; --tile-gap: 8px; }
   .titlePage .youMayLikeRail { grid-template-columns: none; grid-auto-columns: var(--tile-width); grid-auto-flow: column; overflow-x: auto; }

@@ -2112,24 +2112,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   />
                 </div>
               ) : null}
-              {isMobileViewport ? (
-                <details className={heroStyles.mobileAbout} key={featuredTitle.id}>
-                  <summary>About {featuredTitle.title}</summary>
-                  {featuredTitle.tagline && <p>{featuredTitle.tagline}</p>}
-                  {!!featuredTitle.studios.length && <p>Production: {featuredTitle.studios.map(studio => studio.name).join(", ")}</p>}
-                  {featuredTitle.releaseDate && <p>Release date: {featuredTitle.releaseDate}</p>}
-                  <p>{featuredTitle.mediaType === "tv" ? "Series" : "Movie"}{featuredTitle.contentRating && " · " + featuredTitle.contentRating}</p>
-                </details>
-              ) : (
-              <section className={heroStyles.about}>
-                <h2>About <strong>{featuredTitle.title}</strong></h2>
-                {featuredTitle.director && <p><span>{featuredTitle.mediaType==="tv"?"Creators":"Director"}: </span>{featuredTitle.director}</p>}
-                {!!featuredTitle.cast.length && <p><span>Cast: </span>{featuredTitle.cast.map(person=>person.name).join(", ")}</p>}
-                {!!featuredTitle.genres.length && <p><span>Genres: </span>{featuredTitle.genres.join(", ")}</p>}
-                {!!featuredTitle.studios.length && <p><span>Production: </span>{featuredTitle.studios.map(studio=>studio.name).join(", ")}</p>}
-                {featuredTitle.contentRating && <p><span>Maturity rating: </span>{featuredTitle.contentRating}</p>}
-              </section>
-              )}
             </div>
             </dialog>,
             accountHeaderPortalTarget
