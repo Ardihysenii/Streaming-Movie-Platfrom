@@ -37,11 +37,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body>
         <Providers>
-          <SignedInRedirect />
-          <Header />
-          {children}
-          <Footer />
-          <SettingsPanel />
+          <SignedInRedirect header={<Header />} footer={<><Footer /><SettingsPanel /></>}>
+            {children}
+          </SignedInRedirect>
         </Providers>
       </body>
     </html>

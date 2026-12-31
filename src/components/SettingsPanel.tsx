@@ -59,11 +59,16 @@ export function SettingsPanel() {
               <span className="settings-tool-copy"><strong>Actors</strong><small>Explore the faces behind the films.</small></span>
               <span className="settings-tool-arrow" aria-hidden="true"><ArrowRightIcon /></span>
             </Link>
+            <Link className="settings-tool-card" href="/sign-in/" onClick={() => setSettingsOpen(false)}>
+              <span className="settings-tool-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 4h5v16h-5M3 12h12m-5-5 5 5-5 5" />
+                </svg>
+              </span>
+              <span className="settings-tool-copy"><strong>Sign In</strong><small>Sync your progress or create an account.</small></span>
+              <span className="settings-tool-arrow" aria-hidden="true"><ArrowRightIcon /></span>
+            </Link>
           </nav>
-          <Link className="settings-signin-cta" href="/sign-in/" onClick={() => setSettingsOpen(false)}>
-            <span><strong>Sign in or create an account</strong><small>Sync your watch progress and My List.</small></span>
-            <span aria-hidden="true"><ArrowRightIcon /></span>
-          </Link>
         </aside>
       </div>
       <NovaAgentPanel open={agentOpen} onClose={() => setAgentOpen(false)} />
