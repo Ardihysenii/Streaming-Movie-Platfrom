@@ -256,6 +256,85 @@ function SmartPoster({
   );
 }
 
+function asMovie(title: AccountTitle): Movie {
+  return ({
+    id: title.id,
+    tmdb_id: title.id,
+    media_type: title.mediaType,
+    title: title.title,
+    overview: title.overview,
+    poster_path: title.posterPath,
+    backdrop_path: title.backdropPath,
+    release_date: title.releaseDate,
+    vote_average: title.rating,
+    genre_ids: [],
+  });
+}
+
+type Preview = {
+  source: HTMLElement;
+  movie: Movie;
+  left: number;
+  top: number;
+  width: number;
+  library?: "continue" | "wishlist";
+};
+
+function useTitleHover() {
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const pending = useRef<HTMLElement | null>(null);
+  const cancel = useCallback(() => {
+    window.clearTimeout(timer.current);
+    pending.current = null;
+  }, []);
+  const dismiss = useCallback(() => { cancel(); setPreview(null); }, [cancel]);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
+    window.addEventListener("keydown", escape);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("blur", dismiss);
+    return () => {
+      cancel();
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("blur", dismiss);
+    };
+  }, [cancel, dismiss]);
+
+  function leave() {
+    cancel();
+    timer.current = window.setTimeout(dismiss, 100);
+  }
+  function bind(item: AccountTitle | Movie, library?: Preview["library"]) {
+    return {
+      onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+        if (pending.current === event.currentTarget || event.buttons) return;
+        if (event.pointerType !== "mouse" || !window.matchMedia("(hover:hover) and (min-width:769px) and (min-height:420px)").matches) return;
+        const source = event.currentTarget;
+        dismiss();
+        pending.current = source;
+        timer.current = window.setTimeout(() => {
+          pending.current = null;
+          if (!source.isConnected || !source.matches(":hover")) return;
+          const box = source.getBoundingClientRect();
+          const width = Math.min(416, Math.max(320, box.width * 1.55), window.innerHeight * .78);
+          const height = width * 9 / 16 + 156;
+          const left = Math.max(12, Math.min(box.left + (box.width - width) / 2, document.documentElement.clientWidth - width - 12));
+          const top = Math.max(10, Math.min(box.top + (box.height - height) / 2, window.innerHeight - height - 10));
+          setPreview({ source, movie: "mediaType" in item ? asMovie(item) : item, library, left, top, width });
+        }, 320);
+      },
+      onPointerLeave: leave,
+      onPointerDown: dismiss,
+    };
+  }
+
+  return { bind, preview, cancel, leave, dismiss };
+}
+
 function AccountShelfRail({
   children,
   className,
@@ -1334,18 +1413,8 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     genre_ids: [],
   }) : null, [featuredTitle]);
 
-  const homeHeroWishlistMovie = useMemo<Movie | null>(() => homeHeroTitle ? ({
-    id: homeHeroTitle.id,
-    tmdb_id: homeHeroTitle.id,
-    media_type: homeHeroTitle.mediaType,
-    title: homeHeroTitle.title,
-    overview: homeHeroTitle.overview,
-    poster_path: homeHeroTitle.posterPath,
-    backdrop_path: homeHeroTitle.backdropPath,
-    release_date: homeHeroTitle.releaseDate,
-    vote_average: homeHeroTitle.rating,
-    genre_ids: [],
-  }) : null, [homeHeroTitle]);
+  const homeHeroWishlistMovie = useMemo(() => homeHeroTitle ? asMovie(homeHeroTitle) : null, [homeHeroTitle]);
+  const hover = useTitleHover();
 
   useEffect(() => {
     setHomeHeroIndex(0);
@@ -1477,10 +1546,51 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     return () => window.clearInterval(timer);
   }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre]);
 
+  const preview = hover.preview;
+  const movie = preview?.movie;
+  const backdrop = movie?.backdrop_path;
+  const artwork = backdrop?.startsWith("/") ? `https://image.tmdb.org/t/p/w780${backdrop}` : backdrop;
+  const openPreview = () => {
+    hover.dismiss();
+    preview?.source.click();
+  };
   const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;
 
   return (
     <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
+      {preview && movie && createPortal(
+        <article className={styles.titlePreview} style={{ left: preview.left, top: preview.top, width: preview.width }}
+          aria-label={movie.title} onPointerEnter={hover.cancel} onPointerLeave={hover.leave}>
+          <button type="button" className={styles.previewArt} onClick={openPreview} aria-label={`Open ${movie.title}`}>
+            <SmartPoster primaryUrl={artwork} fallbackUrl={libraryPoster(movie)} title={movie.title} priority />
+            <strong>{movie.title}</strong>
+          </button>
+          <div className={styles.previewBody}>
+            <div className={styles.previewActions}>
+              {isUpcoming({ releaseDate: movie.release_date }) ? <b>Coming soon</b> :
+                <Link href={libraryWatchHref(movie)} aria-label={`Play ${movie.title}`} title="Play" onClick={hover.dismiss}>
+                  <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z" /></svg>
+                </Link>}
+              {!preview.library ? <WishlistButton movie={movie} className={styles.previewList} icon="plus" label="My List" /> : null}
+              {preview.library ? <button type="button" title="Remove from row" aria-label={preview.library === "continue" ? "Remove from Continue Watching" : "Remove from My List"} onClick={() => {
+                hover.dismiss();
+                if (preview.library === "continue") removeLibraryEntry("continue", String(movie.id));
+                else removeLibraryEntry("wishlist", `${movie.media_type ?? "movie"}:${movie.tmdb_id ?? movie.id}`);
+              }}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button> :
+              <button type="button" title="More details" aria-label="More details" onClick={openPreview}>
+                <svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></svg>
+              </button>}
+            </div>
+            <div className={styles.previewMeta}>
+              {movie.vote_average > 0 && <b>★ {movie.vote_average.toFixed(1)}</b>}
+              <span>{movie.release_date?.slice(0, 4)}</span>
+              <span>{movie.media_type === "tv" ? "Series" : "Movie"}</span>
+              {movie.season_number && <span>S{movie.season_number} E{movie.episode_number}</span>}
+            </div>
+            <p>{movie.overview}</p>
+          </div>
+        </article>, document.body)}
+
       <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
@@ -1851,7 +1961,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       <button
                         key={`${title.mediaType}:${title.id}`}
                         type="button"
-                        className={styles.youMayLikeCard}
+                        className={styles.youMayLikeCard} {...hover.bind(title)}
                         onClick={() => void openCatalogTitle(title, cardGenre({
                           ...ACCOUNT_GENRES[0],
                           artworkUrl: title.backdropUrl ?? title.posterUrl,
@@ -2030,7 +2140,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         </div>
                         <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || 5} label={shelf.heading}>
                           {shelf.titles.map((title, index) => (
-                            <button type="button" className={styles.posterCard} key={`${shelf.id}:${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))} aria-label={shelf.id === "top-ten" ? `Top ${String(index + 1).padStart(2, "0")}: ${title.title}` : `Open ${title.title}`}>
+                            <button type="button" className={styles.posterCard} {...hover.bind(title)} key={`${shelf.id}:${title.mediaType}:${title.id}`} onClick={() => void openCatalogTitle(title, cardGenre({ ...ACCOUNT_GENRES[0], artworkUrl: title.backdropUrl ?? title.posterUrl, previewTitle: title.title, preview: title }))} aria-label={shelf.id === "top-ten" ? `Top ${String(index + 1).padStart(2, "0")}: ${title.title}` : `Open ${title.title}`}>
                               <span className={`${styles.posterFrame} ${shelf.id === "top-ten" ? styles.homepageTopTenPoster : ""}`}>
                                 <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} priority={index < 6} />
                                 {shelf.id === "top-ten" ? <span className={styles.homepageTopTenBadge}>TOP {String(index + 1).padStart(2, "0")}</span> : null}
@@ -2072,7 +2182,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                             const poster = libraryPoster(item);
                             return (
                               <div key={`continue:${item.id}`} className={styles.libraryCard}>
-                                <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
+                                <Link className={styles.posterCard} {...hover.bind(item, "continue")} href={libraryWatchHref(item)} aria-label={`Continue ${item.title}`}>
                                   <span className={styles.posterFrame}>
                                     <SmartPoster primaryUrl={poster} title={item.title} priority />
                                     <span className={styles.libraryProgress} aria-hidden="true"><i style={{ width: `${progress}%` }} /></span>
@@ -2103,7 +2213,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                             const poster = libraryPoster(item);
                             return (
                               <div key={`wishlist:${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`} className={styles.libraryCard}>
-                                <Link className={styles.posterCard} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
+                                <Link className={styles.posterCard} {...hover.bind(item, "wishlist")} href={libraryWatchHref(item)} aria-label={`Open ${item.title}`}>
                                   <span className={styles.posterFrame}>
                                     <SmartPoster primaryUrl={poster} title={item.title} />
                                   </span>

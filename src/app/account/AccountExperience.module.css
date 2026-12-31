@@ -4477,3 +4477,89 @@
   .browseSheet[open] { animation: browseRise .26s ease-out; }
   @keyframes browseRise { from { opacity: 0; transform: translateY(24px); } }
 }
+
+.titlePreview {
+  position: fixed;
+  z-index: 10020;
+  background: #181818;
+  color: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 42px #000c, 0 2px 8px #0008;
+  font: 500 14px/1.4 Montserrat, Arial, sans-serif;
+  animation: previewExpand .24s cubic-bezier(.2,.75,.25,1);
+}
+@keyframes previewExpand {
+  from { opacity: .25; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+.previewArt {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: none;
+  background: #242424;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.previewArt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.previewArt strong {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 46px 18px 10px;
+  color: white;
+  font: 750 22px/1.2 Montserrat, Arial, sans-serif;
+  letter-spacing: -.04em;
+  background: linear-gradient(transparent,#181818);
+  text-shadow: 0 1px 5px #000;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.previewBody { padding: 6px 18px 18px; }
+.previewActions, .previewMeta { display: flex; align-items: center; gap: 9px; }
+.previewActions :is(a,button) {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  color: white;
+  background: #2c2c2c;
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  padding: 0;
+  transition: background .16s, border-color .16s;
+}
+.previewActions svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
+.previewActions a { background: white; border: none; color: #111; }
+.previewActions a:hover { background: #ddd; }
+.previewActions button:last-child { margin-left: auto; }
+.previewActions button:hover { border-color: white; background: #444; }
+.previewActions .previewList span { display: none; }
+.previewActions .previewList[aria-pressed=true] { background: white; color: black; }
+.previewActions .previewList[aria-pressed=true] svg { display: none; }
+.previewActions .previewList[aria-pressed=true]::after { content: "✓"; font-size: 21px; }
+.previewMeta { margin: 12px 0 7px; font-size: 13px; font-weight: 600; }
+.previewMeta b { color: #59d98b; }
+.previewBody p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: #ccc;
+  margin: 0;
+  line-height: 1.45;
+}
+@media (hover:hover) and (min-width:769px) {
+  .posterCard:hover:not(:focus-visible) .posterOverlay { opacity: 0; }
+  .posterCard:hover:not(:focus-visible) .posterFrame,
+  .posterCard:hover:not(:focus-visible) img { transform: none; filter: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .titlePreview { animation: none; }
+}
+.previewActions .previewList svg { fill: currentColor; stroke: none; width: 18px; }
