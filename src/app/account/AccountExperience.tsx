@@ -182,6 +182,21 @@ function safeMediaUrl(url: string | null | undefined): string | null {
   }
 }
 
+function ResumeTitle({ item }: { item: ContinueWatchingItem }) {
+  const [logo, setLogo] = useState(item.logo_url);
+  const id = Number(item.tmdb_id ?? item.series_id ?? item.id);
+  useEffect(() => {
+    if (item.logo_url || !id) return;
+    const controller = new AbortController();
+    loadPreviewDetails(id, item.media_type === "tv" ? "tv" : "movie", controller.signal)
+      .then(details => { if (!controller.signal.aborted) setLogo(details.titleLogoUrl); })
+      .catch(() => { /* Keep the readable title when artwork is unavailable. */ });
+    return () => controller.abort();
+  }, [id, item.media_type, item.logo_url]);
+  const name = item.title.replace(/ · S\d+ E\d+$/, "");
+  return logo ? <img src={logo} alt={name} onError={() => setLogo(null)} /> : <strong>{name}</strong>;
+}
+
 function SmartPoster({
   primaryUrl,
   fallbackUrl,
@@ -2216,16 +2231,20 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         <Link href={libraryWatchHref(resume)} aria-label={`Resume ${resume.title}, ${Math.round(100 * resume.watchedSeconds / resume.estimatedDurationSeconds)}% watched`}>
                           <span className={styles.resumeArt}>
                             <SmartPoster primaryUrl={resume.backdrop_path?.startsWith("/") ? "https://image.tmdb.org/t/p/w780"+resume.backdrop_path : resume.backdrop_path} fallbackUrl={libraryPoster(resume)} title={resume.title}/>
-                            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-                              <circle cx="18" cy="18" r="16" fill="#0008" stroke="white" strokeWidth="2"/>
-                              <path d="M14 11v14l11-7z" fill="white"/>
-                            </svg>
                           </span>
                           <span className={styles.resumeCopy}>
                             <small>Continue Watching</small>
-                            <strong>{resume.title}</strong>
-                            <span className={styles.resumeTrack}><i style={{width:Math.max(1,100*resume.watchedSeconds/resume.estimatedDurationSeconds)+"%"}}/></span>
+                            <ResumeTitle key={resume.id} item={resume} />
+                            <span>
+                              {resume.episode_number && <>S{resume.season_number ?? 1} E{resume.episode_number} · </>}
+                              {Math.ceil((resume.estimatedDurationSeconds-resume.watchedSeconds)/60)} min left
+                            </span>
                           </span>
+                          <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                            <circle cx="20" cy="20" r="20" fill="white"/>
+                            <path d="M16 12v16l12-8z" fill="#111"/>
+                          </svg>
+                          <span className={styles.resumeTrack}><i style={{width:Math.max(1,100*resume.watchedSeconds/resume.estimatedDurationSeconds)+"%"}}/></span>
                         </Link>
                         <button type="button" aria-label="Dismiss Continue Watching" onClick={()=>setDismissedResume(true)}>×</button>
                       </aside>, document.body
