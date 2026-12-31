@@ -17,6 +17,7 @@ import {
   loadNewReleases,
   loadCurrentUpcomingSeries,
   loadHomepageComfortTitles,
+  loadHolidayMovies,
   loadNetflixSeries,
   loadTrendingToday,
   loadSeriesEpisodes,
@@ -372,6 +373,17 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [sortMode, setSortMode] = useState<AccountSortMode>("popular");
   const [activeSection, setActiveSection] = useState(initialSection ?? (initialSearch ? "search" : "home"));
   const [mobileNavOpen, setMobileNavOpen] = useState(true);
+  const browseSheet = useRef<HTMLDialogElement>(null);
+  const [holidayMovies, setHolidayMovies] = useState<AccountTitle[]>([]);
+  useEffect(() => {
+    if (activeSection !== "home" || holidayMovies.length) return;
+    const controller = new AbortController();
+    void loadHolidayMovies(controller.signal).then(movies => {
+      if (!controller.signal.aborted) setHolidayMovies(movies);
+    });
+    return () => controller.abort();
+  }, [activeSection, holidayMovies.length]);
+
   const [mobileDockTab, setMobileDockTab] = useState<"home" | "browse" | "search">(initialSearch ? "search" : "home");
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
@@ -1261,7 +1273,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
         : allCandidateTitles.filter((title) => !requestedMediaType || title.mediaType === requestedMediaType);
 
     const seen = new Set<string>();
-    return homepageShelves
+    const rows = homepageShelves
       .map((shelf) => {
         const titles: AccountTitle[] = [];
         const primaryTitles = activeSection === "anime" && (shelf.id === "top-ten" || shelf.id === "trending-today")
@@ -1280,7 +1292,13 @@ export default function AccountExperience({ initialSearch = "", initialSection }
         }
         return { ...shelf, titles };
       });
-  }, [activeSection, currentUpcomingSeries, genreShelves, homepageShelves, newReleases, topMovies, trendingTodayTitles]);
+    if (activeSection === "home" && holidayMovies.length) {
+      rows.splice(Math.floor(rows.length / 2), 0, {
+        id: "holiday", heading: "Countdown to Midnight", titles: holidayMovies,
+      });
+    }
+    return rows;
+  }, [activeSection, holidayMovies, currentUpcomingSeries, genreShelves, homepageShelves, newReleases, topMovies, trendingTodayTitles]);
 
   useEffect(() => {
     if (!genreShelves.length) return;
@@ -1566,6 +1584,28 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   <AccountSettingsPanel library={library} onLibraryChange={setLibrary} open={accountSettingsOpen} onClose={() => setAccountSettingsOpen(false)} />
                 </div>
               </header>
+              <dialog ref={browseSheet} className={styles.browseSheet} aria-label="Browse"
+                onClick={event => { if (event.target === browseSheet.current) browseSheet.current.close(); }}>
+                <div>
+                  <header><strong>Browse</strong><button type="button" aria-label="Close browse" onClick={() => browseSheet.current?.close()}>×</button></header>
+                  {([
+                    ["My List", "my-space", "my-space-list"],
+                    ["Continue Watching", "my-space", "my-space-continue"],
+                    ["Movies", "movies"], ["Shows", "tv"], ["Anime", "anime"], ["New & Popular", "latest"],
+                  ] as const).map(([label, section, target]) => (
+                    <button type="button" key={label} onClick={() => {
+                      browseSheet.current?.close();
+                      setSearchQuery("");
+                      if (section === "anime") chooseAnime();
+                      else chooseMedia(section === "movies" ? "movie" : section === "tv" ? "tv" : "all", section, section === "latest" ? "latest" : "popular");
+                      window.requestAnimationFrame(() => {
+                        if (target) document.getElementById(target)?.closest("section")?.scrollIntoView({ block: "start" });
+                        else window.scrollTo(0, 0);
+                      });
+                    }}>{label}<span aria-hidden="true">›</span></button>
+                  ))}
+                </div>
+              </dialog>
               <nav className={`${styles.mobileBottomDock} ${searchOpen ? styles.mobileBottomDockSearchOpen : ""}`} aria-label="Quick navigation">
                 <button type="button" className={`${mobileDockTab === "home" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => {
                   chooseMedia("all", "home");
@@ -1575,13 +1615,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
                   <span>Home</span>
                 </button>
-                <button type="button" className={`${mobileDockTab === "browse" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => {
-                  setSearchOpen(false);
-                  setSearchQuery("");
-                  if (activeSection === "search") chooseMedia("all", "home");
-                  setMobileDockTab("browse");
-                  window.requestAnimationFrame(() => document.getElementById("account-mobile-navigation")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-                }} aria-label="Browse categories" aria-current={mobileDockTab === "browse" ? "page" : undefined} aria-hidden={searchOpen} tabIndex={searchOpen ? -1 : undefined}>
+                <button type="button" className={`${mobileDockTab === "browse" ? styles.mobileDockActive : ""} ${searchOpen ? styles.mobileDockItemCollapsed : ""}`} onClick={() => browseSheet.current?.showModal()} aria-label="Browse categories" aria-haspopup="dialog" aria-hidden={searchOpen} tabIndex={searchOpen ? -1 : undefined}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" /><rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" /></svg>
                   <span>Browse</span>
                 </button>
@@ -1988,9 +2022,11 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   </section>
                   <div className={styles.homepageShelves}>
                     {visibleHomepageShelves.map((shelf) => (
-                      <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf}`} key={shelf.id} aria-labelledby={`homepage-shelf-${shelf.id}`}>
+                      <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf} ${shelf.id === "holiday" ? styles.holiday : ""}`} key={shelf.id} aria-labelledby={`homepage-shelf-${shelf.id}`}>
                         <div className={styles.accountShelfHeading}>
-                          <div><h2 id={`homepage-shelf-${shelf.id}`}>{shelf.heading}</h2></div>
+                          <div>
+                            {shelf.id === "holiday" && <span className={styles.holidayLabel}>✦ Christmas &amp; New Year</span>}
+                            <h2 id={`homepage-shelf-${shelf.id}`}>{shelf.heading}</h2></div>
                         </div>
                         <AccountShelfRail className={styles.posterRail} itemCount={shelf.titles.length || 5} label={shelf.heading}>
                           {shelf.titles.map((title, index) => (

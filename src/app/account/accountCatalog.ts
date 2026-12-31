@@ -474,6 +474,20 @@ export async function loadNetflixSeries(signal?: AbortSignal): Promise<AccountTi
     .map((item) => toAccountTitle(item, "tv"));
 }
 
+export async function loadHolidayMovies(signal: AbortSignal): Promise<AccountTitle[]> {
+  const results = await Promise.allSettled(["New Year's Eve", "Home Alone", "Christmas"].map(query =>
+    tmdb<TmdbPage>("/search/movie", { query, page: "1", include_adult: "false" }, signal)
+  ));
+  const picks = results.flatMap((result, index) => {
+    if (result.status !== "fulfilled") return [];
+    return (result.value.results ?? [])
+      .filter(item => !item.adult && item.poster_path && item.release_date && item.release_date <= currentDate())
+      .sort((a,b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+      .slice(0, [1, 2, 9][index]);
+  });
+  return Array.from(new Map(picks.map(item => [item.id, toAccountTitle(item, "movie")])).values());
+}
+
 export async function loadHomepageComfortTitles(signal: AbortSignal): Promise<{ comedy: AccountTitle[]; family: AccountTitle[] }> {
   const comedyGenre: AccountGenre = { id: "homepage-comedy", label: "Comedy", eyebrow: "", movieGenres: [35], tvGenres: [35] };
   const familyGenre: AccountGenre = { id: "homepage-family", label: "Family", eyebrow: "", movieGenres: [10751], tvGenres: [10751] };
