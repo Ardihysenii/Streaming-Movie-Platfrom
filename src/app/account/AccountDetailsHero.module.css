@@ -91,3 +91,38 @@
 .myListButton svg { fill: currentColor; }
 .myListButton[aria-pressed=true] svg { display: none; }
 .myListButton[aria-pressed=true]::after { content: "✓"; font-size: 22px; }
+
+.readMore {
+  background: none;
+  color: #eee;
+  font: 600 13px Arial,sans-serif;
+  border: none;
+  padding: 8px 0;
+}
+.mobileAbout {
+  margin: 12px var(--gutter) 0;
+  border-top: 1px solid #ffffff20;
+  padding-bottom: max(24px,env(safe-area-inset-bottom));
+  font-size: 14px;
+  color: #bbb;
+}
+.mobileAbout summary { padding: 16px 0; color: #eee; font-weight: 600; }
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(34px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dimIn { from { background-color: transparent; } }
+@media(max-width:768px) {
+  .movieOverview[data-expanded=false] { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .facts p { font-size: 13px; margin-bottom: 5px; }
+  .synopsis { gap: 8px; }
+  .playButton { border-radius: 11px; }
+  .heroButtons :is(.myListButton,.episodesButton,.sound) { border: 1px solid #ffffff66; background: #ffffff1a; }
+  .relatedMeta,.relatedCopy { display: none; }
+}
+@media(max-width:768px) and (prefers-reduced-motion:no-preference) {
+  .dialog[open] > div:first-child { animation: sheetIn .36s cubic-bezier(.18,.82,.22,1); }
+  .dialog[data-closing=true] > div:first-child { animation: sheetIn .22s ease-out reverse both; }
+  .dialog[open]::backdrop { animation: dimIn .28s ease-out; }
+  .dialog[data-closing=true]::backdrop { animation: dimIn .22s reverse both; }
+}

@@ -422,6 +422,28 @@ function useTitleHover() {
   return { card, preview, dismiss };
 }
 
+function MobileOverview({ text }: { text: string }) {
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [truncated, setTruncated] = useState(false);
+  useLayoutEffect(() => {
+    const node = paragraph.current;
+    if (!node || expanded) return;
+    const measure = () => setTruncated(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+  return (
+    <>
+      <p ref={paragraph} className={heroStyles.movieOverview} data-expanded={expanded}>{text}</p>
+      {truncated && <button type="button" className={heroStyles.readMore} aria-expanded={expanded}
+        onClick={() => setExpanded(value => !value)}>{expanded ? "Show less" : "Read more"}</button>}
+    </>
+  );
+}
+
 function AccountShelfRail({
   children,
   className,
@@ -1967,11 +1989,11 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     ) : null}
                     {featuredTitle.rating > 0 && <span>★ {featuredTitle.rating.toFixed(1)}</span>}
                   </div>
-                  {featuredTitle.overview ? <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
+                  {featuredTitle.overview ? isMobileViewport ? <MobileOverview key={featuredTitle.id} text={featuredTitle.overview} /> : <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
                 </div>
                 <div className={heroStyles.facts}>
                   {featuredTitle.cast.length > 0 && <p><span>Cast: </span>{featuredTitle.cast.slice(0,3).map(person=>person.name).join(", ")}
-                    {featuredTitle.cast.length > 3 && <button onClick={()=>document.getElementById("title-cast")?.scrollIntoView({block:"start"})}>, more</button>}</p>}
+                    {featuredTitle.cast.length > 3 && <button onClick={()=>document.getElementById("title-cast")?.scrollIntoView({block:"start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"})}>, more</button>}</p>}
                   {!!featuredTitle.genres.length && <p><span>Genres: </span>{featuredTitle.genres.join(", ")}</p>}
                   {featuredTitle.director && <p><span>{featuredTitle.mediaType==="tv"?"Creators":"Director"}: </span>{featuredTitle.director}</p>}
                 </div>
@@ -2053,6 +2075,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       hover.card(`related:${title.mediaType}:${title.id}`, title, <button
                         type="button"
                         className={styles.youMayLikeCard}
+                        aria-label={title.title}
                         onClick={() => void openCatalogTitle(title, cardGenre({
                           ...ACCOUNT_GENRES[0],
                           artworkUrl: title.backdropUrl ?? title.posterUrl,
@@ -2088,6 +2111,15 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   />
                 </div>
               ) : null}
+              {isMobileViewport ? (
+                <details className={heroStyles.mobileAbout} key={featuredTitle.id}>
+                  <summary>About {featuredTitle.title}</summary>
+                  {featuredTitle.tagline && <p>{featuredTitle.tagline}</p>}
+                  {!!featuredTitle.studios.length && <p>Production: {featuredTitle.studios.map(studio => studio.name).join(", ")}</p>}
+                  {featuredTitle.releaseDate && <p>Release date: {featuredTitle.releaseDate}</p>}
+                  <p>{featuredTitle.mediaType === "tv" ? "Series" : "Movie"}{featuredTitle.contentRating && " · " + featuredTitle.contentRating}</p>
+                </details>
+              ) : (
               <section className={heroStyles.about}>
                 <h2>About <strong>{featuredTitle.title}</strong></h2>
                 {featuredTitle.director && <p><span>{featuredTitle.mediaType==="tv"?"Creators":"Director"}: </span>{featuredTitle.director}</p>}
@@ -2096,6 +2128,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                 {!!featuredTitle.studios.length && <p><span>Production: </span>{featuredTitle.studios.map(studio=>studio.name).join(", ")}</p>}
                 {featuredTitle.contentRating && <p><span>Maturity rating: </span>{featuredTitle.contentRating}</p>}
               </section>
+              )}
             </div>
             </dialog>,
             accountHeaderPortalTarget
