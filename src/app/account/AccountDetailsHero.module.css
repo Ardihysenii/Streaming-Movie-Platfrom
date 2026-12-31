@@ -1,440 +1,93 @@
-/* Details view - matches shahflix.net details page
-   Desktop: centered 850px sheet on #181818, 594px hero with bottom vignette
-   Mobile:  211px banner, content stacked below on #000 */
-
-.detailsShell {
-  background: #181818;
-  position: relative;
-  width: 100%;
-}
-
-.hero {
-  background-color: #000;
-  background-position: center;
-  background-size: cover;
-  border-radius: 12px 12px 0 0;
-  height: 594px;
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-}
-
-/* bottom vignette: fades the backdrop into the page */
-.hero::after {
-  background: linear-gradient(
-    to top,
-    #181818 0%,
-    rgba(24, 24, 24, 0.82) 20%,
-    rgba(24, 24, 24, 0.52) 44%,
-    rgba(24, 24, 24, 0.24) 68%,
-    rgba(24, 24, 24, 0) 100%
-  );
-  bottom: 0;
-  content: "";
-  height: 226px;
-  left: 0;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-  z-index: 2;
-}
-
-.trailerFrame {
-  border: 0;
-  height: max(100%, 56.25vw);
-  left: 50%;
-  min-height: 100%;
-  min-width: 100%;
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(1.42);
-  transition: opacity 1100ms ease;
-  width: max(100%, 177.78vh);
-  z-index: 0;
-}
-
-.trailerVisible { opacity: 1; }
-
-.heroContent {
-  bottom: 32px;
-  left: 0;
-  pointer-events: none;
-  position: absolute;
-  right: 0;
-  z-index: 3;
-  padding: 0 86.4px;
-}
-
-.movieCopy {
-  color: rgba(255, 255, 255, 0.96);
-  max-width: 690px;
-  pointer-events: auto;
-}
-
-.heroMain { min-width: 0; }
-
-.heroRating {
-  color: rgba(255, 255, 255, 0.84);
-  font-size: clamp(0.68rem, 0.82vw, 0.86rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  margin: 0 0 20px;
-}
-
-.heroRating strong { color: #ffe08a; font-size: 1.1em; }
-.heroRating span { color: rgba(255, 255, 255, 0.68); }
-
-.genreEyebrow {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: clamp(0.63rem, 0.78vw, 0.82rem);
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  margin: 0 0 12px;
-  text-transform: uppercase;
-}
-
-.titleLockup {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  max-width: 100%;
-  transition: transform 720ms cubic-bezier(0.2, 0.72, 0.18, 1);
-  width: fit-content;
-}
-
-.featuredStudio {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.92);
-  display: flex;
-  margin: 0 0 7px;
-  max-width: 60%;
-  min-height: 24px;
-}
-
-.featuredStudio img {
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
-  max-height: 30px;
-  max-width: 148px;
-  object-fit: contain;
-  width: auto;
-}
-
-.featuredStudio span {
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.titleTagline {
-  color: rgba(245, 237, 213, 0.88);
-  font-size: clamp(0.68rem, 0.86vw, 0.9rem);
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  line-height: 1.4;
-  margin: 8px 0 0;
-  max-width: 100%;
-  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.72);
-  text-transform: uppercase;
-}
-
-.movieTitle {
-  color: #f5edd5;
-  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
-  font-size: clamp(3rem, 6.2vw, 7.4rem);
-  font-stretch: condensed;
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 0.88;
-  margin: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  text-shadow: 0 6px 36px rgba(0, 0, 0, 0.56);
-  text-transform: uppercase;
-}
-
-.movieTitleLogo {
-  display: block;
-  filter: drop-shadow(0 5px 24px rgba(0, 0, 0, 0.65));
-  height: auto;
-  max-height: 83px;
-  max-width: min(43vw, 400px);
-  object-fit: contain;
-  object-position: left;
-  width: auto;
-}
-
-.movieMeta {
-  align-items: center;
-  color: rgba(255, 255, 255, 0.75);
-  display: flex;
-  flex-wrap: wrap;
-  font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  gap: 12px;
-  line-height: 1.6;
-  max-width: 100%;
-}
-
-.movieMeta > span + span::before {
-  color: rgba(255, 255, 255, 0.2);
-  content: "|";
-  font-size: 0.7rem;
-  font-weight: 200;
-  margin: 0 0 0 12px;
-}
-
-.movieSummary {
-  max-height: 230px;
-  max-width: 580px;
-  overflow: hidden;
-  transition: max-height 620ms cubic-bezier(0.2, 0.72, 0.18, 1), opacity 380ms ease, transform 520ms ease, visibility 0s linear 520ms;
-}
-
-.movieOverview {
-  color: rgba(255, 255, 255, 0.85);
-  display: -webkit-box;
-  font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
-  font-size: 18.4px;
-  font-weight: 400;
-  line-height: 1.6;
-  margin: 15px 0 0;
-  max-width: 580px;
-  overflow: hidden;
-  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-/* decorative rule from the old design - not part of the shahflix details page */
-.titleRule { display: none; }
-
-.heroButtons {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 16px;
-}
-
-.playButton,
-.myListButton:global(.wishlist-toggle),
-.episodesButton {
-  align-items: center;
-  border-radius: 999px;
+.dialog {
+  position: fixed;
+  inset: 0;
   box-sizing: border-box;
-  cursor: pointer;
-  display: inline-flex;
-  font-family: "Montserrat", "Outfit", "Inter", system-ui, sans-serif;
-  font-weight: 600;
-  gap: 8px;
-  height: 40px;
-  justify-content: center;
-  min-height: 40px;
-  text-decoration: none;
-  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-}
-
-.playButton {
-  background: rgba(255, 255, 255, 0.96);
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: min(5vh,48px) 0;
   border: 0;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px rgba(255, 255, 255, 0.5);
-  color: #0b0b0b;
-  font-size: 16px;
-  min-width: 110px;
-  padding: 0 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: white;
 }
-
-.playButton:hover {
-  box-shadow: 0 0 0 1px #fff, inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
-  transform: scale(1.07);
+.dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.dialog[open] > div:first-child { animation: reveal .3s cubic-bezier(.2,.75,.3,1); transform-origin: center 25vh; }
+.dialog[data-closing=true] > div:first-child { animation: reveal .22s reverse both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+.detailsShell { position: relative; }
+.hero { position: relative; aspect-ratio: 16/9; background: #101010 center/cover; overflow: hidden; }
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#181818,transparent 46%),linear-gradient(60deg,#0009,transparent 66%);
 }
-
-.playButton:active { transform: scale(1); }
-
-.playButton svg { fill: currentColor; height: 16.8px; width: 16.8px; }
-
-.comingSoonButton,
-.comingSoonButton:hover {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.82);
-  cursor: default;
-  transform: none;
+.trailerFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; pointer-events: none; opacity: 0; transition: opacity .5s; }
+.trailerVisible { opacity: 1; }
+.heroContent { position: absolute; inset: auto var(--gutter) 9%; }
+.titleLockup { transform-origin: left bottom; transition: transform .5s; margin-bottom: 22px; }
+.compactCopy .titleLockup { transform: scale(.8); }
+.movieTitleLogo { display: block; width: 45%; max-height: 132px; object-fit: contain; object-position: left bottom; }
+.titleLockup h1 { font: 800 clamp(26px,5vw,56px)/1 Arial,sans-serif; max-width: 80%; margin: 0; text-shadow: 0 2px 12px #0009; text-wrap: balance; }
+.heroButtons { display: flex; gap: 9px; align-items: center; }
+.playButton { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 28px 0 20px; gap: 7px; font: 700 18px Arial,sans-serif; background: white; color: black; border-radius: 5px; text-decoration: none; }
+.playButton:hover { background: #ddd; }
+.playButton svg { width: 28px; height: 28px; fill: currentColor; }
+.comingSoonButton { font-size: 14px; padding: 0 10px; }
+.heroButtons :is(.myListButton,.episodesButton,.sound) {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
+  border: 2px solid #ffffff90;
+  border-radius: 50%;
+  background: #2229;
+  color: white;
+  cursor: pointer;
 }
-.comingSoonButton svg { fill: none; stroke: currentColor; }
-
-.myListButton:global(.wishlist-toggle) {
-  backdrop-filter: blur(18px) saturate(1.6);
-  background: rgba(25, 27, 32, 0.62);
-  border: 0.8px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 14px;
-  padding: 0 16px;
-  width: 110px;
+.heroButtons button:hover { border-color: white; background: #333a; }
+.heroButtons button svg { width: 22px; height: 22px; }
+.episodesButton svg,.sound svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.episodesButton span,.myListButton :global(.wishlist-button__text) { display: none; }
+.sound { margin-left: auto; }
+.synopsis { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; padding: 12px var(--gutter) 30px; }
+.movieMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #bcbcbc; }
+.rating { border: 1px solid #999; padding: 1px 6px; font-size: 14px; }
+.movieOverview { margin: 18px 0 0; font-size: 16px; line-height: 1.5; }
+.facts p,.about p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.facts span,.about span { color: #999; }
+.facts button { background: none; border: none; padding: 0; font: inherit; font-style: italic; color: inherit; cursor: pointer; }
+.facts button:hover { text-decoration: underline; }
+.about { margin: 28px var(--gutter) 0; padding: 24px 0 36px; border-top: 1px solid #444; }
+.about h2 { margin: 0 0 20px; font: 400 24px Arial,sans-serif; }
+.more { display: block; margin: 12px auto; padding: 10px 18px; color: white; background: #282828; border: 1px solid #666; border-radius: 24px; cursor: pointer; }
+.relatedMeta,.relatedCopy { margin: 0 16px 12px; color: #ccc; font: 14px/1.45 Arial,sans-serif; }
+.relatedCopy { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 20px; }
+@media(max-width:720px) {
+  .dialog { padding: 0; }
+  .hero { aspect-ratio: 1.45; }
+  .movieTitleLogo { max-height: 76px; width: 54%; }
+  .titleLockup { margin-bottom: 14px; }
+  .titleLockup h1 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .heroButtons { gap: 6px; }
+  .playButton { flex: 1; padding: 0 6px; }
+  .comingSoonButton svg { display: none; }
+  .synopsis { grid-template-columns: 1fr; gap: 14px; padding-bottom: 15px; }
+  .movieOverview { margin-top: 12px; font-size: 15px; }
+  .relatedCopy { display: none; }
+  .relatedMeta { margin: 0 10px 12px; font-size: 12px; }
 }
-
-.myListButton:global(.wishlist-toggle):hover {
-  background: rgba(35, 38, 44, 0.76);
-  border-color: transparent;
-  box-shadow: none;
-  transform: scale(1.07);
+@media(prefers-reduced-motion:reduce) {
+  .dialog[open] > div:first-child { animation: none; }
+  .titleLockup,.trailerFrame { transition: none; }
 }
-
-.myListButton:global(.wishlist-toggle):active { transform: scale(1); }
-
-.episodesButton {
-  backdrop-filter: blur(18px) saturate(1.6);
-  background: rgba(25, 27, 32, 0.62);
-  border: 0.8px solid rgba(255, 255, 255, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 14px;
-  padding: 0 16px;
-  width: 110px;
-}
-
-.episodesButton:hover { transform: scale(1.07); }
-
-.myListButton:global(.wishlist-toggle).is-saved { color: #fff; }
-
-.myListButton:global(.wishlist-toggle) :global(svg),
-.episodesButton svg { height: 12px; width: 12px; }
-
-.myListButton :global(.wishlist-button__text) {
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-.episodesButton svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 1.7;
-}
-
-.playButton:focus-visible,
-.myListButton:global(.wishlist-toggle):focus-visible,
-.episodesButton:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-
-.heroActionArea { position: relative; }
-
-/* synopsis block below the hero (shahflix details layout) */
-.synopsis {
-  padding: 8px 86.4px 0;
-}
-
-@media (min-width: 721px) {
-  .synopsis .movieSummary { max-height: none; max-width: none; }
-  .synopsis .movieMeta { color: rgba(255, 255, 255, 0.72); font-size: 14px; gap: 16px; }
-  .synopsis .movieOverview { -webkit-line-clamp: 4; max-width: 700px; }
-}
-
-.compactCopy { pointer-events: auto; }
-
-.compactCopy .titleLockup { transform: translateY(var(--idle-title-y)); }
-.compactCopy .movieSummary {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-12px);
-  pointer-events: none;
-}
-
-@media (max-width: 900px) {
-  .heroContent { padding: 0 48px; }
-  .hero { height: 520px; }
-}
-
-@media (max-width: 720px) {
-  .detailsShell { background: #000; }
-
-  /* mobile: short banner on top, copy flows below it */
-  .hero {
-    border-radius: 0;
-    height: 211px;
-    min-height: 0;
-  }
-
-  .hero::after { display: none; }
-
-  .trailerFrame {
-    height: max(100%, 56.25vw);
-    transform: translate(-50%, -50%) scale(1.55);
-    width: max(100%, 177.78vh);
-  }
-
-  .heroContent {
-    bottom: auto;
-    margin-top: 16px;
-    padding: 0 12px;
-    position: static;
-  }
-
-  .synopsis { padding: 4px 12px 0; }
-
-  .movieCopy {
-    max-width: none;
-    padding: 0;
-  }
-
-  .movieTitle { font-size: clamp(2.8rem, 11vw, 5.2rem); }
-  .movieTitleLogo { max-height: 40px; max-width: 87px; }
-  .featuredStudio { margin-bottom: 6px; min-height: 20px; }
-  .featuredStudio img { max-height: 23px; max-width: 112px; }
-  .titleTagline { font-size: 0.61rem; letter-spacing: 0.11em; margin-top: 6px; }
-
-  .movieMeta {
-    align-items: center;
-    flex-direction: row;
-    font-size: 12px;
-    gap: 12px;
-  }
-
-  .movieMeta > span + span::before { margin: 0 0 0 12px; }
-  .movieSummary { max-width: none; }
-  .movieOverview { font-size: 12.48px; line-height: 1.45; margin-top: 11px; -webkit-line-clamp: 4; }
-  .heroButtons { gap: 6px; margin-top: 14px; }
-
-  .playButton { flex: 1 1 100%; height: 42px; font-size: 15.2px; font-weight: 700; }
-  .myListButton:global(.wishlist-toggle), .episodesButton { flex: 1 1 0; width: auto; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trailerFrame, .playButton, .myListButton:global(.wishlist-toggle), .episodesButton,
-  .titleLockup, .movieSummary { transition: none; }
-}
-
-@media (min-width: 769px) {
-  .detailsShell { background: #080808; }
-  .hero { box-shadow: 0 30px 48px -20px rgba(0, 0, 0, .88); }
-  .hero::after {
-    background: linear-gradient(
-      to top,
-      #080808 0%,
-      rgba(8, 8, 8, .98) 18%,
-      rgba(8, 8, 8, .84) 38%,
-      rgba(8, 8, 8, .52) 62%,
-      rgba(8, 8, 8, .16) 84%,
-      rgba(8, 8, 8, 0) 100%
-    );
-    height: 300px;
-  }
-  .synopsis { position: relative; }
-  .synopsis::before {
-    background: linear-gradient(180deg, rgba(8, 8, 8, 0), #080808 100%);
-    content: "";
-    height: 36px;
-    left: 0;
-    pointer-events: none;
-    position: absolute;
-    right: 0;
-    top: -36px;
-    z-index: 4;
-  }
-}
+.myListButton svg { fill: currentColor; }
+.myListButton[aria-pressed=true] svg { display: none; }
+.myListButton[aria-pressed=true]::after { content: "✓"; font-size: 22px; }

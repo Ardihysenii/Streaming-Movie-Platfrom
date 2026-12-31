@@ -533,6 +533,9 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const { settings } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
+  const titleDialog = useRef<HTMLDialogElement>(null);
+  const [trailerMuted, setTrailerMuted] = useState(true);
+  const [allEpisodes, setAllEpisodes] = useState(false);
   const [titlePageClosing, setTitlePageClosing] = useState(false);
   const [youMayLike, setYouMayLike] = useState<AccountTitle[]>([]);
   const [mediaFilter, setMediaFilter] = useState<AccountMediaFilter>("all");
@@ -811,31 +814,19 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     const hero = heroViewportRef.current;
     const trailer = trailerFrameRef.current;
     if (!hero || !trailer || !trailerStarted || !featuredTitle?.trailerKey) return;
-    const episodeSection = episodeSectionRef.current;
-    let heroIsProminent = true;
-    let episodesAreVisible = false;
-    const syncTrailerPlayback = () => {
-      const command = heroIsProminent && !episodesAreVisible ? "playVideo" : "pauseVideo";
+    const observer = new IntersectionObserver(([entry]) => {
+      const command = entry.intersectionRatio >= .45 ? "playVideo" : "pauseVideo";
       trailer.contentWindow?.postMessage(
         JSON.stringify({ event: "command", func: command, args: [] }),
         "https://www.youtube-nocookie.com",
       );
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === hero) heroIsProminent = entry.intersectionRatio >= 0.55;
-        if (entry.target === episodeSection) episodesAreVisible = entry.isIntersecting && entry.intersectionRatio >= 0.03;
-      }
-      syncTrailerPlayback();
-    }, { threshold: [0, 0.03, 0.55] });
-
+    }, { threshold: .45 });
     observer.observe(hero);
-    if (episodeSection) observer.observe(episodeSection);
     return () => observer.disconnect();
   }, [featuredTitle?.id, featuredTitle?.trailerKey, trailerStarted]);
 
   useEffect(() => {
+    setAllEpisodes(false);
     if (!featuredTitle || featuredTitle.mediaType !== "tv" || episodeSeason === null) {
       setEpisodes([]);
       setLoadingEpisodes(false);
@@ -863,10 +854,11 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   useEffect(() => {
     setTrailerStarted(false);
     setTrailerVisible(false);
-    if (!featuredTitle?.trailerKey) return;
+    setTrailerMuted(true);
+    if (!featuredTitle?.trailerKey || !settings.autoplayHero) return;
     const timer = window.setTimeout(() => setTrailerStarted(true), 2600);
     return () => window.clearTimeout(timer);
-  }, [featuredTitle?.id, featuredTitle?.trailerKey]);
+  }, [featuredTitle?.id, featuredTitle?.trailerKey, settings.autoplayHero]);
 
   useEffect(() => {
     const keepAccountEntry = () => {
@@ -898,7 +890,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   }, [selectedGenre]);
 
   useEffect(() => {
-    if (!selectedGenre || !window.matchMedia("(min-width: 721px)").matches) return;
+    if (!selectedGenre) return;
     const scrollX = window.scrollX;
     const scrollY = window.scrollY;
     const previousOverflow = document.body.style.overflow;
@@ -1067,19 +1059,21 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   }, []);
 
   const closeTitlePage = useCallback(() => {
-    if (!window.matchMedia("(min-width: 721px)").matches) {
-      clearFeature();
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-      return;
-    }
-
     if (titlePageCloseTimer.current !== null) return;
     setTitlePageClosing(true);
     titlePageCloseTimer.current = window.setTimeout(() => {
       titlePageCloseTimer.current = null;
       clearFeature();
-    }, 640);
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
   }, [clearFeature]);
+
+  useLayoutEffect(() => {
+    const dialog = titleDialog.current;
+    if (!dialog || !featuredTitle || !selectedGenre) return;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    return () => dialog.close();
+  }, [featuredTitle, selectedGenre, accountHeaderPortalTarget]);
 
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
     if (titlePageCloseTimer.current !== null) {
@@ -1087,7 +1081,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
       titlePageCloseTimer.current = null;
     }
     setTitlePageClosing(false);
-    if (!window.matchMedia("(min-width: 721px)").matches) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     featureRequest.current?.abort();
     setTrailerStarted(false);
     setTrailerVisible(false);
@@ -1823,7 +1816,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                 </button>
                 <form ref={mobileDockSearchFormRef} className={`${styles.mobileDockSearchForm} ${searchOpen ? styles.mobileDockSearchFormOpen : ""}`} action="/account/search/" method="get" role="search" aria-hidden={!searchOpen}>
                   <button type="button" className={styles.mobileDockSearchBack} onClick={() => toggleAccountSearch()} aria-label="Close search" tabIndex={searchOpen ? undefined : -1}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                   </button>
                   <input
                     ref={mobileDockSearchInputRef}
@@ -1854,20 +1847,18 @@ export default function AccountExperience({ initialSearch = "", initialSection }
           ) : null}
 
           {selectedGenre && featuredTitle && accountHeaderPortalTarget ? createPortal(
-            <>
-            <div
-              className={`${styles.titleAmbient} ${titlePageClosing ? styles.titleAmbientClosing : ""}`}
-              style={featuredTitle.backdropUrl ? { backgroundImage: `linear-gradient(rgba(5,6,8,.78), rgba(5,6,8,.88)), url("${featuredTitle.backdropUrl}")` } : undefined}
-              aria-hidden="true"
-            />
-            <div className={`${styles.titlePage} ${titlePageClosing ? styles.titlePageClosing : ""}`}>
+            <dialog ref={titleDialog} aria-label={featuredTitle.title}
+              className={heroStyles.dialog} data-closing={titlePageClosing}
+              onCancel={event => { event.preventDefault(); closeTitlePage(); }}
+              onClick={event => { if (event.target === event.currentTarget) closeTitlePage(); }}>
+            <div className={styles.titlePage}>
               <button
                 type="button"
                 className={styles.titleBackButton}
                 aria-label="Back to browsing"
                 onClick={closeTitlePage}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
               <div
                 className={heroStyles.detailsShell}
@@ -1899,17 +1890,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   <section className={`${heroStyles.movieCopy} ${heroCompact ? heroStyles.compactCopy : ""}`} aria-label={`${featuredTitle.title} details`}>
                     <div className={heroStyles.heroMain}>
                     <div className={heroStyles.titleLockup} ref={titleLockupRef}>
-                      {featuredTitle.studios[0] ? (
-                        <div className={heroStyles.featuredStudio} aria-label={`Studio: ${featuredTitle.studios[0].name}`}>
-                          {featuredTitle.studios[0].logoUrl ? (
-                            <img src={featuredTitle.studios[0].logoUrl} alt={featuredTitle.studios[0].name} />
-                          ) : (
-                            <span>{featuredTitle.studios[0].name}</span>
-                          )}
-                        </div>
-                      ) : null}
-                      {featuredTitle.titleLogoUrl ? <img className={heroStyles.movieTitleLogo} src={featuredTitle.titleLogoUrl} alt={featuredTitle.title} /> : null}
-                      {featuredTitle.tagline ? <p className={heroStyles.titleTagline}>{featuredTitle.tagline}</p> : null}
+                      {featuredTitle.titleLogoUrl ? <img className={heroStyles.movieTitleLogo} src={featuredTitle.titleLogoUrl} alt={featuredTitle.title} /> : <h1>{featuredTitle.title}</h1>}
                     </div>
                     <div className={heroStyles.titleRule} aria-hidden="true" />
                     </div>
@@ -1937,7 +1918,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       {featuredTitle.mediaType === "tv" ? (
                         <button
                           type="button"
-                          className={heroStyles.episodesButton}
+                          className={heroStyles.episodesButton} title="Episodes" aria-label="Episodes"
                           aria-controls="account-series-episodes"
                           onClick={() => {
                             clearHeroIdleTimer();
@@ -1952,6 +1933,22 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                           <span>Episodes</span>
                         </button>
                       ) : null}
+                      {featuredTitle.trailerKey && (
+                        <button type="button" className={heroStyles.sound}
+                          aria-label={!trailerStarted ? "Play trailer" : trailerMuted ? "Unmute trailer" : "Mute trailer"}
+                          onClick={() => {
+                            if (!trailerStarted) { setTrailerStarted(true); return; }
+                            trailerFrameRef.current?.contentWindow?.postMessage(JSON.stringify({
+                              event:"command", func:trailerMuted ? "unMute" : "mute", args:[]
+                            }), "https://www.youtube-nocookie.com");
+                            setTrailerMuted(!trailerMuted);
+                          }}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={!trailerStarted ? "M6 3v18l14-9z" : "M3 9h4l5-5v16l-5-5H3z"}/>
+                            {trailerStarted && <path d={trailerMuted ? "m16 9 6 6m0-6-6 6" : "M16 8q4 4 0 8M19 5q7 7 0 14"}/>}
+                          </svg>
+                        </button>
+                      )}
                     </div>
                     </div>
                   </section>
@@ -1962,15 +1959,21 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                 <div className={heroStyles.movieSummary}>
                   <div className={heroStyles.movieMeta} aria-label="Title information">
                     {featuredTitle.year ? <span>{featuredTitle.year}</span> : null}
-                    {featuredTitle.contentRating ? <span>{featuredTitle.contentRating}</span> : null}
+                    {featuredTitle.contentRating ? <span className={heroStyles.rating}>{featuredTitle.contentRating}</span> : null}
                     {featuredTitle.mediaType === "tv" && featuredTitle.seasons?.length ? (
                       <span>{featuredTitle.seasons.length} {featuredTitle.seasons.length === 1 ? "Season" : "Seasons"}</span>
                     ) : featuredTitle.runtimeMinutes ? (
                       <span>{Math.floor(featuredTitle.runtimeMinutes / 60)}h {String(featuredTitle.runtimeMinutes % 60).padStart(2, "0")}m</span>
                     ) : null}
-                    {featuredTitle.genres.length ? <span>{featuredTitle.genres.slice(0, 2).join(" | ")}</span> : null}
+                    {featuredTitle.rating > 0 && <span>★ {featuredTitle.rating.toFixed(1)}</span>}
                   </div>
                   {featuredTitle.overview ? <p className={heroStyles.movieOverview}>{featuredTitle.overview}</p> : null}
+                </div>
+                <div className={heroStyles.facts}>
+                  {featuredTitle.cast.length > 0 && <p><span>Cast: </span>{featuredTitle.cast.slice(0,3).map(person=>person.name).join(", ")}
+                    {featuredTitle.cast.length > 3 && <button onClick={()=>document.getElementById("title-cast")?.scrollIntoView({block:"start"})}>, more</button>}</p>}
+                  {!!featuredTitle.genres.length && <p><span>Genres: </span>{featuredTitle.genres.join(", ")}</p>}
+                  {featuredTitle.director && <p><span>{featuredTitle.mediaType==="tv"?"Creators":"Director"}: </span>{featuredTitle.director}</p>}
                 </div>
               </div>
 
@@ -1982,9 +1985,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   aria-labelledby="account-series-episodes-title"
                 >
                   <header className={styles.episodesHeader}>
-                    <h2 id="account-series-episodes-title">
-                      {featuredTitle.seasons?.find((season) => season.seasonNumber === episodeSeason)?.name ?? `Season ${episodeSeason ?? 1}`}
-                    </h2>
+                    <h2 id="account-series-episodes-title">Episodes</h2>
                     {featuredTitle.seasons?.length ? (
                       <details className={styles.episodesSeasonPicker}>
                         <summary aria-label="Choose season">
@@ -2015,14 +2016,14 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     {loadingEpisodes ? <p className={styles.episodesMessage}>Loading episodes…</p> : null}
                     {!loadingEpisodes && episodeError ? <p className={styles.episodesMessage}>{episodeError}</p> : null}
                     {!loadingEpisodes && !episodeError && episodes.length === 0 ? <p className={styles.episodesMessage}>No episodes are available for this season.</p> : null}
-                    {!loadingEpisodes && !episodeError ? episodes.map((episode) => (
+                    {!loadingEpisodes && !episodeError ? episodes.slice(0, allEpisodes ? episodes.length : 10).map((episode) => (
                       <Link
                         className={styles.episodeCard}
                         href={watchHref(featuredTitle, episodeSeason ?? 1, episode.episodeNumber)}
                         key={episode.id}
                         aria-label={`Play season ${episodeSeason ?? 1}, episode ${episode.episodeNumber}: ${episode.name}`}
                       >
-                        <span className={styles.episodeNumber}>{episode.episodeNumber}.</span>
+                        <span className={styles.episodeNumber}>{episode.episodeNumber}</span>
                         {episode.stillUrl ? (
                           <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
                         ) : (
@@ -2035,14 +2036,17 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                       </Link>
                     )) : null}
                   </div>
+                  {!loadingEpisodes && episodes.length > 10 && <button className={heroStyles.more} aria-expanded={allEpisodes} onClick={()=>setAllEpisodes(!allEpisodes)}>
+                    {allEpisodes ? "Show fewer episodes" : `Show all ${episodes.length} episodes`}
+                  </button>}
                 </section>
               ) : null}
 
               {youMayLike.length ? (
                 <section className={`inner-page-content ${styles.youMayLikeSection}`} aria-labelledby="account-you-may-like-title">
                   <header className={styles.youMayLikeHeader}>
-                    <h2 id="account-you-may-like-title">You may like</h2>
-                    <p className={styles.youMayLikeSubtitle}>More titles like this one</p>
+                    <h2 id="account-you-may-like-title">More Like This</h2>
+
                   </header>
                   <AccountShelfRail className={styles.youMayLikeRail} itemCount={youMayLike.length} label="You may like">
                     {youMayLike.map((title) => (
@@ -2057,9 +2061,11 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         }))}
                       >
                         <span className={styles.youMayLikeFrame}>
-                          <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} />
+                          <SmartPoster primaryUrl={title.backdropUrl} fallbackUrl={title.posterUrl} title={title.title} />
                         </span>
                         <span className={styles.youMayLikeCaption}>{title.title}</span>
+                        <span className={heroStyles.relatedMeta}>{title.year} · {title.mediaType==="tv"?"Series":"Movie"}</span>
+                        <span className={heroStyles.relatedCopy}>{title.overview}</span>
                       </button>, expanded)
                     ))}
                   </AccountShelfRail>
@@ -2067,7 +2073,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
               ) : null}
 
               {featuredTitle.cast.length ? (
-                <div className={`inner-page-content ${styles.accountCredits}`}>
+                <div id="title-cast" className={`inner-page-content ${styles.accountCredits}`}>
                   <Credits
                     CastRail={AccountShelfRail}
                     cast={featuredTitle.cast.map((person) => ({
@@ -2082,8 +2088,16 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   />
                 </div>
               ) : null}
+              <section className={heroStyles.about}>
+                <h2>About <strong>{featuredTitle.title}</strong></h2>
+                {featuredTitle.director && <p><span>{featuredTitle.mediaType==="tv"?"Creators":"Director"}: </span>{featuredTitle.director}</p>}
+                {!!featuredTitle.cast.length && <p><span>Cast: </span>{featuredTitle.cast.map(person=>person.name).join(", ")}</p>}
+                {!!featuredTitle.genres.length && <p><span>Genres: </span>{featuredTitle.genres.join(", ")}</p>}
+                {!!featuredTitle.studios.length && <p><span>Production: </span>{featuredTitle.studios.map(studio=>studio.name).join(", ")}</p>}
+                {featuredTitle.contentRating && <p><span>Maturity rating: </span>{featuredTitle.contentRating}</p>}
+              </section>
             </div>
-            </>,
+            </dialog>,
             accountHeaderPortalTarget
           ) : selectedGenre ? (
             <div className={styles.loadingPanel} aria-live="polite">

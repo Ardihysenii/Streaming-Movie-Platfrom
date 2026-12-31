@@ -4613,3 +4613,67 @@
   .hoverTrailer[data-playing=true],.previewArt strong { transition: none; }
 }
 .previewActions .previewList svg { fill: currentColor; stroke: none; width: 18px; }
+
+/* Title details share one scroll surface inside the modal. */
+.titlePage.titlePage {
+  --gutter: clamp(18px,4vw,48px);
+  position: relative;
+  inset: auto;
+  margin: 0 auto;
+  width: min(850px,94vw);
+  padding: 0;
+  overflow: clip;
+  background: #181818;
+  border-radius: 10px;
+  box-shadow: 0 12px 48px #0009;
+  z-index: auto;
+  font: 16px/1.4 "Helvetica Neue",Arial,sans-serif;
+}
+.titlePage .titleBackButton { position: absolute; top: 16px; right: 16px; left: auto; background: #181818; box-shadow: none; }
+.titlePage :is(.episodesSection,.youMayLikeSection,.accountCredits) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 16px var(--gutter);
+  background: transparent;
+}
+.titlePage .episodesHeader { grid-template-columns: minmax(0,1fr) auto; margin-bottom: 14px; }
+.titlePage :is(.episodesHeader,.youMayLikeHeader) h2 { font: 700 24px/1.3 Arial,sans-serif; margin: 0; }
+.titlePage .episodesSeasonPicker { grid-column: 2; justify-self: end; }
+.titlePage .episodesSeasonPicker summary { max-width: min(190px,46vw); min-width: 0; border-radius: 4px; background: #242424; border: 1px solid #555; }
+.titlePage .episodesSeasonPicker summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titlePage .episodesSeasonMenu { right: 0; left: auto; transform: none; }
+.titlePage .episodesList { max-height: none; height: auto; overflow: visible; gap: 0; padding: 0; }
+.titlePage .episodeCard {
+  flex: auto;
+  height: auto;
+  grid-template-columns: 32px 134px minmax(0,1fr);
+  padding: 20px 12px;
+  gap: 16px;
+  border: none;
+  border-bottom: 1px solid #444;
+  border-radius: 0;
+  background: transparent;
+}
+.titlePage .episodeCard:is(:hover,:focus-visible) { background: #303030; }
+.titlePage .episodeDetails strong { font-size: 16px; }
+.titlePage .episodeOverview { font-size: 14px; line-height: 1.4; color: #ccc; }
+.titlePage .youMayLikeRail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; overflow: visible; }
+.titlePage .youMayLikeCard { display: flex; flex-direction: column; width: 100%; height: 100%; background: #2f2f2f; border-radius: 5px; overflow: hidden; }
+.titlePage .youMayLikeFrame { aspect-ratio: 16/9; width: 100%; border-radius: 0; }
+.titlePage .youMayLikeCaption { margin: 8px 16px 0; max-width: calc(100% - 32px); font-size: 16px; }
+.expandableCard[popover] .youMayLikeCard > span:not(.youMayLikeFrame) { display: none; }
+@media(max-width:720px) {
+  .titlePage.titlePage { width: 100%; min-height: 100dvh; border-radius: 0; }
+  .titlePage .youMayLikeRail { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .titlePage .youMayLikeCaption { margin: 4px 10px 0; max-width: calc(100% - 20px); font-size: 14px; }
+  .titlePage .episodeCard { grid-template-columns: 18px 28% minmax(0,1fr); padding: 14px 0; gap: 8px; }
+  .titlePage .episodeNumber { font-size: 16px; }
+  .titlePage .episodeDetails strong { font-size: 14px; }
+  .titlePage .episodeOverview { font-size: 12px; -webkit-line-clamp: 3; }
+}
+.titlePage .episodesSeasonPicker summary span { font: 600 16px/1.3 Arial,sans-serif; }
+.titlePage .episodeOverview { font-weight: 400; }
+@media(max-width:720px) {
+  .titlePage .episodesSeasonPicker summary span { font-size: 14px; }
+}
