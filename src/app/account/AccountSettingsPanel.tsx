@@ -251,7 +251,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
             <p>Your profile and photo stay in this browser. Choose an image up to 2 MB.</p>
           </div>}
           {page===1&&<div className={s.card}>{toggle("Autoplay video","Start playback when you open a title on supported players.","autoplayPlayer")}
-            {toggle("Autoplay previews","Play trailers on the desktop homepage.","autoplayHero")}
+            {toggle("Autoplay previews","Play trailers on the desktop homepage and when hovering over titles.","autoplayHero")}
             <label className={s.interval}>Mobile spotlight rotation<select value={settings.heroInterval} onChange={e=>updateSettings({heroInterval:Number(e.target.value)})}>
               {[4,6,8,10,12].map(n=><option key={n} value={n}>{n} seconds</option>)}
             </select></label></div>}

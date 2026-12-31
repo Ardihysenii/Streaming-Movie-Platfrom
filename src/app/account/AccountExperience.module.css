@@ -4478,8 +4478,15 @@
   @keyframes browseRise { from { opacity: 0; transform: translateY(24px); } }
 }
 
-.titlePreview {
+.hoverSlot { min-width: 0; scroll-snap-align: start; }
+.expandableCard > :is(.posterCard,.youMayLikeCard) { display: block; width: 100%; scroll-snap-align: none; }
+.expandableCard[popover] {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
   z-index: 10020;
   background: #181818;
   color: white;
@@ -4487,28 +4494,47 @@
   overflow: hidden;
   box-shadow: 0 12px 42px #000c, 0 2px 8px #0008;
   font: 500 14px/1.4 Montserrat, Arial, sans-serif;
-  animation: previewExpand .24s cubic-bezier(.2,.75,.25,1);
 }
-@keyframes previewExpand {
-  from { opacity: .25; transform: scale(.78); }
-  to { opacity: 1; transform: scale(1); }
-}
-.previewArt {
-  position: relative;
+.expandableCard[popover] > :is(.posterCard,.youMayLikeCard) {
   display: block;
+  aspect-ratio: 16/9;
+  position: relative;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+.expandableCard[popover] :is(.posterFrame,.youMayLikeFrame) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.expandableCard[popover] :is(.posterCaption,.youMayLikeCaption,.posterOverlay,.homepageTopTenBadge) { display: none; }
+.previewArt {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   aspect-ratio: 16/9;
-  border: none;
-  background: #242424;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
+  overflow: hidden;
 }
-.previewArt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.previewArt > img,.hoverTrailer,.hoverTrailer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+.hoverTrailer { opacity: 0; transition: opacity .35s; }
+.hoverTrailer[data-playing=true] { opacity: 1; }
 .previewArt strong {
   position: absolute;
   inset: auto 0 0;
-  padding: 46px 18px 10px;
+  padding: 42px 18px 10px;
   color: white;
   font: 750 22px/1.2 Montserrat, Arial, sans-serif;
   letter-spacing: -.04em;
@@ -4518,6 +4544,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.previewArt .previewLogo {
+  display: block;
+  max-width: 68%;
+  max-height: 65px;
+  width: auto;
+  height: auto;
+  filter: drop-shadow(0 2px 4px #0009);
+  transition: max-height .3s;
+}
+.hoverTrailer[data-playing=true] + strong .previewLogo { max-height: 40px; }
 .previewBody { padding: 6px 18px 18px; }
 .previewActions, .previewMeta { display: flex; align-items: center; gap: 9px; }
 .previewActions :is(a,button) {
@@ -4560,6 +4596,6 @@
   .posterCard:hover:not(:focus-visible) img { transform: none; filter: none; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .titlePreview { animation: none; }
+  .hoverTrailer,.previewArt .previewLogo { transition: none; }
 }
 .previewActions .previewList svg { fill: currentColor; stroke: none; width: 18px; }

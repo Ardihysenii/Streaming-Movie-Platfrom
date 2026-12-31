@@ -645,6 +645,10 @@ export async function loadGenreTitle(
   return loadTitleDetails(candidate, signal);
 }
 
+export function loadPreviewDetails(id: number, type: "movie" | "tv", signal: AbortSignal) {
+  return loadTitleDetails(toAccountTitle({ id }, type), signal);
+}
+
 export async function loadTitleDetails(title: AccountTitle, signal?: AbortSignal): Promise<AccountTitle> {
   const details = await tmdb<TmdbDetails>(
     "/" + title.mediaType + "/" + title.id,
