@@ -1559,7 +1559,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                   <button type="button" className={styles.headerAccountButton} onClick={() => setAccountSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
                   </button>
-                  <AccountSettingsPanel open={accountSettingsOpen} onClose={() => setAccountSettingsOpen(false)} />
+                  <AccountSettingsPanel library={library} onLibraryChange={setLibrary} open={accountSettingsOpen} onClose={() => setAccountSettingsOpen(false)} />
                 </div>
               </header>
               <nav className={`${styles.mobileBottomDock} ${searchOpen ? styles.mobileBottomDockSearchOpen : ""}`} aria-label="Quick navigation">
