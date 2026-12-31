@@ -20,7 +20,32 @@ const blank = { firstName:"", lastName:"", displayName:"", country:"", birthDate
 type Library = Pick<AccountLibrary,"continueWatching"|"wishlist">;
 type User = {id:string; email:string};
 type Props = {viewer?:User; library:Library; onLibraryChange:(next:Library)=>void};
-const colors = ["#db1525","#0968b3","#009783","#773cb5","#bd5a12"];
+const tiles = [
+  "linear-gradient(160deg, #1699ed, #0668c2)",
+  "linear-gradient(160deg, #ffcf38, #f29909)",
+  "linear-gradient(160deg, #6dc74a, #288936)",
+  "linear-gradient(160deg, #fa4741, #bf151e)",
+  "linear-gradient(160deg, #11676d, #07353e)",
+];
+
+function profileKey(owner: string | undefined, id: string) {
+  return "midsnack:account-profile:v2:" + owner + (id === "main" ? "" : ":" + id);
+}
+
+function ProfileAvatar({ index, photo, large = false }: { index: number; photo?: string; large?: boolean }) {
+  const size = large ? 68 : 36;
+  return (
+    <span className={large ? s.avatar : s.thumb} style={{ background: tiles[index] }} aria-hidden="true">
+      {photo ? <Image width={size} height={size} unoptimized src={photo} alt="" /> : (
+        <svg viewBox="0 0 100 100" width="100%" height="100%" fill="white">
+          <circle cx="26" cy="36" r="4.4" />
+          <circle cx="74" cy="36" r="4.4" />
+          <path d="M29 61 Q50 78 74 58" fill="none" stroke="white" strokeWidth="5" strokeLinecap="round" />
+        </svg>
+      )}
+    </span>
+  );
+}
 
 function Icon({path}:{path:string}) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path}/></svg>;
@@ -28,7 +53,7 @@ function Icon({path}:{path:string}) {
 
 export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
   const { current, profiles, select, change, flush } = useProfile();
-  const key = "midsnack:account-profile:v2:" + viewer?.id + (current.id==="main"?"":":"+current.id);
+  const key = profileKey(viewer?.id, current.id);
   const [adding,setAdding] = useState(false);
   const [newName,setNewName] = useState("");
   const [removeProfile,setRemoveProfile] = useState("");
@@ -39,17 +64,23 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
   const menu=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const delay=useRef<number|undefined>(undefined);
-  const [identity,setIdentity]=useState(blank);
-  useEffect(()=>{
-    if(!viewer)return;
-    const refresh=()=>{
-      try { setIdentity({...blank,...JSON.parse(localStorage.getItem(key)||"{}")}); }
-      catch { setIdentity(blank); }
-    };
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!viewer) return;
+    function refresh() {
+      const next: Record<string, string> = {};
+      for (const { id } of profiles) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(profileKey(viewer?.id, id)) || "{}");
+          if (typeof saved?.avatar === "string") next[id] = saved.avatar;
+        } catch { /* Use the default tile for unreadable local data. */ }
+      }
+      setPhotos(next);
+    }
     refresh();
-    window.addEventListener("storage",refresh);
-    return ()=>window.removeEventListener("storage",refresh);
-  },[viewer,key]);
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [viewer, profiles]);
   useEffect(()=>{
     function outside(e:PointerEvent){
       if(!menu.current?.contains(e.target as Node))setExpanded(false);
@@ -63,7 +94,9 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
     setEntry(index);
   }
   const viewerName=current.name;
-  const avatar=<span className={s.thumb} style={{background:colors[profiles.indexOf(current)]}}>{identity.avatar?<Image width={36} height={36} unoptimized src={identity.avatar} alt=""/>:viewerName[0].toUpperCase()}</span>;
+  const currentIndex = profiles.indexOf(current);
+  const avatar = <ProfileAvatar index={currentIndex} photo={photos[current.id]} />;
+
 
   const {settings,updateSettings} = useNovaSettings();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -105,7 +138,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
         setUser(viewer);
         const value={...blank,...JSON.parse(localStorage.getItem(key) || "{}"),displayName:current.name};
         setAdding(false);setRemoveProfile("");setNewName("");
-        setSaved(value);setIdentity(value);setProfile(value);if(initial===7)setConfirm("logout");
+        setSaved(value);setProfile(value);if(initial===7)setConfirm("logout");
       } catch(reason){if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:"Could not load profile.");}
       finally{if(!abort.signal.aborted)setLoading(false);}
     }
@@ -138,7 +171,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       setBusy(true);
       if (next.displayName !== current.name) await change("rename",current.id,next.displayName);
       localStorage.setItem(key,JSON.stringify(next));
-      setProfile(next);setSaved(next);setIdentity(next);setError("");setMessage("Profile saved.");
+      setProfile(next);setSaved(next);setPhotos(old => ({ ...old, [current.id]: next.avatar }));setError("");setMessage("Profile saved.");
     }catch(reason){setError(reason instanceof Error?reason.message:"Could not save profile.");}
     finally{setBusy(false);}
   }
@@ -189,7 +222,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
     try {
       if(action==="switch") { await select(id); return; }
       await change(action,id,newName.trim());
-      if(action==="delete") localStorage.removeItem("midsnack:account-profile:v2:"+viewer?.id+":"+id);
+      if(action==="delete") localStorage.removeItem(profileKey(viewer?.id,id));
       setAdding(false);setRemoveProfile("");setNewName("");
     } catch(reason) {
       const msg=reason instanceof Error ? reason.message : "Unable to update profile.";
@@ -225,7 +258,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       </button>
       {expanded&&<div className={s.dropdown}>
         {profiles.map((p,i)=><button key={p.id} disabled={busy} onClick={()=>p.id===current.id?launch(0):void manage("switch",p.id)}>
-          {p.id===current.id?avatar:<span className={s.thumb} style={{background:colors[i]}}>{p.name[0].toUpperCase()}</span>}
+          <ProfileAvatar index={i} photo={photos[p.id]} />
           <strong>{p.name}</strong>{p.id===current.id?" ✓":""}
         </button>)}
         {switchError && <p role="alert">{switchError}</p>}
@@ -250,7 +283,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
           {(page===5||page===0)&&<div className={s.profileBox}>
             <h4>Profiles · {profiles.length} of 5</h4>
             {profiles.map((p,i)=><div className={s.profileRow} key={p.id}>
-              <span className={s.thumb} style={{background:colors[i]}}>{p.name[0].toUpperCase()}</span>
+              <ProfileAvatar index={i} photo={photos[p.id]} />
               <div><strong>{p.name}</strong><small>{p.id===current.id?"Current profile":p.id==="main"?"Primary profile":"Viewing profile"}</small></div>
               {p.id===current.id ? <button type="button" onClick={()=>{navigate(0);requestAnimationFrame(()=>content.current?.querySelector<HTMLInputElement>('[autocomplete="nickname"]')?.focus());}}>Edit</button> :
               <button type="button" disabled={busy||dirty} onClick={()=>void manage("switch",p.id)}>Switch</button>}
@@ -287,7 +320,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
           </div>}
           {page===0&&user&&<div onChange={()=>{setMessage("");setError("");}}>
             <div className={s.identity}>
-              <div className={s.avatar}>{profile.avatar?<Image width={68} height={68} unoptimized src={profile.avatar} alt="Profile"/>:name[0].toUpperCase()}</div>
+              <ProfileAvatar index={currentIndex} photo={profile.avatar} large />
               <div><strong>{name}</strong><small>{user.email}</small>
                 <input hidden ref={upload} type="file" accept="image/*" onChange={e=>{void photo(e.target.files?.[0]);e.target.value="";}}/>
                 <button type="button" onClick={()=>upload.current?.click()} disabled={busy}>Change photo</button>
