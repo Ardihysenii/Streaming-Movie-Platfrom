@@ -57,7 +57,7 @@
 .episodesButton svg,.sound svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .episodesButton span,.myListButton :global(.wishlist-button__text) { display: none; }
 .sound { margin-left: auto; }
-.synopsis { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; padding: 12px var(--gutter) 30px; }
+.synopsis { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; padding: 12px var(--gutter) 0; }
 .movieMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #bcbcbc; }
 .rating { border: 1px solid #999; padding: 1px 6px; font-size: 14px; }
 .movieOverview { margin: 18px 0 0; font-size: 16px; line-height: 1.5; }
@@ -65,11 +65,9 @@
 .facts span,.about span { color: #999; }
 .facts button { background: none; border: none; padding: 0; font: inherit; font-style: italic; color: inherit; cursor: pointer; }
 .facts button:hover { text-decoration: underline; }
-.about { margin: 28px var(--gutter) 0; padding: 24px 0 36px; border-top: 1px solid #444; }
+.about { margin: var(--section-gap) var(--gutter) 0; padding-bottom: 36px; }
 .about h2 { margin: 0 0 20px; font: 400 24px Arial,sans-serif; }
 .more { display: block; margin: 12px auto; padding: 10px 18px; color: white; background: #282828; border: 1px solid #666; border-radius: 24px; cursor: pointer; }
-.relatedMeta,.relatedCopy { margin: 0 16px 12px; color: #ccc; font: 14px/1.45 Arial,sans-serif; }
-.relatedCopy { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 20px; }
 @media(max-width:720px) {
   .dialog { padding: 0; }
   .hero { aspect-ratio: 1.45; }
@@ -79,10 +77,8 @@
   .heroButtons { gap: 6px; }
   .playButton { flex: 1; padding: 0 6px; }
   .comingSoonButton svg { display: none; }
-  .synopsis { grid-template-columns: 1fr; gap: 14px; padding-bottom: 15px; }
+  .synopsis { grid-template-columns: 1fr; gap: 14px;  }
   .movieOverview { margin-top: 12px; font-size: 15px; }
-  .relatedCopy { display: none; }
-  .relatedMeta { margin: 0 10px 12px; font-size: 12px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .dialog[open] > div:first-child { animation: none; }
@@ -100,13 +96,13 @@
   padding: 8px 0;
 }
 .mobileAbout {
-  margin: 12px var(--gutter) 0;
-  border-top: 1px solid #ffffff20;
+  margin: var(--section-gap) var(--gutter) 0;
+
   padding-bottom: max(24px,env(safe-area-inset-bottom));
   font-size: 14px;
   color: #bbb;
 }
-.mobileAbout summary { padding: 16px 0; color: #eee; font-weight: 600; }
+.mobileAbout summary { padding: 0 0 16px; color: #eee; font-weight: 600; }
 @keyframes sheetIn {
   from { opacity: 0; transform: translateY(34px); }
   to { opacity: 1; transform: translateY(0); }
@@ -118,7 +114,6 @@
   .synopsis { gap: 8px; }
   .playButton { border-radius: 11px; }
   .heroButtons :is(.myListButton,.episodesButton,.sound) { border: 1px solid #ffffff66; background: #ffffff1a; }
-  .relatedMeta,.relatedCopy { display: none; }
 }
 @media(max-width:768px) and (prefers-reduced-motion:no-preference) {
   .dialog[open] > div:first-child { animation: sheetIn .36s cubic-bezier(.18,.82,.22,1); }
@@ -126,3 +121,6 @@
   .dialog[open]::backdrop { animation: dimIn .28s ease-out; }
   .dialog[data-closing=true]::backdrop { animation: dimIn .22s reverse both; }
 }
+
+.facts p:last-child,.readMore,.more { margin-bottom: 0; }
+.readMore { padding-bottom: 0; }

@@ -4616,6 +4616,9 @@
 
 /* Title details share one scroll surface inside the modal. */
 .titlePage.titlePage {
+  --section-gap: 24px;
+  --tile-width: 154px;
+  --tile-gap: 14px;
   --gutter: clamp(18px,4vw,48px);
   position: relative;
   inset: auto;
@@ -4633,8 +4636,8 @@
 .titlePage :is(.episodesSection,.youMayLikeSection,.accountCredits) {
   box-sizing: border-box;
   width: 100%;
-  margin: 0;
-  padding: 16px var(--gutter);
+  margin: var(--section-gap) auto 0;
+  padding: 0 var(--gutter);
   background: transparent;
 }
 .titlePage .episodesHeader { grid-template-columns: minmax(0,1fr) auto; margin-bottom: 14px; }
@@ -4658,15 +4661,8 @@
 .titlePage .episodeCard:is(:hover,:focus-visible) { background: #303030; }
 .titlePage .episodeDetails strong { font-size: 16px; }
 .titlePage .episodeOverview { font-size: 14px; line-height: 1.4; color: #ccc; }
-.titlePage .youMayLikeRail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; overflow: visible; }
-.titlePage .youMayLikeCard { display: flex; flex-direction: column; width: 100%; height: 100%; background: #2f2f2f; border-radius: 5px; overflow: hidden; }
-.titlePage .youMayLikeFrame { aspect-ratio: 16/9; width: 100%; border-radius: 0; }
-.titlePage .youMayLikeCaption { margin: 8px 16px 0; max-width: calc(100% - 32px); font-size: 16px; }
-.expandableCard[popover] .youMayLikeCard > span:not(.youMayLikeFrame) { display: none; }
 @media(max-width:720px) {
   .titlePage.titlePage { width: 100%; min-height: 100dvh; border-radius: 0; }
-  .titlePage .youMayLikeRail { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-  .titlePage .youMayLikeCaption { margin: 4px 10px 0; max-width: calc(100% - 20px); font-size: 14px; }
   .titlePage .episodeCard { grid-template-columns: 18px 28% minmax(0,1fr); padding: 14px 0; gap: 8px; }
   .titlePage .episodeNumber { font-size: 16px; }
   .titlePage .episodeDetails strong { font-size: 14px; }
@@ -4679,26 +4675,8 @@
 }
 
 @media(max-width:768px) {
-  .titlePage .youMayLikeRail {
-    display: flex;
-    overflow-x: auto;
-    gap: 10px;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    padding: 0;
-  }
-  .titlePage .youMayLikeRail > * { flex: 0 0 min(38vw,152px); scroll-snap-align: start; }
-  .titlePage .youMayLikeCard { background: none; gap: 6px; border-radius: 10px; }
-  .titlePage .youMayLikeFrame { border-radius: 10px; }
-  .titlePage .youMayLikeCaption { margin: 0 2px; max-width: calc(100% - 4px); font-size: 12px; color: #ddd; }
   .titlePage :is(.episodesHeader,.youMayLikeHeader) h2,
   .titlePage .accountCredits :global(.credits-heading h2) { font-size: 19px; letter-spacing: -.3px; }
-  .titlePage .accountCredits :global(.credit-cast) { display: flex; overflow-x: auto; gap: 12px; scrollbar-width: none; }
-  .titlePage .accountCredits :global(.credit-person) { flex: 0 0 76px; min-width: 0; text-align: center; }
-  .titlePage .accountCredits :global(.credit-person .credit-portrait) { width: 64px; height: 64px; margin: auto; border-radius: 50%; overflow: hidden; }
-  .titlePage .accountCredits :global(.credit-portrait img) { object-fit: cover; object-position: center 25%; width: 100%; height: 100%; }
-  .titlePage .accountCredits :global(.credit-person h3) { font: 500 12px/1.25 Arial,sans-serif; white-space: normal; }
-  .titlePage .accountCredits :global(.credit-person p) { display: none; }
   .titlePage .episodeOverview { -webkit-line-clamp: 2; }
   .titlePage .episodesSeasonPicker summary,.titlePage .episodeStill { border-radius: 9px; }
   .titlePage :is(a,button,summary) { -webkit-tap-highlight-color: transparent; }
@@ -4707,7 +4685,16 @@
   .titlePage :is(a,button,summary) { transition: scale .2s ease,opacity .2s ease,background-color .2s ease; }
   .titlePage :is(a,button,summary):active { scale: .96; opacity: .78; transition-duration: .09s; }
 }
-@media(max-width:768px) {
-  .titlePage .accountCredits :global(.credits-section--shahflix .credits-subtitle) { display: none; }
-  .titlePage .accountCredits :global(.credits-section--shahflix) { padding-inline: 0; }
+
+.titlePage .accountCredits :global(.credits-section--shahflix) { padding: 0; margin: 0; }
+.titlePage .accountCredits :global(.credits-layout--shahflix .credit-cast),
+.titlePage .youMayLikeRail { gap: var(--tile-gap); padding: 0; }
+.titlePage .accountCredits :global(.credits-layout--shahflix .credit-person) { flex: 0 0 var(--tile-width); }
+.titlePage .youMayLikeHeader { margin-bottom: 14px; }
+.titlePage .youMayLikeCard { display: flex; }
+.titlePage .youMayLikeCaption { max-width: 100%; }
+.titlePage .youMayLikeRail { grid-template-columns: repeat(auto-fill,var(--tile-width)); }
+@media(max-width:720px) {
+  .titlePage.titlePage { --tile-width: 96px; --tile-gap: 8px; }
+  .titlePage .youMayLikeRail { grid-template-columns: none; grid-auto-columns: var(--tile-width); grid-auto-flow: column; overflow-x: auto; }
 }

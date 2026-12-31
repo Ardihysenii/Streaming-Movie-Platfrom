@@ -2084,11 +2084,9 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         }))}
                       >
                         <span className={styles.youMayLikeFrame}>
-                          <SmartPoster primaryUrl={title.backdropUrl} fallbackUrl={title.posterUrl} title={title.title} />
+                          <SmartPoster primaryUrl={title.posterUrl} fallbackUrl={title.backdropUrl} title={title.title} />
                         </span>
                         <span className={styles.youMayLikeCaption}>{title.title}</span>
-                        <span className={heroStyles.relatedMeta}>{title.year} · {title.mediaType==="tv"?"Series":"Movie"}</span>
-                        <span className={heroStyles.relatedCopy}>{title.overview}</span>
                       </button>, expanded)
                     ))}
                   </AccountShelfRail>
