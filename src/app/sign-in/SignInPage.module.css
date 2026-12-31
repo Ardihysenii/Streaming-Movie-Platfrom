@@ -31,8 +31,8 @@
   transition: color .18s;
 }
 .avatar,.member { display: block; width: clamp(0px,33vw,clamp(138px,10.5vw,195px)); aspect-ratio: 1; border-radius: 6%; transition: box-shadow .2s,transform .2s; }
-.avatar { background: linear-gradient(145deg,#ff3946,#db0018 60%,#9d0017); }
-.member { background: linear-gradient(145deg,#424242,#242424); }
+.avatar { background: linear-gradient(155deg,#ff3037,#e50914 64%,#bc0712); }
+.member { background: linear-gradient(145deg,#444,#1b1b1b); }
 .profiles svg { display: block; width: 100%; height: 100%; }
 .profiles > :is(:hover,:focus-visible) { color: white; outline: none; }
 .profiles > :is(:hover,:focus-visible) span { box-shadow: 0 0 0 3px white; transform: translateY(-3px); }
@@ -109,17 +109,18 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse at center,#060608da 0%,#06060899 52%,#06060855),
-    linear-gradient(#070809bb,transparent 23%,transparent 70%,#070809ed);
+  background: radial-gradient(ellipse at center,#000d 0%,#0009 35%,#0003 78%),
+    linear-gradient(#000b,transparent 25%,transparent 74%,#000c);
 }
-.picker .wall { pointer-events: none; inset: -24% -14%; }
-.picker .wall img { border-radius: 5px; }
+.picker .wall { pointer-events: none; inset: -27% -13%; gap: clamp(5px,.55vw,10px); transform: rotate(-14deg); }
+.picker .wall img { border-radius: 5px; min-height: 0; }
 .picker section { text-shadow: 0 2px 14px #000; }
-.picker .profiles > * { color: #eee; }
+.picker .profiles > * { color: #fff; }
 @media(orientation:portrait) {
-  .picker .wall { inset: -15% -35%; grid-template-columns: repeat(5,1fr); grid-template-rows: repeat(9,minmax(0,1fr)); }
+  .picker .wall { inset: -10% -38%; grid-template-columns: repeat(5,1fr); grid-template-rows: repeat(6,minmax(0,1fr)); }
 }
 @media(max-height:470px) {
+  .picker .wall { inset: -55% -10%; }
   .picker .logo { width: 84px; top: calc(env(safe-area-inset-top) + 10px); }
   .picker h1 { font-size: min(7dvh,28px); margin-bottom: 4dvh; }
   .profiles > * { gap: 6px; font-size: 14px; }
@@ -130,3 +131,10 @@
   .profiles > *:active span { transform: scale(.95); }
 }
 @keyframes posterFade { from { opacity: 0; } }
+
+@media(orientation:portrait) {
+  .picker .wall img:nth-child(n+31) { display: none; }
+}
+.picker .profiles > * { font-weight: 500; text-shadow: 0 2px 8px #000; }
+.picker .profiles span { box-shadow: 0 8px 26px #0005; }
+.picker .profiles > :is(:hover,:focus-visible) span { box-shadow: 0 0 0 3px white,0 12px 30px #0007; }

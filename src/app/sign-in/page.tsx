@@ -65,7 +65,7 @@ export default function SignInPage() {
 
   return (
     <main className={styles.page}>
-      <PosterWall desktopOnly />
+      <PosterWall />
       <Link className={styles.logo} href="/" aria-label="MidSnack home"><img src="/account/midsnack-logo.png" alt="MidSnack" /></Link>
       <section className={styles.card} aria-busy={checking || busy}>
         <h1>{mode === "login" ? "Sign In" : "Create an account"}</h1>

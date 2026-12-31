@@ -60,7 +60,7 @@ export default function AccountPage() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.dataset.motion === "reduced";
-    const timer = window.setTimeout(() => setIntroDone(true), reduced ? 0 : 2050);
+    const timer = window.setTimeout(() => setIntroDone(true), reduced ? 0 : 2800);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -84,7 +84,19 @@ export default function AccountPage() {
     {!fading && (
       <div className={styles.intro} data-leaving={introDone && authorized}
         role="status" aria-label="Opening MidSnack">
-        <div className={styles.beams} aria-hidden="true" />
+        <div className={styles.monogram} aria-hidden="true">
+          <i /><i /><i /><i />
+        </div>
+        <div className={styles.beams} aria-hidden="true">
+          {Array.from({ length: 84 }, (_, i) => (
+            <i key={i} style={{
+              left: (i * 100 / 84) + "%",
+              width: (0.12 + (i * 7 % 13) / 10) + "%",
+              animationDelay: (1.32 + (i * 13 % 19) / 100) + "s",
+              backgroundColor: `hsl(${i < 42 ? (350 + i * 11 % 46) : (188 + i * 23 % 155)} 100% ${39 + i * 17 % 45}%)`,
+            }} />
+          ))}
+        </div>
         <div className={styles.wordmark}>
           <Image priority unoptimized src="/account/midsnack-logo.png" width={768} height={191} alt="MidSnack" />
         </div>

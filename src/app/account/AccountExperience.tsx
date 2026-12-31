@@ -475,6 +475,12 @@ function AccountShelfRail({
     const shell = rail?.parentElement;
     const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .credit-portrait`);
     if (shell && artwork) {
+      // The opening transform scales client rects, but the arrow needs layout pixels.
+      if (artwork.classList.contains("credit-portrait") && window.matchMedia("(min-width: 769px)").matches) {
+        shell.style.setProperty("--account-rail-arrow-top", "0px");
+        shell.style.setProperty("--account-rail-arrow-height", artwork.offsetHeight + "px");
+        return;
+      }
       const shellRect = shell.getBoundingClientRect();
       const artworkRect = artwork.getBoundingClientRect();
       if (artworkRect.height > 0) {
@@ -502,6 +508,8 @@ function AccountShelfRail({
     rail.addEventListener("scroll", queueUpdate, { passive: true });
     const observer = new ResizeObserver(handleResize);
     observer.observe(rail);
+    const portrait = rail.querySelector(".credit-portrait");
+    if (portrait) observer.observe(portrait);
     updateArrowHeight();
     window.addEventListener("resize", handleResize);
     return () => {
