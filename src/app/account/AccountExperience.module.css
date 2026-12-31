@@ -4772,17 +4772,17 @@
 }
 .resumeNotice {
   position:fixed; right:28px; bottom:28px; z-index:9000;
-  width:min(374px,calc(100vw - 24px)); color:white; background:#141414;
+  width:296px; color:white; background:#141414;
   border-radius:12px; overflow:hidden; isolation:isolate;
   box-shadow:0 10px 38px #000a,0 0 0 1px #ffffff26; font-family:Montserrat,system-ui,sans-serif;
 }
-.resumeNotice a { display:flex; align-items:center; justify-content:space-between; padding:16px 28px 26px 18px; color:inherit; text-decoration:none }
+.resumeNotice a { display:flex; align-items:center; justify-content:space-between; padding:14px 22px 25px 15px; color:inherit; text-decoration:none }
 .resumeArt,.resumeArt::after,.resumeArt img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 .resumeArt { z-index:-1; left:14%; width:86% }
 .resumeArt::after { content:""; background:linear-gradient(90deg,#141414,#141414ab 33%,transparent 80%),linear-gradient(#0005,transparent 40%,#000b) }
 .resumeNotice svg { filter:drop-shadow(0 2px 8px #0008); transition:transform .2s }
 .resumeNotice a:hover svg { transform:scale(1.1) }
-.resumeCopy { display:grid; gap:8px; width:68%; font-size:12px; color:#ddd; text-shadow:0 1px 4px #000 }
+.resumeCopy { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; width:68%; font-size:12px; color:#ddd; text-shadow:0 1px 4px #000 }
 .resumeCopy small { font-size:13px; font-weight:600; color:white }
 .resumeCopy img,.resumeCopy strong { width:100%; height:48px; object-fit:contain; object-position:left center; filter:drop-shadow(0 2px 3px #0008) }
 .resumeCopy strong { color:white; font-size:20px; line-height:24px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
@@ -4790,9 +4790,11 @@
 .resumeTrack i { display:block; height:100%; background:#e50914 }
 .resumeNotice button { position:absolute; top:5px; right:5px; width:32px; height:32px; border:none; border-radius:50%; background:#141414b3; color:white; font:22px/1 sans-serif; cursor:pointer }
 .resumeNotice button:hover { background:#141414 }
-@media(max-width:900px) {
- .resumeNotice { right:12px; bottom:calc(92px + env(safe-area-inset-bottom)) }
+.resumeCountdown {
+  position:absolute; inset:auto 0 0; height:3px; background:#fff;
+  pointer-events:none; transform-origin:left; animation:resumeTimeout 10s linear forwards;
 }
+@keyframes resumeTimeout { from { transform:scaleX(1) } to { transform:scaleX(0) } }
 @media(prefers-reduced-motion:no-preference) {
  .resumeNotice { animation:resumeIn .3s ease-out }
  @keyframes resumeIn { from { opacity:0; transform:translateY(12px) } }

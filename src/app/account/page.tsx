@@ -27,6 +27,6 @@ export default function AccountPage() {
         {!introDone && <RibbonIntro onFinish={finishIntro} />}
       </div>, introHost
     )}
-    <AccountExperience />
+    <AccountExperience showResume={fading} />
   </>;
 }

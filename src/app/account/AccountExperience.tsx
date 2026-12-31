@@ -182,6 +182,14 @@ function safeMediaUrl(url: string | null | undefined): string | null {
   }
 }
 
+function ResumeCountdown({ onExpire }: { onExpire: () => void }) {
+  useEffect(() => {
+    const timer = window.setTimeout(onExpire, 10000);
+    return () => window.clearTimeout(timer);
+  }, [onExpire]);
+  return <span className={styles.resumeCountdown} aria-hidden="true" />;
+}
+
 function ResumeTitle({ item }: { item: ContinueWatchingItem }) {
   const [logo, setLogo] = useState(item.logo_url);
   const id = Number(item.tmdb_id ?? item.series_id ?? item.id);
@@ -564,7 +572,7 @@ function AccountShelfRail({
   );
 }
 
-export default function AccountExperience({ initialSearch = "", initialSection }: { initialSearch?: string; initialSection?: string }) {
+export default function AccountExperience({ initialSearch = "", initialSection, showResume = false }: { initialSearch?: string; initialSection?: string; showResume?: boolean }) {
   const { settings } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
@@ -667,7 +675,17 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     };
   }, []);
 
+  const [desktopResume, setDesktopResume] = useState(false);
+  useEffect(() => {
+    if (!showResume) return;
+    const desktop = window.matchMedia("(min-width: 901px) and (hover: hover) and (pointer: fine)");
+    const update = () => setDesktopResume(desktop.matches);
+    update();
+    desktop.addEventListener("change", update);
+    return () => desktop.removeEventListener("change", update);
+  }, [showResume]);
   const [dismissedResume, setDismissedResume] = useState(false);
+  const dismissResume = useCallback(() => setDismissedResume(true), []);
   const resume = library.continueWatching.find(item => item.watchedSeconds > 0 && item.watchedSeconds < item.estimatedDurationSeconds * .97);
 
   const removeLibraryEntry = (kind: "continue" | "wishlist", key: string) => {
@@ -2226,7 +2244,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
                   <div className={styles.homepageShelves}>
-                    {activeSection === "home" && !searchOpen && resume && !dismissedResume && createPortal(
+                    {desktopResume && activeSection === "home" && !searchOpen && resume && !dismissedResume && createPortal(
                       <aside className={styles.resumeNotice} aria-label="Continue Watching">
                         <Link href={libraryWatchHref(resume)} aria-label={`Resume ${resume.title}, ${Math.round(100 * resume.watchedSeconds / resume.estimatedDurationSeconds)}% watched`}>
                           <span className={styles.resumeArt}>
@@ -2246,6 +2264,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                           </svg>
                           <span className={styles.resumeTrack}><i style={{width:Math.max(1,100*resume.watchedSeconds/resume.estimatedDurationSeconds)+"%"}}/></span>
                         </Link>
+                        <ResumeCountdown onExpire={dismissResume} />
                         <button type="button" aria-label="Dismiss Continue Watching" onClick={()=>setDismissedResume(true)}>×</button>
                       </aside>, document.body
                     )}
