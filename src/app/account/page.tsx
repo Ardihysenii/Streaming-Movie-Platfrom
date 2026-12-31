@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,8 @@ const SESSION_CHECK_ATTEMPTS = 3;
 
 export default function AccountPage() {
   const router = useRouter();
+  const [introHost, setIntroHost] = useState<HTMLElement | null>(null);
+  useEffect(() => { setIntroHost(document.body); }, []);
   const [introDone, setIntroDone] = useState(false);
   const [fading, setFading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -77,13 +80,14 @@ export default function AccountPage() {
   }
 
   return <>
-    {!fading && (
+    {!introHost && <div className={styles.intro} />}
+    {!fading && introHost && createPortal(
       <div className={styles.intro} data-leaving={introDone && authorized}
         role="status" aria-label="Opening MidSnack">
         {!introDone && <RibbonIntro onFinish={finishIntro} />}
         {introDone && checkingSession && <Image unoptimized width={768} height={191} className={styles.loadingLogo} src="/account/midsnack-logo.png" alt="MidSnack" />}
         {!introDone && <button type="button" onClick={() => setIntroDone(true)}>Skip intro</button>}
-      </div>
+      </div>, introHost
     )}
     {authorized && <AccountExperience />}
   </>;

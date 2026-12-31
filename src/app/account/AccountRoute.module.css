@@ -65,16 +65,18 @@
 .intro {
   position: fixed;
   inset: 0;
-  z-index: 11000;
+  width: 100%;
+  height: 100dvh;
+  z-index: 2147483647;
   display: grid;
   place-items: center;
   background: #000;
   isolation: isolate;
   overflow: hidden;
   touch-action: none;
-  transition: opacity .31s ease;
+
 }
-.intro[data-leaving=true] { opacity: 0; pointer-events: none; }
+.intro[data-leaving=true] { transition: opacity .31s ease; opacity: 0; pointer-events: none; }
 .intro button {
   position: absolute;
   bottom: max(24px, env(safe-area-inset-bottom));
@@ -90,4 +92,4 @@
 .intro button:hover { background: #fff2; }
 .ribbon { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .intro button { z-index: 1; }
-@media(prefers-reduced-motion:reduce) { .intro { transition: none; } }
+@media(prefers-reduced-motion:reduce) { .intro[data-leaving=true] { transition: none; } }

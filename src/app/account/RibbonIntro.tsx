@@ -28,23 +28,29 @@ function paint(ctx: CanvasRenderingContext2D, t: number, strands: ReturnType<typ
   ctx.fillStyle = "#000";
   ctx.fillRect(0,0,w,h);
   const zoom = ramp(t,1.35,2.55) ** 3;
-  const unit = Math.min(h * .344, w * .54) * (1 + zoom * 2.95);
-  const center = w / 2 + unit * .32 * ease(t,2.12,2.55);
+  // Snap the stem edges during the build, then track its center through the zoom.
+  const base = Math.round(Math.min(h * .344, w * .35));
+  const unit = base * (1 + zoom * 2.95);
+  const center = Math.round(w / 2) + unit * .325 * ease(t,1.88,2.48);
+  const stemX = center - .325 * unit;
+  const stemWidth = .19 * unit;
+  const stretch = ease(t,2.04,2.52);
+  const stemHeight = unit + Math.max(0,h-unit)*stretch;
   const fiber = ease(t,1.84,2.36);
 
-  if (t < 2.61) {
+  if (t < 2.77) {
     ctx.save();
     ctx.translate(center, h / 2);
     ctx.scale(unit/100,unit/100);
-    ctx.globalAlpha = 1 - ease(t,2.42,2.61);
+    const edge = (x: number) => zoom ? x : Math.round(x*unit/100)*100/unit;
     const ribbon = (points: number[][], amount: number, up: boolean, colors: string[]) => {
       if (amount <= 0) return;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(-50, up ? 50 - amount*100 : -50,100,amount*100);
+      ctx.rect(-50, up ? edge(50 - amount*100) : edge(-50),100,edge(amount*100)+1);
       ctx.clip();
       ctx.beginPath();
-      points.forEach(([x,y]) => ctx.lineTo(x,y));
+      points.forEach(([x,y]) => ctx.lineTo(edge(x),edge(y)));
       ctx.closePath();
       ctx.clip();
       const gradient = ctx.createLinearGradient(0,-50,0,50);
@@ -62,28 +68,37 @@ function paint(ctx: CanvasRenderingContext2D, t: number, strands: ReturnType<typ
       ctx.restore();
     };
     const draw = (a:number,b:number,c:number,d:number) => ease(t,a,b)*(1-ease(t,c,d));
-    ribbon([[-42,-50],[-23,-50],[-23,48],[-42,50]],draw(.035,.205,2.44,2.62),true,["#630006","#a00009","#c1070e"]);
+    // Keep the left ribbon full length as its fibers take over. Never retract it.
+    ctx.save();
+    ctx.scale(1,stemHeight/unit);
+    ctx.globalAlpha = 1 - ease(t,2.38,2.77);
+    ribbon([[-42,-50],[-23,-50],[-23,48],[-42,50]],ease(t,.035,.205),true,["#630006","#a00009","#c1070e"]);
+    ctx.restore();
     ribbon([[23,-50],[42,-50],[42,50],[23,48]],draw(.398,.565,1.91,2.14),false,["#790006","#af0004","#950009"]);
     ribbon([[-10,22],[23,-50],[42,-50],[0,45]],draw(.275,.446,2.13,2.27),true,["#ed0710","#c30008","#610004"]);
     ribbon([[-42,-50],[-23,-50],[10,22],[0,45]],draw(.16,.33,2.25,2.39),false,["#ff1016","#e50914","#fb0711"]);
     ctx.restore();
   }
 
-  if (t < 2.23) return;
-  const spread = ease(t,2.45,2.83);
-  const expansion = .035 + spread * .98 + ramp(t,2.79,3.78)**2 * 12;
-  const origin = center - .325 * unit;
-  const originX = origin + (w/2-origin) * spread;
+  if (t < 2.04) return;
+  const spread = ease(t,2.47,2.86);
+  const span = stemWidth * .84 * (1-spread) + w * (spread + ramp(t,2.79,3.78)**2 * 12);
+  const originX = stemX;
   const fade = 1 - ease(t,3.48,3.81);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  // A hot core bridges the change from a solid ribbon to separate light strands.
+  const core = Math.max(2,stemWidth * .075);
+  ctx.globalAlpha = .9 * stretch * (1-ease(t,2.71,2.97));
+  ctx.fillStyle = "#ff2907";
+  ctx.fillRect(originX-core/2,(h-stemHeight)/2,core,stemHeight);
   for (const strand of strands) {
-    const alpha = ease(t,2.26+strand.delay,2.56+strand.delay)*fade*strand.power;
+    const alpha = ease(t,2.04+strand.delay,2.41+strand.delay)*fade*strand.power;
     if (!alpha) continue;
-    const x = originX + w*strand.x*expansion;
-    const width = Math.max(.5,w*strand.width*expansion*(1-.65*ease(t,2.8,3.04)+.56*ease(t,3.28,3.53)));
+    const x = originX + span*strand.x;
+    const width = Math.max(.5,span*strand.width*(1-.65*ease(t,2.8,3.04)+.56*ease(t,3.28,3.53)));
     if (x < -width*6 || x > w+width*6) continue;
-    const height = h * ease(t,2.24+strand.delay,2.55+strand.delay);
+    const height = stemHeight * (.94 + .06*stretch);
     ctx.fillStyle = t < 2.56+strand.delay ? "#ff2304" : strand.color;
     for (const k of [9,3,1]) {
       ctx.globalAlpha = alpha * (k===1 ? .82 : k===3 ? .105 : .023);
@@ -110,26 +125,37 @@ export function RibbonIntro({ onFinish }: { onFinish: () => void }) {
       onFinish();
       return;
     }
+    // Resize only immediately before painting; assigning canvas dimensions clears it.
     const resize = () => {
-      const scale = Math.min(devicePixelRatio,2);
-      canvas.width = Math.round(canvas.clientWidth*scale);
-      canvas.height = Math.round(canvas.clientHeight*scale);
+      const scale = Math.min(devicePixelRatio,3);
+      const width = Math.round(canvas.clientWidth*scale);
+      const height = Math.round(canvas.clientHeight*scale);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
     };
-    resize();
-    window.addEventListener("resize",resize);
     const strands = makeStrands();
-    let start: number | undefined;
+    let previous: number | undefined;
+    let elapsed = 0;
+    let dirty = true;
+    const observer = new ResizeObserver(() => { dirty = true; });
+    observer.observe(canvas);
     let frame: number;
     const render = (now: number) => {
-      start ??= now;
-      const t = (now - start) / 1000;
+      // Account startup or a background tab can block frames. Preserve the handoff.
+      elapsed += Math.min(now - (previous ?? now), 64);
+      previous = now;
+      const t = elapsed / 1000;
+      if (dirty) {
+        resize();
+        dirty = false;
+      }
       paint(ctx,t,strands);
       if (t >= 4) onFinish();
       else frame = requestAnimationFrame(render);
     };
     frame = requestAnimationFrame(render);
     return () => {
-      window.removeEventListener("resize",resize);
+      observer.disconnect();
       cancelAnimationFrame(frame);
     };
   },[onFinish]);
