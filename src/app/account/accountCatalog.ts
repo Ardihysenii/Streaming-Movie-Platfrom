@@ -33,6 +33,7 @@ export type AccountSeason = {
 export type AccountEpisode = {
   id: number;
   episodeNumber: number;
+  runtime: number | null;
   name: string;
   overview: string;
   airDate: string;
@@ -143,6 +144,7 @@ type TmdbSeasonDetails = {
   episodes?: Array<{
     id: number;
     episode_number: number;
+    runtime?: number | null;
     name?: string;
     overview?: string;
     air_date?: string;
@@ -779,6 +781,7 @@ export async function loadSeriesEpisodes(
   return (season.episodes ?? []).map((episode) => ({
     id: episode.id,
     episodeNumber: episode.episode_number,
+    runtime: episode.runtime ?? null,
     name: episode.name?.trim() || `Episode ${episode.episode_number}`,
     overview: episode.overview?.trim() || "",
     airDate: episode.air_date ?? "",

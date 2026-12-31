@@ -9812,7 +9812,7 @@ body:has(.watch-page) .bottom-dock {
   pointer-events: none;
   position: absolute;
   top: 50%;
-  transform: translate(-50%, -50%) scale(1.045);
+  transform: translate(-50%, -50%) scale(1.32);
   width: 100%;
 }
 

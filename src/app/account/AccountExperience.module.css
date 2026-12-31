@@ -1999,7 +1999,7 @@
   max-width: none;
   position: absolute;
   top: 50%;
-  transform: translate(-50%, -50%) scale(1.13);
+  transform: translate(-50%, -50%) scale(1.23);
   width: max(100cqw, 177.78cqh);
 }
 .homeHeroPlayerReady { opacity: 1; }
@@ -3039,7 +3039,7 @@
     left: 50% !important;
     max-width: none !important;
     top: 50% !important;
-    transform: translate(-50%, -50%) scale(1.02) !important;
+    transform: translate(-50%, -50%) scale(1.26) !important;
     width: max(100cqw, 177.78cqh) !important;
   }
   .homeHeroCover { object-position: 58% center; }
@@ -3686,38 +3686,6 @@
 .accountCredits :global(.credits-layout--shahflix .credit-person p) { font-size: 0.64rem; }
 
 @media (min-width: 721px) {
-  /* details opens as a sheet sliding up from the bottom - pure transform, no fade */
-  .titlePage {
-    animation: titlePageSlideUp 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
-    backface-visibility: hidden;
-    will-change: transform;
-  }
-  .titlePageClosing {
-    animation: titlePageSlideDown 0.56s cubic-bezier(0.4, 0, 0.2, 1) both;
-    pointer-events: none;
-  }
-  @keyframes titlePageSlideUp {
-    from { transform: translate3d(0, 100%, 0); }
-    to { transform: translate3d(0, 0, 0); }
-  }
-  @keyframes titlePageSlideDown {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(0, 100%, 0); }
-  }
-
-  /* loading state covers the screen without shifting the homepage behind it */
-  .loadingPanel {
-    inset: 0;
-    min-height: 0;
-    position: fixed;
-    z-index: 59;
-  }
-
-  /* no black flash: open straight from the page that is already visible */
-  .loadingPanel { background: transparent; }
-  .loadingPanel .loadingMark,
-  .loadingPanel p { visibility: hidden; }
-
   /* reserve the scrollbar space so hiding it never moves the layout */
   :global(html) { scrollbar-gutter: stable; }
 
@@ -4529,7 +4497,8 @@
   border: 0;
   object-fit: cover;
 }
-.hoverTrailer { opacity: 0; pointer-events: none; }
+.hoverTrailer { opacity: 0; pointer-events: none; overflow: hidden; }
+.hoverTrailer iframe { transform: scale(1.52); }
 .hoverTrailer[data-playing=true] { opacity: 1; transition: opacity .45s ease; }
 .previewArt strong {
   position: absolute;
@@ -4632,7 +4601,20 @@
   z-index: auto;
   font: 16px/1.4 "Helvetica Neue",Arial,sans-serif;
 }
-.titlePage .titleBackButton { position: absolute; top: 16px; right: 16px; left: auto; background: #181818; box-shadow: none; }
+.loadingPanel .titleBackButton,
+.titlePage .titleBackButton {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(12px + env(safe-area-inset-left));
+  right: auto;
+  width: 44px;
+  height: 44px;
+  background: #101010ad;
+  color: white;
+  box-shadow: none;
+}
+.titlePage .titleBackButton svg { width: 26px; height: 26px; }
+.titlePage .titleBackButton:hover { background: #252525; }
 .titlePage :is(.episodesSection,.youMayLikeSection,.accountCredits) {
   box-sizing: border-box;
   width: 100%;
@@ -4648,33 +4630,93 @@
 .titlePage .episodesSeasonMenu { right: 0; left: auto; transform: none; }
 .titlePage .episodesList { max-height: none; height: auto; overflow: visible; gap: 0; padding: 0; }
 .titlePage .episodeCard {
-  flex: auto;
+  flex: none;
   height: auto;
-  grid-template-columns: 32px 134px minmax(0,1fr);
-  padding: 20px 12px;
-  gap: 16px;
-  border: none;
-  border-bottom: 1px solid #444;
-  border-radius: 0;
+  grid-template-columns: 32px 136px minmax(0,1fr);
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding: 22px 14px;
+  border: 0;
+  border-bottom: 1px solid #404040;
+  border-radius: 4px;
   background: transparent;
+  font-family: Arial,sans-serif;
 }
 .titlePage .episodeCard:is(:hover,:focus-visible) { background: #303030; }
-.titlePage .episodeDetails strong { font-size: 16px; }
-.titlePage .episodeOverview { font-size: 14px; line-height: 1.4; color: #ccc; }
-@media(max-width:720px) {
-  .titlePage.titlePage { width: 100%; min-height: 100dvh; border-radius: 0; }
-  .titlePage .episodeCard { grid-template-columns: 18px 28% minmax(0,1fr); padding: 14px 0; gap: 8px; }
-  .titlePage .episodeNumber { font-size: 16px; }
-  .titlePage .episodeDetails strong { font-size: 14px; }
-  .titlePage .episodeOverview { font-size: 12px; -webkit-line-clamp: 3; }
+.titlePage .episodeNumber { grid-row: 1 / 3; font-size: 23px; font-weight: 400; }
+.episodeThumb {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #292929;
+}
+.episodeThumb > * { grid-area: 1 / 1; }
+.episodeThumb svg {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  fill: white;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #0008;
+  opacity: 0;
+}
+.episodeCard:is(:hover,:focus-visible) .episodeThumb svg,
+.episodeStillFallback + svg { opacity: 1; }
+.titlePage .episodeDetails {
+  grid-column: 3;
+  align-self: end;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+}
+.titlePage .episodeDetails:last-child { grid-row: 1 / 3; align-self: center; }
+.titlePage .episodeDetails strong { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.episodeDuration { font-size: 14px; color: #eee; white-space: nowrap; }
+.titlePage .episodeOverview {
+  grid-column: 3;
+  align-self: start;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #bcbcbc;
+  overflow-wrap: anywhere;
 }
 .titlePage .episodesSeasonPicker summary span { font: 600 16px/1.3 Arial,sans-serif; }
-.titlePage .episodeOverview { font-weight: 400; }
-@media(max-width:720px) {
+@media(max-width:768px), (max-height:500px) and (pointer:coarse) {
+  .titlePage.titlePage {
+    --gutter: max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+    width: 100%;
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+  }
+  .titlePage .episodeCard {
+    grid-template-columns: minmax(0,32%) minmax(0,1fr);
+    grid-template-rows: auto;
+    padding: 12px 0;
+    gap: 8px 12px;
+    border: 0;
+    border-radius: 6px;
+  }
+  .titlePage .episodeCard:hover { background: transparent; }
+  .titlePage .episodeNumber { display: none; }
+  .episodeThumb { grid-area: 1 / 1; }
+  .episodeThumb svg { opacity: 1; width: 30px; height: 30px; padding: 3px; }
+  .titlePage .episodeDetails,.titlePage .episodeDetails:last-child { grid-area: 1 / 2; grid-template-columns: 1fr; align-self: center; gap: 3px; }
+  .titlePage .episodeDetails strong { font-size: 14px; line-height: 1.32; }
+  .episodeDuration { font-size: 12px; color: #aaa; }
+  .titlePage .episodeOverview { grid-column: 1 / -1; color: #aaa; font-size: 13px; }
   .titlePage .episodesSeasonPicker summary span { font-size: 14px; }
-}
-
-@media(max-width:768px) {
   .titlePage :is(.episodesHeader,.youMayLikeHeader) h2,
   .titlePage .accountCredits :global(.credits-heading h2) { font-size: 19px; letter-spacing: -.3px; }
   .titlePage .episodeOverview { -webkit-line-clamp: 2; }
@@ -4698,3 +4740,28 @@
   .titlePage.titlePage { --tile-width: 96px; --tile-gap: 8px; }
   .titlePage .youMayLikeRail { grid-template-columns: none; grid-auto-columns: var(--tile-width); grid-auto-flow: column; overflow-x: auto; }
 }
+
+@media(prefers-reduced-motion:no-preference) {
+  .titlePage .episodeThumb svg,.titlePage .titleBackButton { transition: background-color .2s ease,opacity .2s ease,scale .2s ease; }
+  .titlePage .titleBackButton:active,.episodeCard:active .episodeThumb svg { scale: .92; }
+  .titlePage .episodesSeasonMenu { animation: seasonIn .18s ease-out; }
+}
+@keyframes seasonIn { from { opacity: 0; translate: 0 -5px; } }
+.mobileEpisodeNumber { display: none; }
+@media(max-width:768px), (max-height:500px) and (pointer:coarse) {
+  .mobileEpisodeNumber { display: inline; }
+}
+
+.loadingPanel {
+  position: fixed;
+  inset: 0;
+  z-index: 10011;
+  min-height: 0;
+  background: #080808e6;
+}
+.loadingPanel p { font-size: 14px; }
+.loadingPanel .titleBackButton { padding: 0; border: none; }
+@media(prefers-reduced-motion:no-preference) {
+  .loadingPanel[data-loading=true] { animation: waitForTitle .22s .16s both; }
+}
+@keyframes waitForTitle { from { opacity: 0; } }

@@ -1691,13 +1691,13 @@ export default function AccountExperience({ initialSearch = "", initialSection }
             <p>{preview.details?.overview || movie.overview}</p>
           </div>
         </>) : null;
-  const detailsOverlayOpen = Boolean(selectedGenre) && !isMobileViewport;
+
 
   return (
-    <main className={`${styles.accountBackdrop} ${(!selectedGenre || detailsOverlayOpen) && activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
+    <main className={`${styles.accountBackdrop} ${activeSection !== "search" ? styles.accountBackdropHome : ""} ${activeSection === "search" ? styles.accountBackdropSearch : ""}`} style={ambientStyle}>
 
 
-      <div className={`${styles.appFrame} ${!selectedGenre || detailsOverlayOpen ? styles.accountLanding : ""} ${activeSection !== "search" && (!selectedGenre || detailsOverlayOpen) ? styles.appFrameHome : ""} ${selectedGenre && !detailsOverlayOpen ? styles.appFrameSelected : ""}`}>
+      <div className={`${styles.appFrame} ${styles.accountLanding} ${activeSection !== "search" ? styles.appFrameHome : ""}`}>
         <aside className={styles.sidebar} aria-label="Account navigation">
           <div className={styles.sidebarSearch}>
             <button
@@ -1733,14 +1733,8 @@ export default function AccountExperience({ initialSearch = "", initialSection }
           </nav>
         </aside>
 
-        <div className={`${styles.appMain} ${!selectedGenre || detailsOverlayOpen ? styles.appMainHome : ""}`}>
-          {selectedGenre && !detailsOverlayOpen ? (
-            <header className={styles.topbar}>
-              <Link href="/account/" className={styles.brand} aria-label="Go to account homepage" onClick={clearFeature}>
-                <img src="/account/midsnack-logo.png" alt="MidSnack" />
-              </Link>
-            </header>
-          ) : accountHeaderPortalTarget ? createPortal(
+        <div className={`${styles.appMain} ${styles.appMainHome}`}>
+          {accountHeaderPortalTarget ? createPortal(
             <div className={`${styles.accountHeaderPortalScope} ${styles.accountLanding} ${styles.appFrameHome}`}>
               <header className={`${styles.topbar} ${styles.homeTopbar} ${accountHeaderScrolled ? styles.homeTopbarScrolled : ""}`}>
                 <button
@@ -1880,7 +1874,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                 aria-label="Back to browsing"
                 onClick={closeTitlePage}
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" /></svg>
               </button>
               <div
                 className={heroStyles.detailsShell}
@@ -1902,7 +1896,12 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredTitle.trailerKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(featuredTitle.trailerKey)}&playsinline=1&rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&enablejsapi=1`}
                     title={`${featuredTitle.title} trailer`}
                     allow="autoplay; encrypted-media; picture-in-picture"
-                    onLoad={() => setTrailerVisible(true)}
+                    onLoad={event => {
+                      const frame = event.currentTarget;
+                      window.setTimeout(() => {
+                        if (trailerFrameRef.current === frame) setTrailerVisible(true);
+                      }, 1600);
+                    }}
                     tabIndex={-1}
                     aria-hidden="true"
                   />
@@ -2046,15 +2045,19 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         aria-label={`Play season ${episodeSeason ?? 1}, episode ${episode.episodeNumber}: ${episode.name}`}
                       >
                         <span className={styles.episodeNumber}>{episode.episodeNumber}</span>
-                        {episode.stillUrl ? (
-                          <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
-                        ) : (
-                          <span className={styles.episodeStillFallback}>E{String(episode.episodeNumber).padStart(2, "0")}</span>
-                        )}
-                        <span className={styles.episodeDetails}>
-                          <strong>{episode.name}</strong>
-                          {episode.overview ? <span className={styles.episodeOverview}>{episode.overview}</span> : null}
+                        <span className={styles.episodeThumb}>
+                          {episode.stillUrl ? (
+                            <img className={styles.episodeStill} src={episode.stillUrl} alt="" loading="lazy" decoding="async" />
+                          ) : (
+                            <span className={styles.episodeStillFallback} />
+                          )}
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7Z" /></svg>
                         </span>
+                        <span className={styles.episodeDetails}>
+                          <strong><span className={styles.mobileEpisodeNumber}>{episode.episodeNumber}. </span>{episode.name}</strong>
+                          {!!episode.runtime && <span className={styles.episodeDuration}>{episode.runtime}m</span>}
+                        </span>
+                        {episode.overview && <span className={styles.episodeOverview}>{episode.overview}</span>}
                       </Link>
                     )) : null}
                   </div>
@@ -2131,8 +2134,11 @@ export default function AccountExperience({ initialSearch = "", initialSection }
             </dialog>,
             accountHeaderPortalTarget
           ) : selectedGenre ? (
-            <div className={styles.loadingPanel} aria-live="polite">
-              <div className={styles.loadingMark} />
+            <div className={styles.loadingPanel} aria-live="polite" data-loading={loadingTitle}>
+              <button type="button" className={styles.titleBackButton} onClick={clearFeature} aria-label="Cancel and return to browsing">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" /></svg>
+              </button>
+              {loadingTitle && <div className={styles.loadingMark} />}
               <p>{loadingTitle ? "Finding your title…" : error || "Loading your title…"}</p>
               {!loadingTitle && error && selectedGenre.preview ? (
                 <button type="button" onClick={() => void openCatalogTitle(selectedGenre.preview!, selectedGenre)}>Try again</button>

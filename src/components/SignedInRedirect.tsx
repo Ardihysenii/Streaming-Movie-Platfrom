@@ -1,5 +1,6 @@
 "use client";
 
+import { PosterWall } from "./PosterWall";
 import Link from "next/link";
 import styles from "@/app/sign-in/SignInPage.module.css";
 import { useEffect, useState, type ReactNode } from "react";
@@ -76,6 +77,7 @@ export function SignedInRedirect({ header, children, footer }: {
   if (isHomePage && !guest) {
     return (
       <main className={styles.picker}>
+        <PosterWall />
         <img className={styles.logo} src="/account/midsnack-logo.png" alt="MidSnack" />
         <section>
           <h1>Who’s watching?</h1>

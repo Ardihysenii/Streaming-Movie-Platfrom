@@ -10,6 +10,8 @@
   padding: min(5vh,48px) 0;
   border: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
   overscroll-behavior: contain;
   background: transparent;
   color: white;
@@ -19,14 +21,26 @@
 .dialog[data-closing=true] > div:first-child { animation: reveal .22s reverse both; }
 @keyframes reveal { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 .detailsShell { position: relative; }
-.hero { position: relative; aspect-ratio: 16/9; background: #101010 center/cover; overflow: hidden; }
+.hero { container-type: size; position: relative; aspect-ratio: 16/9; background: #101010 center/cover; overflow: hidden; }
 .hero::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(0deg,#181818,transparent 46%),linear-gradient(60deg,#0009,transparent 66%);
 }
-.trailerFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; pointer-events: none; opacity: 0; transition: opacity .5s; }
+.trailerFrame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%,calc(177.78cqh + 224px));
+  height: calc(100% + 126px);
+  max-width: none;
+  transform: translate(-50%,-50%);
+  border: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .65s ease;
+}
 .trailerVisible { opacity: 1; }
 .heroContent { position: absolute; inset: auto var(--gutter) 9%; }
 .titleLockup { transform-origin: left bottom; transition: transform .5s; margin-bottom: 22px; }
@@ -68,9 +82,11 @@
 .about { margin: var(--section-gap) var(--gutter) 0; padding-bottom: 36px; }
 .about h2 { margin: 0 0 20px; font: 400 24px Arial,sans-serif; }
 .more { display: block; margin: 12px auto; padding: 10px 18px; color: white; background: #282828; border: 1px solid #666; border-radius: 24px; cursor: pointer; }
-@media(max-width:720px) {
-  .dialog { padding: 0; }
-  .hero { aspect-ratio: 1.45; }
+@media(max-width:768px), (max-height:500px) and (pointer:coarse) {
+  .dialog { padding: 0; background: #000; }
+  .hero { aspect-ratio: 1.55; min-height: calc(220px + env(safe-area-inset-top)); }
+  .hero::after { background: linear-gradient(0deg,#000,transparent 55%),linear-gradient(#0009,transparent 38%); }
+  .heroContent { bottom: 6%; }
   .movieTitleLogo { max-height: 76px; width: 54%; }
   .titleLockup { margin-bottom: 14px; }
   .titleLockup h1 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -124,3 +140,13 @@
 
 .facts p:last-child,.readMore,.more { margin-bottom: 0; }
 .readMore { padding-bottom: 0; }
+
+:global(html):has(.dialog[open]), :global(body):has(.dialog[open]) {
+  overscroll-behavior: none;
+  overflow: hidden;
+  scroll-behavior: auto;
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .hero { aspect-ratio: auto; height: 88dvh; }
+  .movieTitleLogo { max-height: 24dvh; }
+}

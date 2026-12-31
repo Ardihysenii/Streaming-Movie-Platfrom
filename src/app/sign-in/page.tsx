@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { discoverMovies } from "@/lib/tmdb";
+import { PosterWall } from "@/components/PosterWall";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./SignInPage.module.css";
@@ -10,17 +10,7 @@ type Mode = "login" | "register";
 
 export default function SignInPage() {
   const router = useRouter();
-  const [artwork, setArtwork] = useState<string[]>([]);
   const [showPassword, setShowPassword] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 600px)").matches) return;
-    const controller = new AbortController();
-    discoverMovies(1, undefined, "popularity.desc", controller.signal).then(({ results }) => {
-      if (!controller.signal.aborted) setArtwork(results.flatMap(({ poster_path: path }) =>
-        path ? [path.startsWith("/") ? "https://image.tmdb.org/t/p/w342" + path : path] : []));
-    }).catch(() => {});
-    return () => controller.abort();
-  }, []);
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,10 +65,7 @@ export default function SignInPage() {
 
   return (
     <main className={styles.page}>
-      <div className={styles.wall} aria-hidden="true">
-        {artwork.length > 0 && Array.from({ length: 45 }, (_, index) =>
-          <img key={index} src={artwork[index % artwork.length]} alt="" />)}
-      </div>
+      <PosterWall desktopOnly />
       <Link className={styles.logo} href="/" aria-label="MidSnack home"><img src="/account/midsnack-logo.png" alt="MidSnack" /></Link>
       <section className={styles.card} aria-busy={checking || busy}>
         <h1>{mode === "login" ? "Sign In" : "Create an account"}</h1>
