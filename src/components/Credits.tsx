@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ComponentType, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { imageUrl } from "@/lib/tmdb";
@@ -47,12 +47,14 @@ export function Credits({
   primaryLabel,
   primaryRole = "Director",
   variant = "default",
+  CastRail,
 }: {
   cast: PersonCredit[];
   directors: PersonCredit[];
   heading?: string;
   primaryLabel?: string;
   primaryRole?: string;
+  CastRail?: ComponentType<{ children: ReactNode; className: string; itemCount: number; label: string }>;
   variant?: "default" | "shahflix";
 }) {
   if (!cast.length && !directors.length) return null;
@@ -65,6 +67,14 @@ export function Credits({
     const amount = Math.max(260, rail.clientWidth * 0.72) * direction;
     rail.scrollBy({ left: amount, behavior: "smooth" });
   };
+
+  const people = isShahflix ? cast.map((actor) => (
+    <Person
+      key={`cast-${actor.id}-${actor.name}`}
+      person={actor}
+      role={actor.character ? `as ${actor.character}` : "Cast"}
+    />
+  )) : null;
 
   return (
     <section className={`credits-section${isShahflix ? " credits-section--shahflix" : ""}`} aria-labelledby="credits-title">
@@ -84,19 +94,17 @@ export function Credits({
       <div className={`credits-layout${isShahflix ? " credits-layout--shahflix" : ""}`}>
         {isShahflix ? (
           <div className="credit-group">
-            <div className="credit-rail">
-              <button className="credit-rail-arrow credit-rail-arrow--left" type="button" onClick={() => scrollCast(-1)} aria-label="Scroll cast left">‹</button>
-              <div ref={castRailRef} className="credit-people credit-cast">
-                {cast.map((actor) => (
-                  <Person
-                    key={`cast-${actor.id}-${actor.name}`}
-                    person={actor}
-                    role={actor.character ? `as ${actor.character}` : "Cast"}
-                  />
-                ))}
+            {CastRail ? (
+              <CastRail className="credit-people credit-cast" itemCount={cast.length} label="Cast">{people}</CastRail>
+            ) : (
+              <div className="credit-rail">
+                <button className="credit-rail-arrow credit-rail-arrow--left" type="button" onClick={() => scrollCast(-1)} aria-label="Scroll cast left">‹</button>
+                <div ref={castRailRef} className="credit-people credit-cast">
+                  {people}
+                </div>
+                <button className="credit-rail-arrow credit-rail-arrow--right" type="button" onClick={() => scrollCast(1)} aria-label="Scroll cast right">›</button>
               </div>
-              <button className="credit-rail-arrow credit-rail-arrow--right" type="button" onClick={() => scrollCast(1)} aria-label="Scroll cast right">›</button>
-            </div>
+            )}
           </div>
         ) : null}
         {!isShahflix && directors.length ? (

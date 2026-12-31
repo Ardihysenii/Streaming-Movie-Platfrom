@@ -284,7 +284,7 @@ function AccountShelfRail({
   const updateArrowHeight = useCallback(() => {
     const rail = railRef.current;
     const shell = rail?.parentElement;
-    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}`);
+    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .credit-portrait`);
     if (shell && artwork) {
       const shellRect = shell.getBoundingClientRect();
       const artworkRect = artwork.getBoundingClientRect();
@@ -302,7 +302,6 @@ function AccountShelfRail({
       if (frameRef.current !== null) return;
       frameRef.current = window.requestAnimationFrame(() => {
         frameRef.current = null;
-        updateArrowHeight();
         updateEdges();
       });
     };
@@ -312,7 +311,7 @@ function AccountShelfRail({
       queueUpdate();
     };
     rail.addEventListener("scroll", queueUpdate, { passive: true });
-    const observer = new ResizeObserver(queueUpdate);
+    const observer = new ResizeObserver(handleResize);
     observer.observe(rail);
     updateArrowHeight();
     window.addEventListener("resize", handleResize);
@@ -321,20 +320,25 @@ function AccountShelfRail({
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
       if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
     };
   }, [itemCount, updateArrowHeight, updateEdges]);
 
   const scrollRail = (direction: -1 | 1) => {
     const rail = railRef.current;
     if (!rail) return;
-    const step = Math.max(320, rail.clientWidth * 0.82);
-    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
-    const targetLeft = Math.max(0, Math.min(maxScroll, rail.scrollLeft + direction * step));
-    setCanScrollLeft(targetLeft > 4);
-    setCanScrollRight(targetLeft < maxScroll - 4);
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rail.scrollBy({
-      left: direction * step,
+    const first = rail.children[0] as HTMLElement | undefined;
+    const second = rail.children[1] as HTMLElement | undefined;
+    if (!first || !second) return;
+    const stride = second.offsetLeft - first.offsetLeft;
+    if (stride <= 0) return;
+    // Keep one familiar card in view and land on a card boundary.
+    const count = Math.max(1, Math.floor((rail.clientWidth + stride - first.offsetWidth) / stride) - 1);
+    const index = Math.round(rail.scrollLeft / stride) + direction * count;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "reduced";
+    rail.scrollTo({
+      left: Math.max(0, Math.min(index * stride, rail.scrollWidth - rail.clientWidth)),
       behavior: reducedMotion ? "instant" : "smooth",
     });
   };
@@ -1808,7 +1812,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     <h2 id="account-you-may-like-title">You may like</h2>
                     <p className={styles.youMayLikeSubtitle}>More titles like this one</p>
                   </header>
-                  <div className={styles.youMayLikeRail}>
+                  <AccountShelfRail className={styles.youMayLikeRail} itemCount={youMayLike.length} label="You may like">
                     {youMayLike.map((title) => (
                       <button
                         key={`${title.mediaType}:${title.id}`}
@@ -1827,13 +1831,14 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                         <span className={styles.youMayLikeCaption}>{title.title}</span>
                       </button>
                     ))}
-                  </div>
+                  </AccountShelfRail>
                 </section>
               ) : null}
 
               {featuredTitle.cast.length ? (
                 <div className={`inner-page-content ${styles.accountCredits}`}>
                   <Credits
+                    CastRail={AccountShelfRail}
                     cast={featuredTitle.cast.map((person) => ({
                       id: person.id,
                       name: person.name,
