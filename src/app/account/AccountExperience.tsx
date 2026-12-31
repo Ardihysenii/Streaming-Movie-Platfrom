@@ -1,5 +1,6 @@
 "use client";
 
+import { canFeature } from "@/lib/featuredEligibility";
 import { Fragment, useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -1208,8 +1209,9 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     return visibleTopTitles;
   }, [activeSection, genreShelves, visibleNewReleases, visibleTopTitles]);
   const homeHeroDisplayTitles = useMemo(() => {
-    if (!isMobileViewport || !mobileTopTenLead || mediaFilter === "tv" || activeSection === "anime" || activeSection === "latest" || activeSection === "search") return homeHeroTitles;
-    return [mobileTopTenLead, ...homeHeroTitles.filter((title) => title.id !== mobileTopTenLead.id || title.mediaType !== mobileTopTenLead.mediaType)].slice(0, 10);
+    const eligible = homeHeroTitles.filter(canFeature);
+    if (!isMobileViewport || !mobileTopTenLead || !canFeature(mobileTopTenLead) || mediaFilter === "tv" || activeSection === "anime" || activeSection === "latest" || activeSection === "search") return eligible;
+    return [mobileTopTenLead, ...eligible.filter((title) => title.id !== mobileTopTenLead.id || title.mediaType !== mobileTopTenLead.mediaType)].slice(0, 10);
   }, [activeSection, homeHeroTitles, isMobileViewport, mediaFilter, mobileTopTenLead]);
   const homeHeroBaseTitle = homeHeroDisplayTitles[homeHeroIndex] ?? homeHeroDisplayTitles[0] ?? null;
   const homeHeroKey = homeHeroBaseTitle ? `${homeHeroBaseTitle.mediaType}:${homeHeroBaseTitle.id}` : "";

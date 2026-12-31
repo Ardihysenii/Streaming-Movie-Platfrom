@@ -1,5 +1,6 @@
 "use client";
 
+import { canFeature } from "@/lib/featuredEligibility";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FALLBACK_MOVIES } from "@/lib/fallback";
@@ -35,7 +36,7 @@ export function EntryPicker({ onGuest }: { onGuest: () => void }) {
         const art = (title.backdropUrl || item.backdropUrl)!.replace("/original/", "/w1280/");
         const logo = title.titleLogoUrl;
         const [, validLogo] = await Promise.all([preload(art), logo && preload(logo).then(() => logo).catch(() => null)]);
-        return { title: title.title, copy: title.tagline || title.overview || item.overview, logo: validLogo, art };
+        return { title: title.title, copy: title.overview || item.overview, logo: validLogo, art };
       }).catch(() => backup[n]);
       cache.set(n, request);
       return request;
@@ -49,7 +50,7 @@ export function EntryPicker({ onGuest }: { onGuest: () => void }) {
     }
     void loadTopMovies(signal).then(items => {
       if (signal.aborted) return;
-      titles = items.filter(item => item.backdropUrl).slice(0, 10);
+      titles = items.filter(item => canFeature(item) && item.backdropUrl && item.overview).slice(0, 10);
       show(index);
     }).catch(() => {});
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -61,8 +62,9 @@ export function EntryPicker({ onGuest }: { onGuest: () => void }) {
   }, []);
 
   return (
-    <main className={styles.entry}>
+    <main className={styles.entry} style={{ "--scene": `url("${slide.art}")` } as React.CSSProperties}>
       <img className={styles.scene} key={slide.art} src={slide.art} alt="" />
+      <div className={styles.tint} aria-hidden="true" />
       <img className={styles.brand} src="/account/midsnack-logo.png" alt="MidSnack" />
       <section>
         <div className={styles.feature} key={slide.title}>

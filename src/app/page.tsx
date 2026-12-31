@@ -1,5 +1,6 @@
 "use client";
 
+import { canFeature } from "@/lib/featuredEligibility";
 import { useCallback, useEffect, useState } from "react";
 import { Hero } from "@/components/Hero";
 import { PageLoader } from "@/components/Loading";
@@ -257,7 +258,7 @@ export default function HomePage() {
         dailyDate,
       );
   const topTenMovies = featuredMovies;
-  const heroMovies = featuredMovies;
+  const heroMovies = featuredMovies.filter(canFeature);
   const discoveryPool = isFilteredHome ? filteredSections.mood : allHomeMovies.slice(0, 50);
   const currentUpcomingSeries = isFilteredHome
     ? filteredSections.current

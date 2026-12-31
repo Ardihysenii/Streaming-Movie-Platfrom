@@ -37,10 +37,19 @@
   width: 150%;
   border-radius: 50% 50% 0 0 / 16% 16% 0 0;
   border-top: 1px solid #ffffff24;
-  background: radial-gradient(ellipse at 50% 28%, #401d1b 0%, #1e1014 34%, #090a10 68%);
   z-index: -1;
+  background: radial-gradient(ellipse at 50% 28%, #06060b77, #090a10 65%);
+  backdrop-filter: blur(52px) saturate(185%);
+  -webkit-backdrop-filter: blur(52px) saturate(185%);
 }
 .brand { position: absolute; width: clamp(74px,18vw,140px); top: calc(3.5dvh + env(safe-area-inset-top)); left: max(7vw,env(safe-area-inset-left)); }
+.tint {
+  position: absolute;
+  inset: 77% -25% -15%;
+  border-radius: 50% 50% 0 0 / 16% 16% 0 0;
+  background: var(--scene) center / cover;
+  z-index: -2;
+}
 .entry section {
   position: absolute;
   bottom: max(15.6dvh,calc(env(safe-area-inset-bottom) + 24px));
@@ -58,7 +67,7 @@
   color: #ffffffdc;
   text-wrap: balance;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -89,7 +98,14 @@
 .actions svg { width: 34%; fill: currentColor; }
 .actions > :is(:hover,:focus-visible) span { background: #484f60; border-color: white; }
 @media(max-height:540px) {
-  .entry section { bottom: max(8dvh,env(safe-area-inset-bottom)); }
+  .tint {
+  position: absolute;
+  inset: 77% -25% -15%;
+  border-radius: 50% 50% 0 0 / 16% 16% 0 0;
+  background: var(--scene) center / cover;
+  z-index: -2;
+}
+.entry section { bottom: max(8dvh,env(safe-area-inset-bottom)); }
   .feature p { -webkit-line-clamp: 2; font-size: 13px; }
   .feature img { height: 16dvh; }
   .actions span { width: 52px; }
