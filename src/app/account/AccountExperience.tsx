@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Credits } from "@/components/Credits";
 import { WishlistButton } from "@/components/MovieCard";
+import { useNovaSettings } from "@/components/Providers";
 import { AccountSettingsPanel } from "./AccountSettingsPanel";
 import type { ContinueWatchingItem, Movie, WishlistItem } from "@/lib/types";
 import { readAccountLibrary, writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
@@ -443,7 +444,7 @@ function AccountShelfRail({
 }
 
 export default function AccountExperience({ initialSearch = "", initialSection }: { initialSearch?: string; initialSection?: string }) {
-  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
+  const { settings } = useNovaSettings();
   const [selectedGenre, setSelectedGenre] = useState<AccountGenreCard | null>(null);
   const [featuredTitle, setFeaturedTitle] = useState<AccountTitle | null>(null);
   const [titlePageClosing, setTitlePageClosing] = useState(false);
@@ -467,7 +468,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [library, setLibrary] = useState<{ continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }>({ continueWatching: [], wishlist: [] });
-  const [email, setEmail] = useState("");
+  const [viewer, setViewer] = useState<{id:string; email:string}>();
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -959,7 +960,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     fetch("/api/account", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
-        if (typeof payload?.user?.email === "string") setEmail(payload.user.email);
+        if (typeof payload?.user?.email === "string") setViewer(payload.user);
       })
       .catch(() => undefined);
   }, []);
@@ -1429,7 +1430,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     let cancelled = false;
     let startTimer: number | null = null;
     if (cachedHomeHeroTitle) {
-      if (cachedHomeHeroTitle.trailerKey && !mobileHero) {
+      if (settings.autoplayHero && cachedHomeHeroTitle.trailerKey && !mobileHero) {
         startTimer = window.setTimeout(() => {
           if (!cancelled) setHomeTrailerStarted(true);
         }, 2400);
@@ -1451,7 +1452,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
       controller.abort();
       if (startTimer !== null) window.clearTimeout(startTimer);
     };
-  }, [activeSection, cachedHomeHeroTitle, homeHeroBaseTitle, homeHeroKey]);
+  }, [activeSection, cachedHomeHeroTitle, homeHeroBaseTitle, homeHeroKey, settings.autoplayHero]);
 
   useEffect(() => {
     const trailerKey = homeHeroTitle?.trailerKey;
@@ -1542,9 +1543,9 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     if (!isMobileViewport || activeSection === "search" || selectedGenre || homeHeroDisplayTitles.length < 2) return;
     const timer = window.setInterval(() => {
       setHomeHeroIndex((index) => (index + 1) % homeHeroDisplayTitles.length);
-    }, 4000);
+    }, settings.heroInterval * 1000);
     return () => window.clearInterval(timer);
-  }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre]);
+  }, [activeSection, homeHeroDisplayTitles.length, homeHeroIndex, isMobileViewport, mediaFilter, selectedGenre, settings.heroInterval]);
 
   const preview = hover.preview;
   const movie = preview?.movie;
@@ -1688,10 +1689,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     </button>
                   </div>
                   <FriendsPanel />
-                  <button type="button" className={styles.headerAccountButton} onClick={() => setAccountSettingsOpen(true)} aria-label={email ? `Account settings for ${email}` : "Open account settings"} title={email || "Account"}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3" /><path d="M5.5 20c.6-3.4 2.8-5.2 6.5-5.2s5.9 1.8 6.5 5.2" /></svg>
-                  </button>
-                  <AccountSettingsPanel library={library} onLibraryChange={setLibrary} open={accountSettingsOpen} onClose={() => setAccountSettingsOpen(false)} />
+                  <AccountSettingsPanel viewer={viewer} library={library} onLibraryChange={setLibrary} />
                 </div>
               </header>
               <dialog ref={browseSheet} className={styles.browseSheet} aria-label="Browse"

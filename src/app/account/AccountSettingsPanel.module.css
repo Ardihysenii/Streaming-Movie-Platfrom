@@ -77,3 +77,63 @@
 }
 @media(max-width:480px){.fields {grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.drawer,.content,.row i:after {animation:none;transition:none}}
+
+.menu { position:relative;flex:none;color:white;font:500 14px/1.35 "Helvetica Neue",Arial,sans-serif }
+.menu button { display:flex;align-items:center;gap:12px;cursor:pointer;border:none;background:transparent;color:inherit;font:inherit;text-align:left }
+.menu .trigger { gap:9px;padding:4px 0;min-height:44px }
+.thumb { display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:5px;overflow:hidden;color:white;background:linear-gradient(140deg,#df2336,#8a071b);font-weight:700;font-size:18px }
+.thumb img { width:100%;height:100%;object-fit:cover }
+.caret { border:5px solid transparent;border-bottom:none;border-top:6px solid white;transition:transform .2s }
+.trigger[aria-expanded=true] .caret {transform:rotate(180deg)}
+.dropdown { position:absolute;top:calc(100% + 10px);right:0;width:min(244px,90vw);padding:6px 0;background:#080808f7;border:1px solid #ffffff40;box-shadow:0 12px 36px #0008;z-index:20;animation:appear .16s ease-out }
+.dropdown:before { content:"";position:absolute;bottom:100%;right:26px;border:8px solid transparent;border-bottom-color:#eee }
+.dropdown button { width:100%;padding:11px 17px;min-height:44px;overflow-wrap:anywhere }
+.dropdown button:first-child { border-bottom:1px solid #ffffff33;margin-bottom:5px;padding-bottom:16px }
+.dropdown button:hover,.dropdown button:focus-visible { text-decoration:underline;background:#ffffff09 }
+.dropdown svg { color:#ccc }
+.dropdown .exit { border-top:1px solid #ffffff33;margin-top:6px;justify-content:center;padding-block:15px }
+.dropdown strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer {--panel:white;--line:#d5d5d5;--muted:#626262;background:#f6f6f6;color:#161616;color-scheme:light;width:min(890px,96vw);font-family:"Helvetica Neue",Arial,sans-serif}
+.drawer[data-contrast=true] {--muted:#111;--line:#222;--panel:#fff}
+.shell {grid-template-columns:225px minmax(0,1fr)}
+.shell>header {background:white}
+.shell .close,.shell .back,.drawer .secondary {background:#eee}
+.shell nav button[aria-current],.drawer button:hover {background:#0000000a;color:black}
+.shell nav button[aria-current] svg {color:#d30b17}
+.content {padding:34px}
+.drawer h3 {font-size:2em}
+.content h4 {margin:22px 0 10px;font-size:1.15em}
+.banner,.links {border-radius:15px;margin-bottom:18px}
+.banner {display:flex;gap:16px;align-items:center;padding:24px;color:white;background:radial-gradient(ellipse at 110% 130%,#ec2238,transparent 64%),linear-gradient(120deg,#14141b,#421120)}
+.banner .thumb {width:56px;height:56px;font-size:26px;border:1px solid #ffffff50}
+.banner strong {font-size:1.35em}
+.banner small {color:#eee}
+.links {border:1px solid var(--line);overflow:hidden;background:white}
+.links button {display:flex;width:100%;padding:14px 18px;gap:15px;border-radius:0;text-align:left;justify-content:flex-start;font-size:1.05em}
+.links button+button,.card details+details,.entry,.interval,.card .row+.row {border-top:1px solid var(--line)}
+.links svg {flex:none}
+.links svg:last-child {margin-left:auto}
+.links small {margin:2px 0 0;font-size:.86em}
+.drawer .primary,.drawer .primary:hover {background:#171717;color:white}
+.drawer .danger,.shell [role=alert] {color:#af0717}
+.drawer .identity {background:white}
+.avatar {border-radius:8px}
+.identity button,.card summary,.entry button {color:#185ea5;font-weight:600}
+.card details {padding:10px 0}
+.card summary {margin:0;padding:4px 0}
+.entry,.interval {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;flex-wrap:wrap}
+.interval select {background:white;color:inherit;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
+.row i {background:#aaa}
+.shell footer {background:white}
+@media(max-width:720px){
+ .shell {grid-template-columns:minmax(0,1fr)}
+ .shell[data-overview=true] .back {display:none}
+ .content {padding:20px 16px max(24px,env(safe-area-inset-bottom))}
+ .drawer {width:100%;border:0}
+ .menu .caret {display:none}
+ .menu .trigger {padding:6px}
+ .dropdown:before {right:15px}
+ .dropdown {max-height:calc(100dvh - 108px);overflow:auto}
+ .drawer h3 {font-size:1.7em}
+ .links button {padding:13px}
+}
