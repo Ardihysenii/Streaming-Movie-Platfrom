@@ -1,8 +1,6 @@
 "use client";
 
-import { PosterWall } from "./PosterWall";
-import Link from "next/link";
-import styles from "@/app/sign-in/SignInPage.module.css";
+import { EntryPicker } from "./EntryPicker";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -75,34 +73,7 @@ export function SignedInRedirect({ header, children, footer }: {
   }
 
   if (isHomePage && !guest) {
-    return (
-      <main className={styles.picker}>
-        <PosterWall />
-        <img className={styles.logo} src="/account/midsnack-logo.png" alt="MidSnack" />
-        <section>
-          <h1>Who’s watching?</h1>
-          <div className={styles.profiles}>
-            <button type="button" onClick={continueAsGuest}>
-              <span className={styles.avatar}>
-                <svg viewBox="0 0 100 100" aria-hidden="true" fill="white">
-                  <circle cx="27" cy="36" r="4"/><circle cx="73" cy="36" r="4"/>
-                  <path d="M29 61Q50 79 78 57" fill="none" stroke="white" strokeWidth="5" strokeLinecap="round"/>
-                </svg>
-              </span>
-              Guest
-            </button>
-            <Link href="/sign-in/">
-              <span className={styles.member}>
-                <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="50" cy="38" r="13"/><path d="M24 76c0-27 52-27 52 0"/>
-                </svg>
-              </span>
-              Sign In
-            </Link>
-          </div>
-        </section>
-      </main>
-    );
+    return <EntryPicker onGuest={continueAsGuest} />;
   }
   if (pathname === "/sign-in" || pathname === "/sign-in/") return children;
   return <>{header}{children}{footer}</>;

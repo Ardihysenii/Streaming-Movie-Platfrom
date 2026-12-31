@@ -92,30 +92,18 @@
 .intro button { z-index: 3; }
 .monogram {
   position: absolute;
-  width: min(33vw,24vh,196px);
-  aspect-ratio: .82;
+  width: min(35vw,26vh,212px);
+  overflow: visible;
   animation: rush 1.85s both;
 }
-.monogram i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 22%;
-  background: linear-gradient(90deg,#96000a,#e50914 65%,#ff2331);
-  animation: paint .34s cubic-bezier(.22,.65,.4,1) both;
-  transform-origin: bottom;
+.monogram path {
+  fill: none;
+  stroke-width: 31;
+  stroke-linejoin: bevel;
+  stroke-dasharray: 1;
+  animation: draw 1.14s cubic-bezier(.4,0,.55,1) both;
 }
-.monogram i:nth-child(2),.monogram i:nth-child(3) {
-  top: 0;
-  height: 70%;
-  width: 24%;
-  transform-origin: top;
-  background: linear-gradient(90deg,#b40810,#ff202a 46%,#ef0011);
-  box-shadow: 0 0 10px #42000688;
-}
-.monogram i:nth-child(2) { left: 0; transform: skewX(18deg); animation-delay: .24s; z-index: 2; }
-.monogram i:nth-child(3) { left: 76%; transform: skewX(-18deg); animation-delay: .43s; animation-direction: normal; }
-.monogram i:nth-child(4) { left: 78%; transform-origin: top; animation-delay: .62s; z-index: -1; }
-@keyframes paint { from { scale: 1 0; } to { scale: 1; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes rush {
   0% { transform: scale(.78); }
   62% { transform: scale(1); opacity: 1; }

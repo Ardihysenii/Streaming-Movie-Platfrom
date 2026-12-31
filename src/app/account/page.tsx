@@ -84,9 +84,16 @@ export default function AccountPage() {
     {!fading && (
       <div className={styles.intro} data-leaving={introDone && authorized}
         role="status" aria-label="Opening MidSnack">
-        <div className={styles.monogram} aria-hidden="true">
-          <i /><i /><i /><i />
-        </div>
+        <svg className={styles.monogram} viewBox="0 0 160 190" aria-hidden="true">
+          <defs>
+            <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="0" x2="160">
+              <stop stopColor="#950009"/><stop offset=".2" stopColor="#ff2028"/>
+              <stop offset=".53" stopColor="#c0000d"/><stop offset=".79" stopColor="#ff1d27"/>
+              <stop offset="1" stopColor="#980009"/>
+            </linearGradient>
+          </defs>
+          <path stroke="url(#ribbon)" pathLength="1" d="M20 182 V22 Q20 14 24 22 L80 134 136 22 Q140 14 140 22 V182" />
+        </svg>
         <div className={styles.beams} aria-hidden="true">
           {Array.from({ length: 84 }, (_, i) => (
             <i key={i} style={{
