@@ -100,40 +100,6 @@ function paint(ctx: CanvasRenderingContext2D, t: number, strands: ReturnType<typ
   ctx.restore();
 }
 
-// Original, non-musical impact and filtered air sweep. Never replay a blocked cue late.
-function sound() {
-  if (!window.AudioContext) return;
-  const audio = new AudioContext();
-  const start = audio.currentTime;
-  const impact = audio.createOscillator();
-  const level = audio.createGain();
-  impact.frequency.setValueAtTime(130,start+.12);
-  impact.frequency.exponentialRampToValueAtTime(39,start+.52);
-  level.gain.setValueAtTime(0,start+.12);
-  level.gain.linearRampToValueAtTime(.23,start+.14);
-  level.gain.exponentialRampToValueAtTime(.0001,start+2);
-  impact.connect(level).connect(audio.destination);
-  impact.start(start+.12);
-  impact.stop(start+2);
-  const air = audio.createBufferSource();
-  air.buffer = audio.createBuffer(1,4*audio.sampleRate,audio.sampleRate);
-  const samples = air.buffer.getChannelData(0);
-  for (let i=0;i<samples.length;i++) samples[i] = Math.random()*2-1;
-  const filter = audio.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(90,start+1.4);
-  filter.frequency.exponentialRampToValueAtTime(3100,start+2.87);
-  filter.frequency.exponentialRampToValueAtTime(120,start+3.86);
-  const envelope = audio.createGain();
-  envelope.gain.setValueAtTime(0,start+1.45);
-  envelope.gain.linearRampToValueAtTime(.085,start+2.7);
-  envelope.gain.linearRampToValueAtTime(0,start+3.96);
-  air.connect(filter).connect(envelope).connect(audio.destination);
-  air.start();
-  if (audio.state === "suspended") void audio.close();
-  return () => { if (audio.state !== "closed") void audio.close(); };
-}
-
 export function RibbonIntro({ onFinish }: { onFinish: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -154,14 +120,9 @@ export function RibbonIntro({ onFinish }: { onFinish: () => void }) {
     const strands = makeStrands();
     let start: number | undefined;
     let frame: number;
-    let stop: (()=>void) | undefined;
-
-    const render = () => {
-      if (start === undefined) {
-        try { stop = sound(); } catch { /* Sound is optional. */ }
-        start = performance.now();
-      }
-      const t = (performance.now()-start)/1000;
+    const render = (now: number) => {
+      start ??= now;
+      const t = (now - start) / 1000;
       paint(ctx,t,strands);
       if (t >= 4) onFinish();
       else frame = requestAnimationFrame(render);
@@ -170,7 +131,6 @@ export function RibbonIntro({ onFinish }: { onFinish: () => void }) {
     return () => {
       window.removeEventListener("resize",resize);
       cancelAnimationFrame(frame);
-      stop?.();
     };
   },[onFinish]);
   return <canvas ref={ref} className={styles.ribbon} aria-hidden="true" />;
