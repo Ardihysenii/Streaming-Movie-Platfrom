@@ -21,22 +21,23 @@ type SettingsContextValue = {
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
-export function Providers({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+export function Providers({ children, profileSettings }: { children: ReactNode; profileSettings?: NovaSettings }) {
+  const [settings, setSettings] = useState(profileSettings ?? DEFAULT_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
-    setSettings(readSettings());
-  }, []);
+    if (!profileSettings && !location.pathname.startsWith("/account")) setSettings(readSettings());
+  }, [profileSettings]);
 
   useEffect(() => {
+    if (!profileSettings && location.pathname.startsWith("/account")) return;
     const root = document.documentElement;
     root.dataset.accent = settings.accent;
     root.dataset.density = settings.density;
     root.dataset.motion = settings.reduceMotion ? "reduced" : "full";
     root.dataset.grain = settings.showFilmGrain ? "visible" : "hidden";
     writeSettings(settings);
-  }, [settings]);
+  }, [settings, profileSettings]);
 
   const updateSettings = useCallback((patch: Partial<NovaSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));

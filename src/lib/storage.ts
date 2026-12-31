@@ -7,6 +7,24 @@ const CONTINUE_KEY = "nova:continue-watching:v1";
 const LAST_WATCHED_KEY = "nova:last-watched:v1";
 const WISHLIST_KEY = "nova:wishlist:v1";
 
+// Account data is hydrated only after authentication. Never import a shared
+// guest browser library into a signed-in profile.
+const memory = new Map<string, string>();
+const accountStorage = {
+  getItem: (key: string) => memory.get(key) ?? null,
+  setItem: (key: string, value: string) => memory.set(key, value),
+  removeItem: (key: string) => memory.delete(key),
+};
+function storage() {
+  return /^\/account(?:\/|$)/.test(location.pathname) ? accountStorage : window.localStorage;
+}
+
+export function hydrateProfile(library: Partial<AccountLibrary>) {
+  memory.clear();
+  memory.set(AUTOPLAY_DEFAULT_MIGRATION_KEY, "true");
+  writeAccountLibrary(library);
+}
+
 export const DEFAULT_SETTINGS: NovaSettings = {
   accent: "signal",
   density: "cinematic",
@@ -25,12 +43,12 @@ function canUseStorage() {
 export function readSettings(): NovaSettings {
   if (!canUseStorage()) return DEFAULT_SETTINGS;
   try {
-    const saved = window.localStorage.getItem(SETTINGS_KEY);
+    const saved = storage().getItem(SETTINGS_KEY);
     if (!saved) return DEFAULT_SETTINGS;
     const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
-    if (!window.localStorage.getItem(AUTOPLAY_DEFAULT_MIGRATION_KEY)) {
+    if (!storage().getItem(AUTOPLAY_DEFAULT_MIGRATION_KEY)) {
       parsed.autoplayPlayer = true;
-      window.localStorage.setItem(AUTOPLAY_DEFAULT_MIGRATION_KEY, "true");
+      storage().setItem(AUTOPLAY_DEFAULT_MIGRATION_KEY, "true");
     }
     return parsed;
   } catch {
@@ -40,14 +58,14 @@ export function readSettings(): NovaSettings {
 
 export function writeSettings(settings: NovaSettings) {
   if (!canUseStorage()) return;
-  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  storage().setItem(SETTINGS_KEY, JSON.stringify(settings));
   window.dispatchEvent(new CustomEvent("nova:settings-updated"));
 }
 
 export function readContinueWatching(): ContinueWatchingItem[] {
   if (!canUseStorage()) return [];
   try {
-    const saved = window.localStorage.getItem(CONTINUE_KEY);
+    const saved = storage().getItem(CONTINUE_KEY);
     const parsed = saved ? (JSON.parse(saved) as ContinueWatchingItem[]) : [];
     return parsed.filter((item) => !isBlockedTitle(item)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12);
   } catch {
@@ -59,14 +77,14 @@ export function readContinueWatching(): ContinueWatchingItem[] {
 export function readLastWatched(): ContinueWatchingItem | null {
   if (!canUseStorage()) return null;
   try {
-    const saved = window.localStorage.getItem(LAST_WATCHED_KEY);
+    const saved = storage().getItem(LAST_WATCHED_KEY);
     if (saved) {
       const item = JSON.parse(saved);
       if (item && !isBlockedTitle(item) && !Array.isArray(item) && (typeof item.id === "string" || typeof item.id === "number") && item.watchedSeconds > 0 && !String(item.id).startsWith("ia:")) return item;
     }
     // Preserve existing devices' latest title before Continue Watching is cleared.
     const latest = readContinueWatching().find((item) => item.watchedSeconds > 0 && !String(item.id).startsWith("ia:")) ?? null;
-    if (latest) window.localStorage.setItem(LAST_WATCHED_KEY, JSON.stringify(latest));
+    if (latest) storage().setItem(LAST_WATCHED_KEY, JSON.stringify(latest));
     return latest;
   } catch {
     return null;
@@ -79,7 +97,7 @@ export function saveWatchProgress(
   estimatedDurationSeconds = 7200,
 ) {
   if (!canUseStorage() || isBlockedTitle(movie)) return;
-  const items = readContinueWatching().filter((item) => item.id !== movie.id);
+  const items = readContinueWatching().filter((item) => String(item.id) !== String(movie.id));
   const nextItem: ContinueWatchingItem = {
     ...movie,
     watchedSeconds: Math.max(1, Math.round(watchedSeconds)),
@@ -87,9 +105,9 @@ export function saveWatchProgress(
     updatedAt: Date.now(),
   };
   if (watchedSeconds > 0 && !String(movie.id).startsWith("ia:")) {
-    window.localStorage.setItem(LAST_WATCHED_KEY, JSON.stringify(nextItem));
+    storage().setItem(LAST_WATCHED_KEY, JSON.stringify(nextItem));
   }
-  window.localStorage.setItem(CONTINUE_KEY, JSON.stringify([nextItem, ...items].slice(0, 12)));
+  storage().setItem(CONTINUE_KEY, JSON.stringify([nextItem, ...items].slice(0, 12)));
   window.dispatchEvent(new CustomEvent("nova:continue-updated"));
 }
 
@@ -97,14 +115,14 @@ export function removeContinueWatching(id: string | number) {
   if (!canUseStorage()) return;
   readLastWatched();
   const items = readContinueWatching().filter((item) => item.id !== id);
-  window.localStorage.setItem(CONTINUE_KEY, JSON.stringify(items));
+  storage().setItem(CONTINUE_KEY, JSON.stringify(items));
   window.dispatchEvent(new CustomEvent("nova:continue-updated"));
 }
 
 export function clearContinueWatching() {
   if (!canUseStorage()) return;
   readLastWatched();
-  window.localStorage.removeItem(CONTINUE_KEY);
+  storage().removeItem(CONTINUE_KEY);
   window.dispatchEvent(new CustomEvent("nova:continue-updated"));
 }
 
@@ -123,7 +141,7 @@ function wishlistIdentity(movie: Pick<Movie, "id" | "tmdb_id" | "media_type">) {
 export function readWishlist(): WishlistItem[] {
   if (!canUseStorage()) return [];
   try {
-    const saved = window.localStorage.getItem(WISHLIST_KEY);
+    const saved = storage().getItem(WISHLIST_KEY);
     const parsed = saved ? JSON.parse(saved) : [];
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
@@ -156,7 +174,7 @@ export function toggleWishlist(movie: Movie) {
   const nextItems = exists
     ? items.filter((item) => wishlistIdentity(item) !== identity)
     : [{ ...movie, addedAt: Date.now() }, ...items];
-  window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(nextItems));
+  storage().setItem(WISHLIST_KEY, JSON.stringify(nextItems));
   window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));
   return !exists;
 }
@@ -165,13 +183,13 @@ export function removeWishlist(movie: Pick<Movie, "id" | "tmdb_id" | "media_type
   if (!canUseStorage()) return;
   const identity = wishlistIdentity(movie);
   const nextItems = readWishlist().filter((item) => wishlistIdentity(item) !== identity);
-  window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(nextItems));
+  storage().setItem(WISHLIST_KEY, JSON.stringify(nextItems));
   window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));
 }
 
 export function clearWishlist() {
   if (!canUseStorage()) return;
-  window.localStorage.removeItem(WISHLIST_KEY);
+  storage().removeItem(WISHLIST_KEY);
   window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));
 }
 
@@ -188,7 +206,7 @@ export function readAccountLibrary(): AccountLibrary {
     continueWatching: readContinueWatching(),
     wishlist: readWishlist(),
     settings: readSettings(),
-    hasLocalSettings: canUseStorage() && window.localStorage.getItem(SETTINGS_KEY) !== null,
+    hasLocalSettings: canUseStorage() && storage().getItem(SETTINGS_KEY) !== null,
   };
 }
 
@@ -201,11 +219,11 @@ export function writeAccountLibrary(library: Partial<AccountLibrary>) {
   const wishlist = (Array.isArray(library.wishlist) ? library.wishlist : [])
     .filter((item) => item && (typeof item.id === "string" || typeof item.id === "number") && !isBlockedTitle(item))
     .sort((a, b) => Number(b.addedAt) - Number(a.addedAt));
-  window.localStorage.setItem(CONTINUE_KEY, JSON.stringify(continueWatching));
-  window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
+  storage().setItem(CONTINUE_KEY, JSON.stringify(continueWatching));
+  storage().setItem(WISHLIST_KEY, JSON.stringify(wishlist));
   const lastWatched = continueWatching.find((item) => item.watchedSeconds > 0 && !String(item.id).startsWith("ia:"));
-  if (lastWatched) window.localStorage.setItem(LAST_WATCHED_KEY, JSON.stringify(lastWatched));
-  else window.localStorage.removeItem(LAST_WATCHED_KEY);
+  if (lastWatched) storage().setItem(LAST_WATCHED_KEY, JSON.stringify(lastWatched));
+  else storage().removeItem(LAST_WATCHED_KEY);
   writeSettings({ ...DEFAULT_SETTINGS, ...(library.settings || {}) });
   window.dispatchEvent(new CustomEvent("nova:continue-updated"));
   window.dispatchEvent(new CustomEvent("nova:wishlist-updated"));

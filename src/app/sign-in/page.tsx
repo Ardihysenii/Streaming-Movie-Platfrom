@@ -54,6 +54,11 @@ export default function SignInPage() {
         setNotice(payload.message || "Your signup request was sent for owner approval.");
       } else {
         if (!payload.user) throw new Error("Unable to sign in. Please try again.");
+        try {
+          sessionStorage.removeItem("midsnack:guest");
+          sessionStorage.removeItem("midsnack:selected-profile");
+          localStorage.setItem("midsnack:session-change", String(Date.now()));
+        } catch { /* Session cookies still work without browser storage. */ }
         router.replace("/account/");
       }
     } catch (reason) {

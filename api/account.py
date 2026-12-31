@@ -6,7 +6,7 @@ import re
 import secrets
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 import psycopg
 from argon2 import PasswordHasher
@@ -231,6 +231,54 @@ def _clean_library(value):
     return cleaned
 
 
+def _profiles(data, user):
+    # The original account library becomes the primary profile without a migration.
+    return data.get("profiles") or [{
+        "id": "main", "name": user["email"].split("@")[0][:40],
+        "library": {key: data.get(key, default) for key, default in _DEFAULT_LIBRARY.items()},
+    }]
+
+
+def _view(profiles, selected):
+    active = next((p for p in profiles if p["id"] == selected), profiles[0])
+    return {
+        "profiles": [{"id": p["id"], "name": p["name"]} for p in profiles],
+        "profileId": active["id"], "library": active["library"],
+    }
+
+
+def _update_profiles(profiles, body):
+    profile = next((p for p in profiles if p["id"] == body.get("profileId")), None)
+    if not profile:
+        raise ValueError("Profile no longer exists. Reload the page.")
+    action = body.get("action", "save")
+    if action in ("create", "rename"):
+        name = body.get("name")
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+            raise ValueError("Enter a profile name of 1–40 characters.")
+        name = name.strip()
+        if any(p["name"].casefold() == name.casefold() and
+               (action == "create" or p != profile) for p in profiles):
+            raise ValueError("That profile name is already taken.")
+        if action == "create":
+            if len(profiles) >= 5:
+                raise ValueError("Up to five profiles are allowed.")
+            profiles.append({"id": secrets.token_hex(12), "name": name, "library": dict(_DEFAULT_LIBRARY)})
+        else:
+            profile["name"] = name
+    elif action == "delete":
+        if profile["id"] == "main":
+            raise ValueError("The primary profile cannot be removed.")
+        profiles.remove(profile)
+    elif action == "save":
+        changes = body.get("library")
+        if not isinstance(changes, dict):
+            raise ValueError("Invalid library.")
+        profile["library"] = _clean_library({**profile["library"], **changes})
+    else:
+        raise ValueError("Unknown profile action.")
+
+
 class handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Avoid logging emails, request payloads, or session tokens.
@@ -248,7 +296,8 @@ class handler(BaseHTTPRequestHandler):
                     (user["id"],),
                 ).fetchone()
                 library = row[0] if row else _DEFAULT_LIBRARY
-                _send(self, 200, {"user": user, "library": library})
+                selected = parse_qs(urlparse(self.path).query).get("profile", ["main"])[0]
+                _send(self, 200, {"user": user, **_view(_profiles(library, user), selected)})
         except RuntimeError:
             _send(self, 503, {"error": "Account service is not configured."})
         except psycopg.Error as error:
@@ -365,7 +414,8 @@ class handler(BaseHTTPRequestHandler):
             return
         try:
             body = _read_body(self)
-            library = _clean_library(body.get("library"))
+            if not isinstance(body, dict):
+                raise ValueError("Invalid request.")
         except ValueError as error:
             _send(self, 400, {"error": str(error)})
             return
@@ -375,16 +425,26 @@ class handler(BaseHTTPRequestHandler):
                 if not user:
                     _send(self, 401, {"error": "Sign in to save your account data."})
                     return
+                if body.get("ownerId") != user["id"]:
+                    _send(self, 409, {"error": "Your account changed. Reload this page."})
+                    return
                 conn.execute(
-                    """
-                    INSERT INTO nightowl_account_library (user_id, library, updated_at)
-                    VALUES (%s, %s, now())
-                    ON CONFLICT (user_id) DO UPDATE
-                    SET library = EXCLUDED.library, updated_at = now()
-                    """,
-                    (user["id"], Jsonb(library)),
+                    "INSERT INTO nightowl_account_library (user_id, library) VALUES (%s, %s) "
+                    "ON CONFLICT (user_id) DO NOTHING", (user["id"], Jsonb(_DEFAULT_LIBRARY)),
                 )
-                _send(self, 200, {"ok": True})
+                data = conn.execute(
+                    "SELECT library FROM nightowl_account_library WHERE user_id = %s FOR UPDATE",
+                    (user["id"],),
+                ).fetchone()[0]
+                profiles = _profiles(data, user)
+                _update_profiles(profiles, body)
+                conn.execute(
+                    "UPDATE nightowl_account_library SET library = %s, updated_at = now() WHERE user_id = %s",
+                    (Jsonb({"profiles": profiles}), user["id"]),
+                )
+            _send(self, 200, {"ok": True, "profiles": _view(profiles, "main")["profiles"]})
+        except ValueError as error:
+            _send(self, 400, {"error": str(error)})
         except RuntimeError:
             _send(self, 503, {"error": "Account service is not configured."})
         except psycopg.Error as error:

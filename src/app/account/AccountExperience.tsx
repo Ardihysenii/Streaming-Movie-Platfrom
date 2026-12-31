@@ -9,7 +9,8 @@ import { WishlistButton } from "@/components/MovieCard";
 import { useNovaSettings } from "@/components/Providers";
 import { AccountSettingsPanel } from "./AccountSettingsPanel";
 import type { ContinueWatchingItem, Movie, WishlistItem } from "@/lib/types";
-import { readAccountLibrary, writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
+import { useProfile } from "./ProfileProvider";
+import { readAccountLibrary, writeAccountLibrary } from "@/lib/storage";
 import styles from "./AccountExperience.module.css";
 import FriendsPanel from "./FriendsPanel";
 import heroStyles from "./AccountDetailsHero.module.css";
@@ -151,18 +152,6 @@ function isUpcoming(title: { releaseDate?: string | null } | null | undefined) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return release.getTime() > today.getTime();
-}
-
-// Merge the browser library with the copy stored on the account server,
-// keeping the newest version of every entry.
-function mergeLibraryItems<T>(localItems: T[], remoteItems: T[], keyOf: (item: T) => string, timestampOf: (item: T) => number) {
-  const merged = new Map<string, T>();
-  for (const item of [...remoteItems, ...localItems]) {
-    const key = keyOf(item);
-    const current = merged.get(key);
-    if (!current || timestampOf(item) >= timestampOf(current)) merged.set(key, item);
-  }
-  return [...merged.values()];
 }
 
 function libraryPoster(item: Movie) {
@@ -355,7 +344,7 @@ function useTitleHover() {
   useLayoutEffect(() => {
     if (!source || !bounds || !source.isConnected) return;
     const slot = source.parentElement!;
-    slot.style.height = bounds.height + "px";
+    slot.style.setProperty("height", bounds.height + "px");
     source.setAttribute("popover", "manual");
     source.showPopover?.();
     const width = Math.min(460, Math.max(340, bounds.width * 1.65), window.innerHeight * .84);
@@ -375,7 +364,7 @@ function useTitleHover() {
       if (source.isConnected) source.hidePopover?.();
       source.removeAttribute("popover");
       source.removeAttribute("style");
-      slot.style.height = "";
+      slot.style.removeProperty("height");
     };
   }, [source, bounds]);
 
@@ -474,7 +463,7 @@ function AccountShelfRail({
   const updateArrowHeight = useCallback(() => {
     const rail = railRef.current;
     const shell = rail?.parentElement;
-    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .credit-portrait`);
+    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .${styles.resumeArt}, .credit-portrait`);
     if (shell && artwork) {
       // The opening transform scales client rects, but the arrow needs layout pixels.
       if (artwork.classList.contains("credit-portrait") && window.matchMedia("(min-width: 769px)").matches) {
@@ -588,7 +577,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [library, setLibrary] = useState<{ continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }>({ continueWatching: [], wishlist: [] });
-  const [viewer, setViewer] = useState<{id:string; email:string}>();
+  const {user:viewer,current} = useProfile();
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -652,49 +641,18 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const episodeSectionRef = useRef<HTMLElement>(null);
   const heroCompactRef = useRef(false);
 
-  // My Space library: the browser copy merged with the account server copy.
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const local = readAccountLibrary();
-      let remote: Partial<AccountLibrary> = {};
-      try {
-        const response = await fetch("/api/account", { cache: "no-store" });
-        if (response.ok) remote = ((await response.json()).library ?? {}) as Partial<AccountLibrary>;
-      } catch {
-        // Offline: the browser copy is still enough to render the page.
-      }
-      if (!active) return;
-      const continueWatching = mergeLibraryItems<ContinueWatchingItem>(
-        local.continueWatching,
-        Array.isArray(remote.continueWatching) ? remote.continueWatching : [],
-        (item) => String(item.id),
-        (item) => Number(item.updatedAt) || 0,
-      ).sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt)).slice(0, 12);
-      const wishlist = mergeLibraryItems<WishlistItem>(
-        local.wishlist,
-        Array.isArray(remote.wishlist) ? remote.wishlist : [],
-        (item) => `${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}`,
-        (item) => Number(item.addedAt) || 0,
-      ).sort((a, b) => Number(b.addedAt) - Number(a.addedAt));
-      setLibrary({ continueWatching, wishlist });
-    };
-    void load();
+    const refresh = () => setLibrary(readAccountLibrary());
+    refresh();
+    window.addEventListener("nova:continue-updated", refresh);
+    window.addEventListener("nova:wishlist-updated", refresh);
     return () => {
-      active = false;
+      window.removeEventListener("nova:continue-updated", refresh);
+      window.removeEventListener("nova:wishlist-updated", refresh);
     };
   }, []);
 
-  // Persist a My Space change to this browser and the account server.
-  const syncMySpaceLibrary = useCallback((next: { continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }) => {
-    const current = readAccountLibrary();
-    writeAccountLibrary({ continueWatching: next.continueWatching, wishlist: next.wishlist, settings: current.settings });
-    void fetch("/api/account", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ library: { ...current, continueWatching: next.continueWatching, wishlist: next.wishlist } }),
-    }).catch(() => undefined);
-  }, []);
+  const resumable = library.continueWatching.filter(item => item.watchedSeconds > 0 && item.watchedSeconds < item.estimatedDurationSeconds * .97);
 
   const removeLibraryEntry = (kind: "continue" | "wishlist", key: string) => {
     const next = {
@@ -702,7 +660,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
       wishlist: kind === "wishlist" ? library.wishlist.filter((item) => `${item.media_type ?? "movie"}:${item.tmdb_id ?? item.id}` !== key) : library.wishlist,
     };
     setLibrary(next);
-    syncMySpaceLibrary(next);
+    writeAccountLibrary({...next,settings:readAccountLibrary().settings});
   };
 
   const setHeroCompact = useCallback((next: boolean) => {
@@ -1064,15 +1022,6 @@ export default function AccountExperience({ initialSearch = "", initialSection }
       controller.abort();
     };
   }, [activeSection, searchQuery]);
-
-  useEffect(() => {
-    fetch("/api/account", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
-      .then((payload) => {
-        if (typeof payload?.user?.email === "string") setViewer(payload.user);
-      })
-      .catch(() => undefined);
-  }, []);
 
   const clearFeature = useCallback(() => {
     if (titlePageCloseTimer.current !== null) {
@@ -2261,6 +2210,28 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
                   <div className={styles.homepageShelves}>
+                    {activeSection === "home" && resumable.length > 0 && (
+                      <section className={styles.resume}>
+                        <div className={styles.accountShelfHeading}><h2>Continue Watching for {current.name}</h2></div>
+                        <AccountShelfRail className={styles.resumeRail} itemCount={resumable.length} label="Continue Watching">
+                          {resumable.map(item=>{
+                            const percent=Math.min(100,Math.max(1,Math.round(item.watchedSeconds/item.estimatedDurationSeconds*100)));
+                            const image=item.backdrop_path;
+                            return <div className={styles.resumeTile} key={item.id}>
+                              <Link href={libraryWatchHref(item)} aria-label={`Resume ${item.title}, ${percent}% watched`}>
+                                <span className={styles.resumeArt}>
+                                  <SmartPoster primaryUrl={image?.startsWith("/") ? "https://image.tmdb.org/t/p/w780"+image : image} fallbackUrl={libraryPoster(item)} title={item.title}/>
+                                  <span aria-hidden="true" className={styles.resumePlay}>▶</span>
+                                  <strong>{item.title}</strong>
+                                </span>
+                                <span className={styles.resumeTrack}><i style={{width:percent+"%"}}/></span>
+                              </Link>
+                              <button type="button" aria-label={`Remove ${item.title} from Continue Watching`} onClick={()=>removeLibraryEntry("continue",String(item.id))}>×</button>
+                            </div>;
+                          })}
+                        </AccountShelfRail>
+                      </section>
+                    )}
                     {visibleHomepageShelves.map((shelf) => (
                       <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf} ${shelf.id === "holiday" ? styles.holiday : ""}`} key={shelf.id} aria-labelledby={`homepage-shelf-${shelf.id}`}>
                         <div className={styles.accountShelfHeading}>
@@ -2299,6 +2270,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     </p>
                   </header>
                   <div className={styles.homepageShelves}>
+
                     <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf}`} aria-labelledby="my-space-continue">
                       <div className={styles.accountShelfHeading}>
                         <div><h2 id="my-space-continue">Continue Watching</h2></div>

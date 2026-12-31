@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useNovaSettings } from "@/components/Providers";
+import { useProfile } from "./ProfileProvider";
 import { writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
 import s from "./AccountSettingsPanel.module.css";
 
@@ -19,13 +20,19 @@ const blank = { firstName:"", lastName:"", displayName:"", country:"", birthDate
 type Library = Pick<AccountLibrary,"continueWatching"|"wishlist">;
 type User = {id:string; email:string};
 type Props = {viewer?:User; library:Library; onLibraryChange:(next:Library)=>void};
-const profileKey = (user:User) => "midsnack:account-profile:v2:" + user.id;
+const colors = ["#db1525","#0968b3","#009783","#773cb5","#bd5a12"];
 
 function Icon({path}:{path:string}) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path}/></svg>;
 }
 
 export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
+  const { current, profiles, select, change, flush } = useProfile();
+  const key = "midsnack:account-profile:v2:" + viewer?.id + (current.id==="main"?"":":"+current.id);
+  const [adding,setAdding] = useState(false);
+  const [newName,setNewName] = useState("");
+  const [removeProfile,setRemoveProfile] = useState("");
+  const [switchError,setSwitchError] = useState("");
   const [entry,setEntry]=useState<number|null>(null);
   const onClose=()=>setEntry(null);
   const [expanded,setExpanded]=useState(false);
@@ -36,13 +43,13 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
   useEffect(()=>{
     if(!viewer)return;
     const refresh=()=>{
-      try { setIdentity({...blank,...JSON.parse(localStorage.getItem(profileKey(viewer))||"{}")}); }
+      try { setIdentity({...blank,...JSON.parse(localStorage.getItem(key)||"{}")}); }
       catch { setIdentity(blank); }
     };
     refresh();
     window.addEventListener("storage",refresh);
     return ()=>window.removeEventListener("storage",refresh);
-  },[viewer]);
+  },[viewer,key]);
   useEffect(()=>{
     function outside(e:PointerEvent){
       if(!menu.current?.contains(e.target as Node))setExpanded(false);
@@ -55,8 +62,8 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
     trigger.current?.focus({preventScroll:true});
     setEntry(index);
   }
-  const viewerName=identity.displayName||identity.firstName||viewer?.email.split("@")[0]||"Viewer";
-  const avatar=<span className={s.thumb}>{identity.avatar?<Image width={36} height={36} unoptimized src={identity.avatar} alt=""/>:viewerName[0].toUpperCase()}</span>;
+  const viewerName=current.name;
+  const avatar=<span className={s.thumb} style={{background:colors[profiles.indexOf(current)]}}>{identity.avatar?<Image width={36} height={36} unoptimized src={identity.avatar} alt=""/>:viewerName[0].toUpperCase()}</span>;
 
   const {settings,updateSettings} = useNovaSettings();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -94,17 +101,10 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       setLoading(true); setPage(initial===7?4:initial);  setConfirm(null);setRemoveIndex(null);
       setUser(undefined); setError(""); setMessage(""); setProfile(blank); setSaved(blank);
       try {
-        const res=await fetch("/api/account",{cache:"no-store",signal:abort.signal});
-        if(!res.ok) throw new Error(res.status===401?"Sign in again to manage this account.":"Could not load your account. Reopen settings to retry.");
-        const {user}=await res.json() as {user:User};
-        if(abort.signal.aborted)return;
-        setUser(user);
-        const key=profileKey(user);
-        const legacy="midsnack:account-profile:v1";
-        const data=localStorage.getItem(key);
-        const old=data===null?localStorage.getItem(legacy):null;
-        const value={...blank,...JSON.parse(data??old??"{}")};
-        if(old){localStorage.setItem(key,JSON.stringify(value));localStorage.removeItem(legacy);}
+        if(!viewer) throw new Error("Sign in again to manage this account.");
+        setUser(viewer);
+        const value={...blank,...JSON.parse(localStorage.getItem(key) || "{}"),displayName:current.name};
+        setAdding(false);setRemoveProfile("");setNewName("");
         setSaved(value);setIdentity(value);setProfile(value);if(initial===7)setConfirm("logout");
       } catch(reason){if(!abort.signal.aborted)setError(reason instanceof Error?reason.message:"Could not load profile.");}
       finally{if(!abort.signal.aborted)setLoading(false);}
@@ -115,7 +115,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       viewport?.removeEventListener("resize",resize);
       viewport?.removeEventListener("scroll",resize);
     };
-  },[entry]);
+  },[entry,key,viewer,current.name]);
 
   function navigate(index:number){
     setPage(index);setMessage("");setError("");setConfirm(null);setRemoveIndex(null);
@@ -127,7 +127,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
     if(dirty){setConfirm("discard");return;}
     onClose();
   }
-  function save(event:FormEvent){
+  async function save(event:FormEvent){
     event.preventDefault();
     if(!user)return;
     const next={...profile,displayName:profile.displayName.trim(),firstName:profile.firstName.trim(),lastName:profile.lastName.trim()};
@@ -135,9 +135,12 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       navigate(0);setError("Date of birth cannot be in the future.");return;
     }
     try{
-      localStorage.setItem(profileKey(user),JSON.stringify(next));
-      setProfile(next);setSaved(next);setIdentity(next);setError("");setMessage("Saved on this device.");
-    }catch{setError("Could not save. Check browser storage or choose a smaller image.");}
+      setBusy(true);
+      if (next.displayName !== current.name) await change("rename",current.id,next.displayName);
+      localStorage.setItem(key,JSON.stringify(next));
+      setProfile(next);setSaved(next);setIdentity(next);setError("");setMessage("Profile saved.");
+    }catch(reason){setError(reason instanceof Error?reason.message:"Could not save profile.");}
+    finally{setBusy(false);}
   }
   async function photo(file?:File){
     if(!file)return;
@@ -162,14 +165,36 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
     try{
       const logout=confirm==="logout";
       const next={...library,[confirm]:logout||removeIndex===null?[]:library[confirm].filter((_,i)=>i!==removeIndex),settings};
-      const res=await fetch("/api/account",{method:logout?"POST":"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(logout?{action:"logout"}:{library:next})});
-      if(!res.ok)throw new Error("Account update failed. Please try again.");
-      if(logout){window.location.reload();return;}
+      if(logout){
+        await flush();
+        const res=await fetch("/api/account",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});
+        if(!res.ok)throw new Error("Could not sign out.");
+        try {
+          sessionStorage.removeItem("midsnack:guest");
+          sessionStorage.removeItem("midsnack:selected-profile");
+          localStorage.setItem("midsnack:session-change", String(Date.now()));
+        } catch { /* The session cookie was already cleared. */ }
+        location.replace("/");
+        return;
+      }
       onLibraryChange(next);
-      try{writeAccountLibrary(next);setMessage("Library updated.");}
-      catch{setError("Account updated, but browser storage could not be updated.");}
+      writeAccountLibrary(next);
+      await flush();
+      setMessage("Library updated.");
     }catch(reason){setError(reason instanceof Error?reason.message:"Request failed.");}
     finally{setBusy(false);setConfirm(null);setRemoveIndex(null);}
+  }
+  async function manage(action:"create"|"delete"|"switch",id:string) {
+    setError("");setBusy(true);setSwitchError("");
+    try {
+      if(action==="switch") { await select(id); return; }
+      await change(action,id,newName.trim());
+      if(action==="delete") localStorage.removeItem("midsnack:account-profile:v2:"+viewer?.id+":"+id);
+      setAdding(false);setRemoveProfile("");setNewName("");
+    } catch(reason) {
+      const msg=reason instanceof Error ? reason.message : "Unable to update profile.";
+      if(entry===null)setSwitchError(msg);else setError(msg);
+    } finally {setBusy(false);}
   }
   function download(){
     const url=URL.createObjectURL(new Blob([JSON.stringify({profile:saved,library,settings},null,2)],{type:"application/json"}));
@@ -199,9 +224,13 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
         {avatar}<span className={s.caret}/>
       </button>
       {expanded&&<div className={s.dropdown}>
-        <button onClick={()=>launch(0)}>{avatar}<strong>{viewerName}</strong></button>
+        {profiles.map((p,i)=><button key={p.id} disabled={busy} onClick={()=>p.id===current.id?launch(0):void manage("switch",p.id)}>
+          {p.id===current.id?avatar:<span className={s.thumb} style={{background:colors[i]}}>{p.name[0].toUpperCase()}</span>}
+          <strong>{p.name}</strong>{p.id===current.id?" ✓":""}
+        </button>)}
+        {switchError && <p role="alert">{switchError}</p>}
         {([0,5,2,1,6] as const).map(index=><button key={index} onClick={()=>launch(index)}>
-          <Icon path={pages[index][1]}/>{index===0?"Manage profile":index===5?"Account":pages[index][0]}
+          <Icon path={pages[index][1]}/>{index===0?"Manage profiles":index===5?"Account":pages[index][0]}
         </button>)}
         {viewer&&<button className={s.exit} onClick={()=>launch(7)}>Sign out of MidSnack</button>}
       </div>}
@@ -218,12 +247,33 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
       <form id="viewer-profile" onSubmit={save} style={{display:"contents"}}><section ref={content} key={page} className={s.content}>
         <h3>{page===5?"Account overview":pages[page][0]}</h3>
         {loading?<p role="status">Loading account…</p>:<>
+          {(page===5||page===0)&&<div className={s.profileBox}>
+            <h4>Profiles · {profiles.length} of 5</h4>
+            {profiles.map((p,i)=><div className={s.profileRow} key={p.id}>
+              <span className={s.thumb} style={{background:colors[i]}}>{p.name[0].toUpperCase()}</span>
+              <div><strong>{p.name}</strong><small>{p.id===current.id?"Current profile":p.id==="main"?"Primary profile":"Viewing profile"}</small></div>
+              {p.id===current.id ? <button type="button" onClick={()=>{navigate(0);requestAnimationFrame(()=>content.current?.querySelector<HTMLInputElement>('[autocomplete="nickname"]')?.focus());}}>Edit</button> :
+              <button type="button" disabled={busy||dirty} onClick={()=>void manage("switch",p.id)}>Switch</button>}
+              {p.id!==current.id && p.id!=="main" && <button type="button" disabled={busy||dirty} onClick={()=>setRemoveProfile(p.id)}>Delete</button>}
+            </div>)}
+            {removeProfile && <div className={s.profileAction}>
+              <p>Delete {profiles.find(p=>p.id===removeProfile)?.name} and their list and viewing history? This cannot be undone.</p>
+              <button type="button" disabled={busy} onClick={()=>void manage("delete",removeProfile)}>Delete profile</button>
+              <button type="button" onClick={()=>setRemoveProfile("")}>Cancel</button>
+            </div>}
+            {profiles.length<5 && !removeProfile && (adding?<div className={s.profileAction}>
+              <input aria-label="New profile name" maxLength={40} placeholder="Profile name" value={newName} onChange={e=>setNewName(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(newName.trim()&&!busy)void manage("create",current.id);}}}/>
+              <button type="button" disabled={busy||!newName.trim()} onClick={()=>void manage("create",current.id)}>Create profile</button>
+              <button type="button" onClick={()=>setAdding(false)}>Cancel</button>
+            </div>:<button type="button" disabled={dirty||busy} onClick={()=>setAdding(true)}>＋ Add profile</button>)}
+          </div>}
           {page===5&&<>
             <div className={s.banner}>{avatar}<div><strong>{viewerName}</strong><small>{user?.email}</small></div></div>
             <h4>Quick links</h4>
             <div className={s.links}>{[0,4,1,2,3,6].map(index=>
               <button type="button" key={index} onClick={()=>navigate(index)}>
-                <Icon path={pages[index][1]}/><span>{["Edit profile","Playback settings","My library","Accessibility","Security & data","","Help Center"][index]}
+                <Icon path={pages[index][1]}/><span>{["Manage profiles","Playback settings","My library","Accessibility","Security & data","","Help Center"][index]}
                 <small>{[ "Name, photo and personal details", "Autoplay and previews", library.continueWatching.length+" in progress · "+library.wishlist.length+" saved", "Motion, contrast and text size", "Sign-in details and data export", "", "Common questions"][index]}</small></span>
                 <Icon path="M9 5l7 7-7 7"/>
               </button>)}</div>
@@ -231,7 +281,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
           </>}
           {page===6&&<div className={s.card}>
             <details><summary>How do I save a title?</summary><p>Select My List on a title. Find your saved titles in My Space.</p></details>
-            <details><summary>Where is my profile saved?</summary><p>Your name, avatar and display preferences stay in this browser. Download a copy before clearing browser data.</p></details>
+            <details><summary>Where is my profile saved?</summary><p>Your profile name, library and playback settings sync to your account. Photos and personal details stay on this device.</p></details>
             <details><summary>How do I stop previews?</summary><p>Open Playback and turn off Autoplay previews. Your next desktop homepage visit will use still artwork.</p></details>
             <details><summary>How do I clear viewing activity?</summary><p>Open My library to remove a single title or clear Continue Watching.</p></details>
           </div>}
@@ -246,9 +296,9 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
             </div>
             <div className={s.fields}>
               {([["displayName","Display name","nickname"],["firstName","First name","given-name"],["lastName","Surname","family-name"],["country","Country or region","country-name"],["birthDate","Date of birth","bday"]] as const).map(([key,label,auto])=>
-                <label key={key}>{label}<input type={key==="birthDate"?"date":"text"} max={key==="birthDate"?new Date().toLocaleDateString("sv-SE"):undefined} placeholder={key==="displayName"?name:"Optional"} autoComplete={auto} maxLength={60} value={profile[key]} onChange={e=>setProfile({...profile,[key]:e.target.value})}/></label>)}
+                <label key={key}>{label}<input type={key==="birthDate"?"date":"text"} max={key==="birthDate"?new Date().toLocaleDateString("sv-SE"):undefined} placeholder={key==="displayName"?name:"Optional"} autoComplete={auto} maxLength={key==="displayName"?40:60} value={profile[key]} onChange={e=>setProfile({...profile,[key]:e.target.value})}/></label>)}
             </div>
-            <p>Your profile and photo stay in this browser. Choose an image up to 2 MB.</p>
+            <p>Your photo and personal details stay in this browser. Choose an image up to 2 MB.</p>
           </div>}
           {page===1&&<div className={s.card}>{toggle("Autoplay video","Start playback when you open a title on supported players.","autoplayPlayer")}
             {toggle("Autoplay previews","Play trailers on the desktop homepage and when hovering over titles.","autoplayHero")}

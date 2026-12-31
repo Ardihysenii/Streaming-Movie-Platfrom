@@ -8,7 +8,7 @@ const BYPASS_PREFIXES = ["/account", "/sign-in", "/login", "/register", "/forgot
 
 /**
  * Sends signed-in users to the account experience from the homepage on every
- * device, and from other public routes on desktop.
+ * device, including mobile public routes.
  */
 export function SignedInRedirect({ header, children, footer }: {
   header: ReactNode;
@@ -28,12 +28,15 @@ export function SignedInRedirect({ header, children, footer }: {
   useEffect(() => {
     if (!isHomePage) setHomeSessionCheckedPath(null);
     if (BYPASS_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return;
-    const shouldCheckSession = isHomePage || !window.matchMedia("(max-width: 720px)").matches;
-    if (!shouldCheckSession) return;
+
     if (isHomePage) {
       try { setGuest(sessionStorage.getItem("midsnack:guest") === "1"); } catch { /* Use in-memory choice. */ }
     }
     let active = true;
+    const sessionChanged = (event: StorageEvent) => {
+      if (event.key === "midsnack:session-change") window.location.reload();
+    };
+    window.addEventListener("storage", sessionChanged);
     fetch("/api/account", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => {
@@ -49,6 +52,7 @@ export function SignedInRedirect({ header, children, footer }: {
       });
     return () => {
       active = false;
+      window.removeEventListener("storage", sessionChanged);
     };
   }, [isHomePage, pathname, router]);
 
