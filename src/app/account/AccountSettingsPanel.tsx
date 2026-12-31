@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Image from "next/image";
+import { ProfileAvatar, profileKey, useProfilePhotos } from "./ProfileAvatar";
 import { useNovaSettings } from "@/components/Providers";
 import { useProfile } from "./ProfileProvider";
 import { writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
@@ -20,33 +20,6 @@ const blank = { firstName:"", lastName:"", displayName:"", country:"", birthDate
 type Library = Pick<AccountLibrary,"continueWatching"|"wishlist">;
 type User = {id:string; email:string};
 type Props = {viewer?:User; library:Library; onLibraryChange:(next:Library)=>void};
-const tiles = [
-  "linear-gradient(160deg, #1699ed, #0668c2)",
-  "linear-gradient(160deg, #ffcf38, #f29909)",
-  "linear-gradient(160deg, #6dc74a, #288936)",
-  "linear-gradient(160deg, #fa4741, #bf151e)",
-  "linear-gradient(160deg, #11676d, #07353e)",
-];
-
-function profileKey(owner: string | undefined, id: string) {
-  return "midsnack:account-profile:v2:" + owner + (id === "main" ? "" : ":" + id);
-}
-
-function ProfileAvatar({ index, photo, large = false }: { index: number; photo?: string; large?: boolean }) {
-  const size = large ? 68 : 36;
-  return (
-    <span className={large ? s.avatar : s.thumb} style={{ background: tiles[index] }} aria-hidden="true">
-      {photo ? <Image width={size} height={size} unoptimized src={photo} alt="" /> : (
-        <svg viewBox="0 0 100 100" width="100%" height="100%" fill="white">
-          <circle cx="26" cy="36" r="4.4" />
-          <circle cx="74" cy="36" r="4.4" />
-          <path d="M29 61 Q50 78 74 58" fill="none" stroke="white" strokeWidth="5" strokeLinecap="round" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
 function Icon({path}:{path:string}) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path}/></svg>;
 }
@@ -64,23 +37,7 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
   const menu=useRef<HTMLDivElement>(null);
   const trigger=useRef<HTMLButtonElement>(null);
   const delay=useRef<number|undefined>(undefined);
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!viewer) return;
-    function refresh() {
-      const next: Record<string, string> = {};
-      for (const { id } of profiles) {
-        try {
-          const saved = JSON.parse(localStorage.getItem(profileKey(viewer?.id, id)) || "{}");
-          if (typeof saved?.avatar === "string") next[id] = saved.avatar;
-        } catch { /* Use the default tile for unreadable local data. */ }
-      }
-      setPhotos(next);
-    }
-    refresh();
-    window.addEventListener("storage", refresh);
-    return () => window.removeEventListener("storage", refresh);
-  }, [viewer, profiles]);
+  const [photos, setPhotos] = useProfilePhotos(viewer?.id, profiles);
   useEffect(()=>{
     function outside(e:PointerEvent){
       if(!menu.current?.contains(e.target as Node))setExpanded(false);

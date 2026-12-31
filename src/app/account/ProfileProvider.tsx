@@ -15,6 +15,8 @@ type Session = {
 type Action = "create" | "rename" | "delete";
 type ProfileContextValue = Session & {
   current: Profile;
+  entered: boolean;
+  enter: () => void;
   change: (action: Action, profileId: string, name?: string) => Promise<void>;
   select: (id: string) => Promise<void>;
   flush: () => Promise<void>;
@@ -26,10 +28,12 @@ export function useProfile() {
   return profile;
 }
 
+const pendingSwitch = "midsnack:pending-switch";
 const selection = "midsnack:selected-profile";
 const events = ["nova:continue-updated", "nova:wishlist-updated", "nova:settings-updated"];
 
 export function ProfileProvider({children}: {children: ReactNode}) {
+  const [entered,setEntered] = useState(false);
   const [session,setSession] = useState<Session>();
   const [error,setError] = useState("");
   useEffect(() => {
@@ -50,7 +54,13 @@ export function ProfileProvider({children}: {children: ReactNode}) {
       const data: Session = await response.json();
       if (abort.signal.aborted) return;
       if (!data.user?.id || !data.profiles?.some(p=>p.id===data.profileId)) throw new Error();
-      try { sessionStorage.setItem(selection,data.profileId); } catch {}
+      // A profile switch reloads its library. Consume the choice once to avoid replaying the picker.
+      try {
+        const pending = sessionStorage.getItem(pendingSwitch);
+        sessionStorage.removeItem(pendingSwitch);
+        sessionStorage.setItem(selection,data.profileId);
+        setEntered(pending === data.user.id + ":" + data.profileId);
+      } catch {}
       hydrateProfile(data.library);
       setSession({...data,library:readAccountLibrary()});
     }
@@ -60,10 +70,10 @@ export function ProfileProvider({children}: {children: ReactNode}) {
   if (!session) return <main className={styles.accountLoading} role="status">
     {error && <><p>{error}</p><button className={styles.sessionRetry} onClick={()=>location.reload()}>Retry</button></>}
   </main>;
-  return <ActiveProfile session={session}>{children}</ActiveProfile>;
+  return <ActiveProfile session={session} entered={entered} enter={()=>setEntered(true)}>{children}</ActiveProfile>;
 }
 
-function ActiveProfile({session,children}:{session:Session;children:ReactNode}) {
+function ActiveProfile({session,children,entered,enter}:{session:Session;children:ReactNode;entered:boolean;enter:()=>void}) {
   const [profiles,setProfiles] = useState(session.profiles);
   const [error,setError] = useState("");
   const [sync] = useState(()=>{
@@ -140,6 +150,7 @@ function ActiveProfile({session,children}:{session:Session;children:ReactNode}) 
   async function select(id:string) {
     await sync.flush();
     sessionStorage.setItem(selection,id);
+    sessionStorage.setItem(pendingSwitch,session.user.id + ":" + id);
     location.assign("/account/");
   }
   async function change(action:Action,profileId:string,name?:string) {
@@ -148,7 +159,7 @@ function ActiveProfile({session,children}:{session:Session;children:ReactNode}) 
     setProfiles(data.profiles);
   }
   const current = profiles.find(p=>p.id===session.profileId)!;
-  return <Context.Provider value={{...session,profiles,current,select,change,flush:sync.flush}}>
+  return <Context.Provider value={{...session,profiles,current,entered,enter,select,change,flush:sync.flush}}>
     <Providers profileSettings={session.library.settings}>{children}</Providers>
     {error && <div role="alert" className={styles.syncError}>{error} <button onClick={sync.save}>Retry</button></div>}
   </Context.Provider>;

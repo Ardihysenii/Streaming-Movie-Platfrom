@@ -3,10 +3,13 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import { RibbonIntro } from "./RibbonIntro";
+import { useProfile } from "./ProfileProvider";
+import ProfilePicker from "./ProfilePicker";
 import AccountExperience from "./AccountExperience";
 import styles from "./AccountRoute.module.css";
 
 export default function AccountPage() {
+  const { entered } = useProfile();
   const [introHost, setIntroHost] = useState<HTMLElement | null>(null);
   useEffect(() => { setIntroHost(document.body); }, []);
   const [introDone, setIntroDone] = useState(false);
@@ -19,6 +22,8 @@ export default function AccountPage() {
     return () => window.clearTimeout(timer);
   }, [introDone]);
 
+  if (entered) return <AccountExperience showResume />;
+
   return <>
     {!introHost && <div className={styles.intro} />}
     {!fading && introHost && createPortal(
@@ -27,6 +32,6 @@ export default function AccountPage() {
         {!introDone && <RibbonIntro onFinish={finishIntro} />}
       </div>, introHost
     )}
-    <AccountExperience showResume={fading} />
+    {introDone && <ProfilePicker />}
   </>;
 }
