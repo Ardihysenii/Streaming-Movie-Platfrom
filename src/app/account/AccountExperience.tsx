@@ -463,7 +463,7 @@ function AccountShelfRail({
   const updateArrowHeight = useCallback(() => {
     const rail = railRef.current;
     const shell = rail?.parentElement;
-    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .${styles.resumeArt}, .credit-portrait`);
+    const artwork = rail?.querySelector<HTMLElement>(`.${styles.accountTopTenArtwork}, .${styles.posterFrame}, .${styles.youMayLikeFrame}, .credit-portrait`);
     if (shell && artwork) {
       // The opening transform scales client rects, but the arrow needs layout pixels.
       if (artwork.classList.contains("credit-portrait") && window.matchMedia("(min-width: 769px)").matches) {
@@ -577,7 +577,7 @@ export default function AccountExperience({ initialSearch = "", initialSection }
   const [searchOpen, setSearchOpen] = useState(Boolean(initialSearch));
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [library, setLibrary] = useState<{ continueWatching: ContinueWatchingItem[]; wishlist: WishlistItem[] }>({ continueWatching: [], wishlist: [] });
-  const {user:viewer,current} = useProfile();
+  const {user:viewer} = useProfile();
   const [accountHeaderScrolled, setAccountHeaderScrolled] = useState(false);
   const [accountHeaderPortalTarget, setAccountHeaderPortalTarget] = useState<HTMLElement | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -652,7 +652,8 @@ export default function AccountExperience({ initialSearch = "", initialSection }
     };
   }, []);
 
-  const resumable = library.continueWatching.filter(item => item.watchedSeconds > 0 && item.watchedSeconds < item.estimatedDurationSeconds * .97);
+  const [dismissedResume, setDismissedResume] = useState(false);
+  const resume = library.continueWatching.find(item => item.watchedSeconds > 0 && item.watchedSeconds < item.estimatedDurationSeconds * .97);
 
   const removeLibraryEntry = (kind: "continue" | "wishlist", key: string) => {
     const next = {
@@ -2210,27 +2211,24 @@ export default function AccountExperience({ initialSearch = "", initialSection }
                     ) : loadingTopMovies ? <div className={styles.homeHeroLoading} aria-live="polite">Loading featured titles…</div> : null}
                   </section>
                   <div className={styles.homepageShelves}>
-                    {activeSection === "home" && resumable.length > 0 && (
-                      <section className={styles.resume}>
-                        <div className={styles.accountShelfHeading}><h2>Continue Watching for {current.name}</h2></div>
-                        <AccountShelfRail className={styles.resumeRail} itemCount={resumable.length} label="Continue Watching">
-                          {resumable.map(item=>{
-                            const percent=Math.min(100,Math.max(1,Math.round(item.watchedSeconds/item.estimatedDurationSeconds*100)));
-                            const image=item.backdrop_path;
-                            return <div className={styles.resumeTile} key={item.id}>
-                              <Link href={libraryWatchHref(item)} aria-label={`Resume ${item.title}, ${percent}% watched`}>
-                                <span className={styles.resumeArt}>
-                                  <SmartPoster primaryUrl={image?.startsWith("/") ? "https://image.tmdb.org/t/p/w780"+image : image} fallbackUrl={libraryPoster(item)} title={item.title}/>
-                                  <span aria-hidden="true" className={styles.resumePlay}>▶</span>
-                                  <strong>{item.title}</strong>
-                                </span>
-                                <span className={styles.resumeTrack}><i style={{width:percent+"%"}}/></span>
-                              </Link>
-                              <button type="button" aria-label={`Remove ${item.title} from Continue Watching`} onClick={()=>removeLibraryEntry("continue",String(item.id))}>×</button>
-                            </div>;
-                          })}
-                        </AccountShelfRail>
-                      </section>
+                    {activeSection === "home" && !searchOpen && resume && !dismissedResume && createPortal(
+                      <aside className={styles.resumeNotice} aria-label="Continue Watching">
+                        <Link href={libraryWatchHref(resume)} aria-label={`Resume ${resume.title}, ${Math.round(100 * resume.watchedSeconds / resume.estimatedDurationSeconds)}% watched`}>
+                          <span className={styles.resumeArt}>
+                            <SmartPoster primaryUrl={resume.backdrop_path?.startsWith("/") ? "https://image.tmdb.org/t/p/w780"+resume.backdrop_path : resume.backdrop_path} fallbackUrl={libraryPoster(resume)} title={resume.title}/>
+                            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+                              <circle cx="18" cy="18" r="16" fill="#0008" stroke="white" strokeWidth="2"/>
+                              <path d="M14 11v14l11-7z" fill="white"/>
+                            </svg>
+                          </span>
+                          <span className={styles.resumeCopy}>
+                            <small>Continue Watching</small>
+                            <strong>{resume.title}</strong>
+                            <span className={styles.resumeTrack}><i style={{width:Math.max(1,100*resume.watchedSeconds/resume.estimatedDurationSeconds)+"%"}}/></span>
+                          </span>
+                        </Link>
+                        <button type="button" aria-label="Dismiss Continue Watching" onClick={()=>setDismissedResume(true)}>×</button>
+                      </aside>, document.body
                     )}
                     {visibleHomepageShelves.map((shelf) => (
                       <section className={`${styles.afterTopTenShelf} ${styles.homepageShelf} ${shelf.id === "holiday" ? styles.holiday : ""}`} key={shelf.id} aria-labelledby={`homepage-shelf-${shelf.id}`}>
