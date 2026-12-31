@@ -29,8 +29,11 @@
   z-index: -2;
   background: linear-gradient(#0005, #0002 34%, #0007 54%, #050309ed 80%, #08080c);
 }
+.entry::after, .tint {
+  inset: 77% -25% 0;
+  border-radius: 50% 50% 0 0 / 6.08dvh 6.08dvh 0 0;
+}
 .entry::after {
-  inset: 77% 0 0;
   border-top: 1px solid #ffffff35;
   z-index: -1;
   background: linear-gradient(#07080d70, #07080daf 45%, #08080cf5);
@@ -38,18 +41,19 @@
 .brand { position: absolute; width: clamp(74px,18vw,140px); top: calc(3.5dvh + env(safe-area-inset-top)); left: max(7vw,env(safe-area-inset-left)); }
 .tint {
   position: absolute;
-  inset: 77% 0 0;
   overflow: hidden;
   z-index: -2;
 }
 .tint::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 50%;
+  width: 100vw;
   height: 100dvh;
   background: var(--scene) center / cover;
   transform-origin: center 77%;
-  transform: translateY(-77%) scaleY(-1);
+  transform: translate(-50%, -77%) scaleY(-1);
   filter: blur(1.5px);
 }
 .entry section {
