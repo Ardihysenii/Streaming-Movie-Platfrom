@@ -1385,13 +1385,13 @@
 .homepageTopTenBadge {
   align-items: center;
   background: #e50914;
-  border-radius: 0 0 7px 0;
+  border-radius: 0 0 0 7px;
   color: #fff;
   display: inline-flex;
   font-size: 9px;
   font-weight: 800;
   height: 25px;
-  left: 0;
+  right: 0;
   letter-spacing: .04em;
   padding: 0 6px;
   position: absolute;
@@ -3628,6 +3628,7 @@
   text-align: left;
 }
 .youMayLikeFrame {
+  position: relative;
   aspect-ratio: 2 / 3;
   background: #1f1f1f;
   border-radius: 10px;
@@ -4798,4 +4799,17 @@
 @media(prefers-reduced-motion:no-preference) {
  .resumeNotice { animation:resumeIn .3s ease-out }
  @keyframes resumeIn { from { opacity:0; transform:translateY(12px) } }
+}
+
+.posterFrame::after, .youMayLikeFrame::after, .previewArt::after {
+  content: "";
+  position: absolute;
+  top: clamp(6px, .65vw, 11px);
+  left: clamp(6px, .65vw, 11px);
+  width: clamp(13px, 1.3vw, 22px);
+  aspect-ratio: 3 / 4;
+  background: url("/account/midsnack-m.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px #000b);
+  pointer-events: none;
+  z-index: 2;
 }
