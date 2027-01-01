@@ -166,16 +166,39 @@
   pointer-events: none;
 }
 .controls .loading { z-index: auto; }
-.loading:not([data-paused=true])::before {
-  content: "";
-  width: 38px;
-  aspect-ratio: 1;
-  border: 3px solid #333;
-  border-top-color: #e50914;
-  border-radius: 50%;
-  animation: spin .85s linear infinite;
+.signature {
+  position: relative;
+  width: clamp(124px, 32cqw, 410px);
+  aspect-ratio: 4;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+.wordmark, .monogram {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat url("/account/midsnack-logo.png");
+  animation: foldName 1.65s cubic-bezier(.45,0,.2,1) both;
+}
+.monogram {
+  background-image: url("/account/midsnack-m.svg");
+  animation: formMark 1.65s cubic-bezier(.45,0,.2,1) both, glow 1.8s ease-in-out 1.65s infinite alternate;
+}
+@keyframes foldName {
+  0% { opacity: 0; transform: scale(.83); }
+  27%, 52% { opacity: 1; transform: scale(1); clip-path: inset(0); }
+  83%, 100% { opacity: 0; transform: scale(.9); clip-path: inset(0 42%); }
+}
+@keyframes formMark {
+  0%, 57% { opacity: 0; transform: scale(.7); }
+  83% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes glow {
+  from { filter: drop-shadow(0 0 4px #e5091420); }
+  to { filter: drop-shadow(0 0 20px #e5091470); }
+}
+@container (max-width: 610px) {
+  .signature { width: 53cqw; transform: translateY(-80%); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .loading::before { animation: none; }
+  .wordmark { display: none; }
+  .monogram { animation: none; }
 }
