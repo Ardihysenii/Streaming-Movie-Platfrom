@@ -15,6 +15,7 @@ type Props = {
   episode?: { season: number; number: number };
   episodes: AccountEpisode[];
   onEpisode: (number: number) => void;
+  onBlockedPlay: () => void;
   onNative: () => void;
 };
 type Choice = { value: string | number; label: string; state?: string };
@@ -69,15 +70,13 @@ choose: (field: string, value: Choice["value"]) => void;
   </section>;
 }
 
-export default function VidRiftControls({ ref, frame, shell, title, origin, episode, episodes, onEpisode, onNative }: Props) {
+export default function VidRiftControls({ ref, frame, shell, title, origin, episode, episodes, onEpisode, onBlockedPlay, onNative }: Props) {
   const [state, setState] = useState<Message | null>(null);
   const [menu, setMenu] = useState("");
   const [visible, setVisible] = useState(true);
   const [started, setStarted] = useState(false);
-  const [needsInteraction, setNeedsInteraction] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const waitingForPlay = useRef(false);
-  const [retryFailed, setRetryFailed] = useState(false);
   const playTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
   const touch = useRef(false);
@@ -122,14 +121,19 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
       void box.requestFullscreen().catch(() => setFull(true));
     } else setFull(true);
   }
+  function fallback() {
+    if (!waitingForPlay.current) return;
+    waitingForPlay.current = false;
+    window.clearTimeout(playTimer.current);
+    onBlockedPlay();
+  }
+
   useImperativeHandle(ref, () => ({
     connect() {
       window.clearTimeout(timeout.current);
       setTimedOut(false);
       setStarted(false);
       waitingForPlay.current = false;
-      setRetryFailed(false);
-      setNeedsInteraction(false);
       window.clearTimeout(playTimer.current);
       setState(null);
       timeout.current = window.setTimeout(() => setTimedOut(true), 10000);
@@ -145,8 +149,6 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
         window.clearTimeout(playTimer.current);
         if (waitingForPlay.current) {
           waitingForPlay.current = false;
-          setNeedsInteraction(false);
-          setRetryFailed(false);
           reveal();
         }
         if (m.type !== "vidrift:state" || Number(m.duration) > 0) setStarted(true);
@@ -164,21 +166,15 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
         case "vidrift:paused":
         case "vidrift:unpaused":
         case "vidrift:ended":
-          if (!waitingForPlay.current && (m.type === "vidrift:unpaused" || m.type === "vidrift:paused")) {
-            setNeedsInteraction(false);
-          }
           sync(m.currentTime);
           setState(old => old && ({ ...old, paused: m.type === "vidrift:paused" || m.type === "vidrift:ended",
             duration: m.duration ?? old.duration }));
           break;
         case "vidrift:fullscreen": if (typeof m.on === "boolean" && m.on !== full) toggleFull(); break;
         case "vidrift:command-error":
-          if (m.reason === "click-required") {
-            window.clearTimeout(playTimer.current);
-            setMenu("");
-            reveal();
-            if (needsInteraction && waitingForPlay.current) setRetryFailed(true);
-            setNeedsInteraction(true);
+          if (waitingForPlay.current && (m.command === "play" || m.command === "vidrift:play" ||
+              (!m.command && m.reason === "click-required"))) {
+            fallback();
             break;
           }
           setNotice("This option is unavailable on the current source.");
@@ -189,49 +185,6 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
       }
     },
   }));
-
-  // Some sessions require a trusted gesture inside the cross-origin frame.
-  // Focus can unlock commands without actually starting playback.
-  useEffect(() => {
-    const video = frame.current;
-    if (!needsInteraction || !video) return;
-    video.removeAttribute("inert");
-    video.setAttribute("tabindex", "0");
-    let check: number | undefined;
-    let retry: number | undefined;
-    let attempted = false;
-    function activated() {
-      window.clearTimeout(check);
-      check = window.setTimeout(() => {
-        if (document.activeElement !== video || attempted) return;
-        attempted = true;
-        video?.contentWindow?.postMessage({ type: "vidrift:get-state" }, origin);
-        if (!waitingForPlay.current) {
-          setNeedsInteraction(false);
-          reveal();
-          return;
-        }
-        // A real click might already have resumed the stream. Never toggle it back off.
-        retry = window.setTimeout(() => {
-          if (!waitingForPlay.current) return;
-          video?.contentWindow?.postMessage({ type: "vidrift:play" }, origin);
-          playTimer.current = window.setTimeout(() => {
-            if (waitingForPlay.current) setRetryFailed(true);
-          }, 2200);
-        }, 200);
-      }, 250);
-    }
-    window.addEventListener("blur", activated);
-    video.addEventListener("focus", activated);
-    return () => {
-      window.clearTimeout(check);
-      window.clearTimeout(retry);
-      window.removeEventListener("blur", activated);
-      video.removeEventListener("focus", activated);
-      video.setAttribute("inert", "");
-      video.setAttribute("tabindex", "-1");
-    };
-  }, [needsInteraction, frame, origin]);
 
   useEffect(() => {
     const change = () => setFull(document.fullscreenElement === shell.current);
@@ -279,20 +232,6 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
     };
   }, [menu]);
 
-  function cancelRecovery() {
-    waitingForPlay.current = false;
-    window.clearTimeout(playTimer.current);
-    setRetryFailed(false);
-    setNeedsInteraction(false);
-    reveal();
-  }
-  if (needsInteraction) return (
-    <div className={css.fallback} role="status">
-      {retryFailed ? "Playback is still paused. Try the original player." : "Tap directly on the video below to enable playback."}
-      <button type="button" onClick={onNative}>Use VidRift controls</button>
-      <button type="button" onClick={cancelRecovery}>Return to MidSnack controls</button>
-    </div>
-  );
   if (!state && timedOut) return (
     <div className={css.fallback} role="status">
       MidSnack controls could not connect.
@@ -330,12 +269,13 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
   const play = () => {
     window.clearTimeout(playTimer.current);
     waitingForPlay.current = paused;
-    setRetryFailed(false);
     send(paused ? "play" : "pause");
     if (paused) {
       // A blocked play request can also return no error or playback event.
       playTimer.current = window.setTimeout(() => {
-        if (waitingForPlay.current) setNeedsInteraction(true);
+        if (!waitingForPlay.current) return;
+        send("get-state");
+        playTimer.current = window.setTimeout(fallback, 800);
       }, 1800);
     }
   };

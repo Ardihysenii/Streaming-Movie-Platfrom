@@ -63,6 +63,7 @@ export default function AccountWatchExperience() {
   const partyCodeFromUrl = searchParams.get("party")?.trim().toUpperCase() ?? "";
   const watcherRoleFromUrl = searchParams.get("partyRole") === "watcher";
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
+  const [resumeFallback, setResumeFallback] = useState("");
   const [failedTitle, setFailedTitle] = useState("");
   const requested = searchParams.get("provider") || (configuredPlayerProvider === "vidfast" ? "vidfast" : "vidrift");
   // Watch rooms use BingeAPI's existing host/follower protocol.
@@ -205,7 +206,7 @@ export default function AccountWatchExperience() {
         return VIDRIFT_ORIGIN + path + "?" + params.toString();
       }
       const params = new URLSearchParams({
-        autoplay: settings.autoplayPlayer && !watcherPlaybackMode ? "1" : "0",
+        autoplay: (settings.autoplayPlayer || resumeFallback === progressId) && !watcherPlaybackMode ? "1" : "0",
         color: "E50914",
         download: "0",
         resume: "0",
@@ -221,7 +222,7 @@ export default function AccountWatchExperience() {
     });
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${playerOrigin}${path}?${params.toString()}`;
-  }, [custom, episodeNumber, id, mediaType, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
+  }, [custom, episodeNumber, id, mediaType, playerOrigin, playerProvider, progressId, resumeFallback, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
 
   const sendBingeCommand = useCallback((command: "play" | "pause" | "seek" | "volume" | "mute" | "unmute" | "fullscreen", value?: number) => {
     if (playerProvider !== "bingeapi") return;
@@ -669,6 +670,11 @@ export default function AccountWatchExperience() {
                 const url = new URL(window.location.href);
                 url.searchParams.set("episode", String(number));
                 router.replace(url.pathname + url.search, { scroll: false });
+              }}
+              onBlockedPlay={() => {
+                setResumeAt(currentTimeRef.current || resumeAt);
+                setResumeFallback(progressId);
+                setFailedTitle(progressId);
               }}
               onNative={() => {
                 setResumeAt(currentTimeRef.current || resumeAt);
