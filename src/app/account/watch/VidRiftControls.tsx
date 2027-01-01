@@ -73,6 +73,11 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
   const [state, setState] = useState<Message | null>(null);
   const [menu, setMenu] = useState("");
   const [visible, setVisible] = useState(true);
+  const [needsInteraction, setNeedsInteraction] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const clickTimer = useRef<number | undefined>(undefined);
+  const touch = useRef(false);
+  const surface = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState("");
   const [full, setFull] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
@@ -116,7 +121,9 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
   useImperativeHandle(ref, () => ({
     connect() {
       window.clearTimeout(timeout.current);
-      timeout.current = window.setTimeout(onNative, 10000);
+      setTimedOut(false);
+      setState(null);
+      timeout.current = window.setTimeout(() => setTimedOut(true), 10000);
       reveal();
       send("get-state");
       send("fullscreen-state", { on: full });
@@ -127,6 +134,7 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
         case "vidrift:state":
           if (typeof m.paused !== "boolean") return;
           window.clearTimeout(timeout.current);
+          setTimedOut(false);
           setState(m);
           sync(m.currentTime);
           break;
@@ -138,11 +146,13 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
           setState(old => old && ({ ...old, paused: m.type === "vidrift:paused" || m.type === "vidrift:ended",
             duration: m.duration ?? old.duration }));
           break;
-        case "vidrift:ui-visible": reveal(); break;
-        case "vidrift:ui-hidden": setVisible(false); break;
         case "vidrift:fullscreen": if (typeof m.on === "boolean" && m.on !== full) toggleFull(); break;
         case "vidrift:command-error":
-          setNotice(m.reason === "click-required" ? "Tap inside the video first, then try again." : "This option is unavailable on the current source.");
+          if (m.reason === "click-required") {
+            setNeedsInteraction(true);
+            break;
+          }
+          setNotice("This option is unavailable on the current source.");
           window.clearTimeout(alertTimer.current);
           alertTimer.current = window.setTimeout(() => setNotice(""), 4000);
           if (m.command !== "get-state") send("get-state");
@@ -156,7 +166,7 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
     document.addEventListener("fullscreenchange", change);
     return () => {
       document.removeEventListener("fullscreenchange", change);
-      [timeout, hide, alertTimer].forEach(timer => window.clearTimeout(timer.current));
+      [timeout, hide, alertTimer, clickTimer].forEach(timer => window.clearTimeout(timer.current));
     };
   }, [shell]);
   useEffect(() => {
@@ -187,7 +197,7 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
     if (!menu) return;
     panel.current?.focus();
     function outside(event: Event) {
-      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) setMenu("");
+      if (event.target instanceof Node && event.target !== surface.current && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) setMenu("");
     }
     document.addEventListener("pointerdown", outside);
     window.addEventListener("blur", outside);
@@ -197,7 +207,12 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
     };
   }, [menu]);
 
-  if (!state) return null;
+  if (!state) return timedOut ? (
+    <div className={css.fallback} role="status">
+      MidSnack controls could not connect.
+      <button type="button" onClick={onNative}>Use VidRift controls</button>
+    </div>
+  ) : null;
   function close() {
     setMenu("");
     trigger.current?.focus();
@@ -221,10 +236,42 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
   const seek = (currentTime: number) => send("resume", { currentTime });
   const sound = () => send("set", muted && state.volume === 0 ? { muted: false, volume: 0.5 } : { muted: !muted });
   return <div className={css.controls} data-visible={visible || paused || !!menu || preview !== null}
-    onPointerMove={reveal} onFocus={reveal} onKeyDown={e => {
+    onPointerEnter={reveal} onPointerMove={reveal} onPointerDown={reveal} onFocus={reveal} onKeyDown={e => {
       if (e.key === "Escape") { if (menu) close(); else if (full) toggleFull(); }
     }}>
-    {!visible && !paused && !menu && <div className={css.edge} onPointerEnter={reveal} />}
+    <button type="button" ref={surface} className={css.surface} aria-label={menu ? "Dismiss menu" : "Toggle playback"}
+      onPointerDown={e => { touch.current = e.pointerType === "touch"; }}
+      onContextMenu={e => e.preventDefault()}
+      onClick={e => {
+        reveal();
+        if (menu) { close(); return; }
+        if (e.detail === 0) { play(); return; }
+        // Touch reveals the controls. Playback uses the central play button.
+        if (touch.current) return;
+        if (clickTimer.current !== undefined) {
+          window.clearTimeout(clickTimer.current);
+          clickTimer.current = undefined;
+          toggleFull();
+        } else {
+          clickTimer.current = window.setTimeout(() => {
+            clickTimer.current = undefined;
+            play();
+          }, 220);
+        }
+      }}
+      onKeyDown={e => {
+        if (menu || e.ctrlKey || e.metaKey || e.altKey) return;
+        switch (e.key.toLowerCase()) {
+          case "arrowleft": send("skip", { seconds: -10 }); break;
+          case "arrowright": send("skip", { seconds: 10 }); break;
+          case "m": sound(); break;
+          case "f": toggleFull(); break;
+          default: return;
+        }
+        e.preventDefault();
+        reveal();
+      }}
+    />
     <div className={css.dock} role="group" aria-label="Playback controls">
       {duration > 0 && <div className={css.timeline}>
         <input aria-label="Seek" type="range" min="0" max={duration} step="any" value={time}
@@ -253,6 +300,11 @@ export default function VidRiftControls({ ref, frame, shell, title, origin, epis
         <IconButton icon={full ? "exit" : "fullscreen"} label={full ? "Exit fullscreen" : "Fullscreen"} run={toggleFull}/>
       </div>
     </div>
+    {needsInteraction && <div className={css.fallback} role="status">
+      VidRift requires a direct click for this action.
+      <button type="button" onClick={onNative}>Use VidRift controls</button>
+      <button type="button" onClick={() => setNeedsInteraction(false)}>Dismiss</button>
+    </div>}
     {notice && <div role="status" className={css.notice}>{notice}</div>}
     {menu && <div className={css.panel} role="dialog" aria-label={menu} ref={panel} tabIndex={-1}>
       <header>{menu}<IconButton label="Close menu" icon="close" run={close}/></header>

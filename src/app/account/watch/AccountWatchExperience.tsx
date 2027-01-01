@@ -656,11 +656,12 @@ export default function AccountWatchExperience() {
             title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
-            tabIndex={isRoomWatcher ? -1 : 0}
+            inert={custom}
+            tabIndex={isRoomWatcher || custom ? -1 : 0}
             aria-disabled={isRoomWatcher ? true : undefined}
           />
           {custom && (
-            <VidRiftControls key={playerUrl} ref={controls} frame={frameRef} shell={playerShellRef}
+            <VidRiftControls key={"controls:" + playerUrl} ref={controls} frame={frameRef} shell={playerShellRef}
               title={title?.title ?? "MidSnack"} origin={VIDRIFT_ORIGIN}
               episode={mediaType === "tv" ? { season: seasonNumber, number: episodeNumber } : undefined}
               episodes={selectedSeason === seasonNumber ? episodes : []}
