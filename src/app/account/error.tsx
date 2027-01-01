@@ -10,7 +10,7 @@ type AccountErrorProps = {
 
 export default function AccountError({ error, reset }: AccountErrorProps) {
   useEffect(() => {
-    console.error("NightOwl account error", error);
+    console.error("MidSnack account error", error);
   }, [error]);
 
   return (

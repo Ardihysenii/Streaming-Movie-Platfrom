@@ -17,8 +17,8 @@ _hasher = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2, hash_len
 _DEFAULT_LIBRARY = {"continueWatching": [], "wishlist": [], "settings": {}}
 _EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,63}$")
 _MAX_BODY_BYTES = 1024 * 1024
-_SESSION_COOKIE = "nightowl_session"
-_SECURE_SESSION_COOKIE = "__Host-nightowl_session"
+_SESSION_COOKIE = "midsnack_session"
+_SECURE_SESSION_COOKIE = "__Host-midsnack_session"
 
 
 def _connect():
@@ -32,7 +32,7 @@ def _log_storage_error(error):
     # Log only non-secret diagnostics; never log the connection string or error text.
     error_name = type(error).__name__
     sqlstate = getattr(error, "sqlstate", None) or "unavailable"
-    print(f"NightOwl account storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
+    print(f"MidSnack account storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
 
 
 def _hash_token(token):
@@ -74,7 +74,8 @@ def _session_token(handler):
         cookies.load(handler.headers.get("Cookie", ""))
     except Exception:
         return ""
-    cookie = cookies.get(_cookie_name(handler))
+    name = _cookie_name(handler)
+    cookie = cookies.get(name) or cookies.get(name.replace("midsnack", "nightowl"))
     return cookie.value if cookie else ""
 
 
@@ -130,6 +131,7 @@ def _send(handler, status, payload, cookie=None, retry_after=None):
     handler.send_header("X-Content-Type-Options", "nosniff")
     if cookie:
         handler.send_header("Set-Cookie", cookie)
+        handler.send_header("Set-Cookie", _clear_session_cookie(handler).replace("midsnack", "nightowl"))
     if retry_after:
         handler.send_header("Retry-After", str(retry_after))
     handler.end_headers()

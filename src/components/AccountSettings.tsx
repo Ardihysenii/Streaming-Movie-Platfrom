@@ -219,7 +219,7 @@ export function AccountSettings() {
         <span className="settings-account-mark" aria-hidden="true">N</span>
         <div>
           <p className="settings-account-eyebrow">Across your devices</p>
-          <h3 id="settings-account-title">NIGHTOWL account</h3>
+          <h3 id="settings-account-title">MidSnack account</h3>
           <p className="settings-account-description">Keep your progress and My List with you.</p>
         </div>
       </div>
@@ -264,7 +264,7 @@ export function AccountSettings() {
             {busy ? "Please wait…" : mode === "register" ? "Request account" : "Sign in"}
           </button>
           <button type="button" className="settings-account-mode" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setNotice(""); }}>
-            {mode === "login" ? "New to NIGHTOWL? Create an account" : "Already have an account? Sign in"}
+            {mode === "login" ? "New to MidSnack? Create an account" : "Already have an account? Sign in"}
           </button>
           {mode === "register" ? <p className="settings-account-hint">The owner reviews signup requests in Neon. You can sign in after approval.</p> : <p className="settings-account-hint">Sign in to sync your progress and My List.</p>}
         </form>

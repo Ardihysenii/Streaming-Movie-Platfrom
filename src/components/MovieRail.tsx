@@ -369,12 +369,12 @@ export function TopTenRail({ movies, title = "Top 10 on" }: { movies: Movie[]; t
         <div className="top-ten-heading-text">
           <div className="top-ten-title-row">
             <h2 className="top-ten-section-title">Top 10 on</h2>
-            <img className="top-ten-brand-image" src="/nightowl-logo.png" alt="NIGHTOWL" width={160} height={40} />
+            <img className="top-ten-brand-image" src="/account/midsnack-logo.png" alt="MidSnack" width={160} height={40} />
           </div>
           <p>The most watched titles right now</p>
         </div>
       </header>
-      <RailScroller label="Top 10 on NIGHTOWL" itemCount={topTen.length}>
+      <RailScroller label="Top 10 on MidSnack" itemCount={topTen.length}>
         {topTen.map((movie, index) => {
           const isFeatured = index === 0;
           const trailerActive = isFeatured && trailerMovie?.id === movie.id;

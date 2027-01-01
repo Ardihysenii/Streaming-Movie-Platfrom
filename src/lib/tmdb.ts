@@ -48,8 +48,8 @@ const CATALOG_QUALITY_OVERRIDES: Record<number, string> = {
   969681: "CAM", // Spider-Man: Brand New Day
 };
 
-const TMDB_BASE = "https://api.themoviedb.org/3";
-const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
+const TMDB_BASE = "/api/catalog/tmdb";
+const hasTmdb = process.env.CATALOG_TMDB === "true";
 
 type TmdbMovie = {
   id: number;
@@ -209,9 +209,8 @@ async function tmdbRequest<T>(
   params: Record<string, string | number | boolean | undefined> = {},
   signal?: AbortSignal,
 ) {
-  if (!TMDB_API_KEY) throw new Error("TMDB API key is not configured");
-  const endpoint = new URL(`${TMDB_BASE}${path}`);
-  endpoint.searchParams.set("api_key", TMDB_API_KEY);
+  if (!hasTmdb) throw new Error("TMDB API key is not configured");
+  const endpoint = new URL(TMDB_BASE + path + "/", window.location.origin);
   endpoint.searchParams.set("language", "en-US");
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== "") endpoint.searchParams.set(key, String(value));
@@ -507,7 +506,7 @@ async function addHomeLogos(data: HomeData, signal?: AbortSignal): Promise<HomeD
 
 /** Load only movies and series credited to Marvel Studios (TMDB company 420). */
 export async function getMarvelStudioTitles(signal?: AbortSignal): Promise<{ movies: Movie[]; logoUrl: string | null }> {
-  if (!TMDB_API_KEY) return { movies: [], logoUrl: null };
+  if (!hasTmdb) return { movies: [], logoUrl: null };
   try {
     const [company, movies, series] = await Promise.all([
       tmdbRequest<TmdbCompany>("/company/420", {}, signal),
@@ -533,7 +532,7 @@ export async function getMarvelStudioTitles(signal?: AbortSignal): Promise<{ mov
 }
 
 export async function getHomeData(signal?: AbortSignal): Promise<HomeData> {
-  if (!TMDB_API_KEY) return getCinemetaHomeData(signal);
+  if (!hasTmdb) return getCinemetaHomeData(signal);
   try {
     const [trending, nowPlaying, topRated, action, trendingSeries, airingSeries, topRatedSeries] = await Promise.all([
       tmdbRequest<TmdbPage>("/trending/movie/week", {}, signal),
@@ -576,7 +575,7 @@ export async function getTrailer(
   mediaType: "movie" | "tv" = "movie",
   signal?: AbortSignal,
 ) {
-  if (!TMDB_API_KEY) return null;
+  if (!hasTmdb) return null;
   try {
     const details = mediaType === "tv"
       ? await loadSeriesDetails(id, signal)
@@ -590,7 +589,7 @@ export async function getTrailer(
 
 export async function getMovie(id: string | number, signal?: AbortSignal) {
   filterCatalogResponse({ id, media_type: "movie" });
-  if (!TMDB_API_KEY) return getCinemetaMovie(id, signal);
+  if (!hasTmdb) return getCinemetaMovie(id, signal);
   try {
     return await loadDetails(id, signal);
   } catch (error) {
@@ -600,7 +599,7 @@ export async function getMovie(id: string | number, signal?: AbortSignal) {
 }
 
 export async function getPerson(id: string | number, signal?: AbortSignal): Promise<PersonDetails> {
-  if (!TMDB_API_KEY) throw new Error("TMDB is required for person profiles");
+  if (!hasTmdb) throw new Error("TMDB is required for person profiles");
   const personId = Number(String(id).trim());
   if (!Number.isInteger(personId) || personId <= 0) throw new Error("Unsupported person identifier");
 
@@ -638,7 +637,7 @@ export async function getSimilarMoviesPage(
   signal?: AbortSignal,
 ): Promise<MoviePage> {
   const currentPage = Math.max(1, Math.floor(page));
-  if (!TMDB_API_KEY) {
+  if (!hasTmdb) {
     const all = await getCinemetaSimilarMovies(id, signal);
     const pageSize = 14;
     const start = (currentPage - 1) * pageSize;
@@ -704,7 +703,7 @@ export async function getSimilarAnimePage(
 }
 
 export async function getSeries(id: string | number, signal?: AbortSignal) {
-  if (!TMDB_API_KEY) throw new Error("TMDB is required for series details");
+  if (!hasTmdb) throw new Error("TMDB is required for series details");
   return loadSeriesDetails(id, signal);
 }
 
@@ -714,7 +713,7 @@ export async function getSimilarSeriesPage(
   signal?: AbortSignal,
 ): Promise<MoviePage> {
   const currentPage = Math.max(1, Math.floor(page));
-  if (!TMDB_API_KEY) return { page: currentPage, total_pages: 1, total_results: 0, results: [] };
+  if (!hasTmdb) return { page: currentPage, total_pages: 1, total_results: 0, results: [] };
   try {
     const tmdbId = await resolveSeriesId(id, signal);
     const [recommended, similar] = await Promise.all([
@@ -748,7 +747,7 @@ export async function getSeasonDetails(
   seasonNumber: number,
   signal?: AbortSignal,
 ): Promise<SeasonDetails> {
-  if (!TMDB_API_KEY) throw new Error("TMDB is required for episode details");
+  if (!hasTmdb) throw new Error("TMDB is required for episode details");
   const tmdbId = await resolveSeriesId(id, signal);
   const season = await tmdbRequest<TmdbSeasonDetails>(
     `/tv/${tmdbId}/season/${seasonNumber}`,
@@ -762,7 +761,7 @@ export async function getSeasonDetails(
 }
 
 export async function getGenres(signal?: AbortSignal): Promise<Genre[]> {
-  if (!TMDB_API_KEY) return getCinemetaGenres(signal);
+  if (!hasTmdb) return getCinemetaGenres(signal);
   try {
     const response = await tmdbRequest<TmdbGenreResponse>("/genre/movie/list", {}, signal);
     return response.genres?.length ? response.genres : CINEMETA_GENRES;
@@ -773,7 +772,7 @@ export async function getGenres(signal?: AbortSignal): Promise<Genre[]> {
 }
 
 export async function getSeriesGenres(signal?: AbortSignal): Promise<Genre[]> {
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   try {
     const response = await tmdbRequest<TmdbGenreResponse>("/genre/tv/list", {}, signal);
     return response.genres ?? [];
@@ -789,7 +788,7 @@ export async function discoverMovies(
   sortBy = "popularity.desc",
   signal?: AbortSignal,
 ): Promise<MoviePage> {
-  if (!TMDB_API_KEY) {
+  if (!hasTmdb) {
     const fallback = await discoverCinemetaMovies(page, selectedGenreId, sortBy, signal);
     return selectedGenreId === 16
       ? fallback
@@ -842,7 +841,7 @@ export async function discoverAnime(
   sortBy = "popularity.desc",
   signal?: AbortSignal,
 ): Promise<MoviePage> {
-  if (!TMDB_API_KEY) {
+  if (!hasTmdb) {
     const fallback = await discoverCinemetaMovies(page, 16, sortBy, signal);
     return {
       ...fallback,
@@ -937,7 +936,7 @@ const FEATURED_ANIME_IDS = [
 ];
 
 async function getFeaturedSeriesByIds(ids: number[], signal?: AbortSignal): Promise<Movie[]> {
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   const details = await Promise.all(ids.map(async (id) => {
     try {
       return await tmdbRequest<TmdbSeriesDetails>(
@@ -976,7 +975,7 @@ export async function getFeaturedAnime(signal?: AbortSignal): Promise<Movie[]> {
 
 /** Netflix's public TMDB network id, used only to curate the homepage rail. */
 export async function getNetflixSeries(signal?: AbortSignal): Promise<Movie[]> {
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   try {
     const response = await tmdbRequest<TmdbSeriesPage>(
       "/discover/tv",
@@ -1006,7 +1005,7 @@ export async function discoverSeries(
   sortBy = "popularity.desc",
   signal?: AbortSignal,
 ): Promise<MoviePage> {
-  if (!TMDB_API_KEY) {
+  if (!hasTmdb) {
     return { page: 1, total_pages: 1, total_results: 0, results: [] };
   }
   const response = await tmdbRequest<TmdbSeriesPage>(
@@ -1040,7 +1039,7 @@ export async function discoverSeries(
 
 export async function searchMovies(query: string, signal?: AbortSignal): Promise<Movie[]> {
   const cleanQuery = query.trim();
-  if (!TMDB_API_KEY) return searchCinemetaMovies(cleanQuery, signal);
+  if (!hasTmdb) return searchCinemetaMovies(cleanQuery, signal);
   try {
     if (!cleanQuery) return [];
     const response = await tmdbRequest<TmdbPage>(
@@ -1058,7 +1057,7 @@ export async function searchMovies(query: string, signal?: AbortSignal): Promise
 
 export async function searchPeople(query: string, signal?: AbortSignal): Promise<PersonCredit[]> {
   const cleanQuery = query.trim();
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   try {
     const response = await tmdbRequest<TmdbPeoplePage>(
       cleanQuery ? "/search/person" : "/person/popular",
@@ -1100,7 +1099,7 @@ const TOP_HOLLYWOOD_ACTOR_IDS = [
 ];
 
 export async function getTopHollywoodActors(signal?: AbortSignal): Promise<PersonCredit[]> {
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   const people = await Promise.all(TOP_HOLLYWOOD_ACTOR_IDS.map(async (id) => {
     try {
       const person = await tmdbRequest<TmdbPersonDetails>(`/person/${id}`, {}, signal);
@@ -1116,7 +1115,7 @@ export async function getTopHollywoodActors(signal?: AbortSignal): Promise<Perso
 }
 
 export async function getPopularPeople(page = 2, signal?: AbortSignal): Promise<PersonCredit[]> {
-  if (!TMDB_API_KEY) return [];
+  if (!hasTmdb) return [];
   try {
     const response = await tmdbRequest<TmdbPeoplePage>("/person/popular", { page: Math.max(1, page) }, signal);
     return (response.results ?? [])
@@ -1136,7 +1135,7 @@ export async function searchCatalog(
   scope: SearchScope = "all",
 ): Promise<Movie[]> {
   const cleanQuery = query.trim();
-  if (!TMDB_API_KEY) {
+  if (!hasTmdb) {
     if (scope === "series") return [];
     const fallback = await searchCinemetaMovies(cleanQuery, signal);
     return scope === "anime" ? fallback.filter((movie) => movie.genre_ids.includes(16)) : fallback;

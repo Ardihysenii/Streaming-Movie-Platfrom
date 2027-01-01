@@ -1,9 +1,5 @@
 import type { Movie } from "./types";
 
-const FANART_API_BASE = "https://webservice.fanart.tv/v3.2";
-const fanartProjectKey = process.env.NEXT_PUBLIC_FANART_API_KEY?.trim();
-const fanartPersonalKey = process.env.NEXT_PUBLIC_FANART_CLIENT_KEY?.trim();
-
 type FanartLogo = {
   id: string;
   url: string;
@@ -24,10 +20,7 @@ type FanartSeriesImages = {
   clearlogo?: FanartLogo[];
 };
 
-export const hasFanartKey = Boolean(
-  (fanartProjectKey && fanartProjectKey !== "your_fanart_api_key") ||
-    (fanartPersonalKey && fanartPersonalKey !== "your_fanart_personal_key"),
-);
+export const hasFanartKey = process.env.CATALOG_FANART === "true";
 
 function logoScore(logo: FanartLogo) {
   const languageScore = logo.lang === "en" ? 1_000_000 : logo.lang === "00" ? 500_000 : 0;
@@ -39,13 +32,7 @@ export async function withFanartLogo<T extends Movie>(movie: T, signal?: AbortSi
 
   try {
     const collection = movie.media_type === "tv" ? "tv" : "movies";
-    const url = new URL(`${FANART_API_BASE}/${collection}/${movie.id}`);
-    if (fanartProjectKey && fanartProjectKey !== "your_fanart_api_key") {
-      url.searchParams.set("api_key", fanartProjectKey);
-    }
-    if (fanartPersonalKey && fanartPersonalKey !== "your_fanart_personal_key") {
-      url.searchParams.set("client_key", fanartPersonalKey);
-    }
+    const url = "/api/catalog/fanart/" + collection + "/" + movie.id + "/";
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
       signal,

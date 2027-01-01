@@ -71,7 +71,12 @@ export function SignedInRedirect({ header, children, footer }: {
           zIndex: 10000,
         }}
       >
-        <img src="/account/midsnack-logo.png" alt="MidSnack" style={{ height: "auto", maxWidth: "42vw", width: 164 }} />
+        <div style={{ textAlign: "center", padding: 20 }}>
+          <h1 style={{ margin: 0 }}>
+            <img src="/account/midsnack-logo.png" alt="MidSnack" style={{ height: "auto", maxWidth: "42vw", width: 164 }} />
+          </h1>
+          <p style={{ color: "#ccc", fontSize: 15 }}>Discover movies, TV shows and anime.</p>
+        </div>
       </div>
     );
   }

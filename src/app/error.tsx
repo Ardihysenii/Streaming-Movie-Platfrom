@@ -9,13 +9,13 @@ type ErrorPageProps = {
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
   useEffect(() => {
-    console.error("NightOwl route error", error);
+    console.error("MidSnack route error", error);
   }, [error]);
 
   return (
     <main style={styles.page} aria-live="assertive">
       <div style={styles.card}>
-        <span style={styles.kicker}>NIGHTOWL</span>
+        <span style={styles.kicker}>MidSnack</span>
         <h1 style={styles.title}>That view took a wrong turn.</h1>
         <p style={styles.copy}>Your session is still here. We kept this page in place instead of reloading the whole platform.</p>
         <button type="button" onClick={reset} style={styles.button}>Try this view again</button>

@@ -9,7 +9,7 @@ type GlobalErrorProps = {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
   useEffect(() => {
-    console.error("NightOwl global error", error);
+    console.error("MidSnack global error", error);
   }, [error]);
 
   return (
@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
       <body style={styles.body}>
         <main style={styles.page} aria-live="assertive">
           <section style={styles.card}>
-            <span style={styles.kicker}>NIGHTOWL</span>
+            <span style={styles.kicker}>MidSnack</span>
             <h1 style={styles.title}>The cinema needs a moment.</h1>
             <p style={styles.copy}>We kept this as a recovery screen instead of forcing a browser reload.</p>
             <button type="button" onClick={reset} style={styles.button}>Reconnect</button>

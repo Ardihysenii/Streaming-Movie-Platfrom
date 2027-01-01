@@ -66,9 +66,9 @@ export type AccountTitle = {
   cast: AccountCastMember[];
 };
 
-const TMDB_BASE = "https://api.themoviedb.org/3";
+const TMDB_BASE = "/api/catalog/tmdb";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
-const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY?.trim();
+const hasTmdb = process.env.CATALOG_TMDB === "true";
 
 export const ACCOUNT_GENRES: AccountGenre[] = [
   { id: "action", label: "Action & Adventure", eyebrow: "High stakes", movieGenres: [28, 12], tvGenres: [10759] },
@@ -183,7 +183,7 @@ function currentDate() {
   return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
 }
 
-const TMDB_CACHE_PREFIX = "nightowl:tmdb:v1:";
+const TMDB_CACHE_PREFIX = "midsnack:tmdb:v1:";
 const TMDB_DEFAULT_TTL_MS = 10 * 60 * 1000;
 const TMDB_SEARCH_TTL_MS = 2 * 60 * 1000;
 const TMDB_TIMEOUT_MS = 10000;
@@ -252,12 +252,11 @@ async function fetchWithTimeout(url: string, callerSignal?: AbortSignal): Promis
 }
 
 async function tmdb<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
-  if (!TMDB_KEY) throw new Error("TMDB is not configured for the account experience.");
+  if (!hasTmdb) throw new Error("TMDB is not configured for the account experience.");
   if (!path.startsWith("/") || path.startsWith("//") || path.includes("..")) {
     throw new Error("Invalid catalog path.");
   }
-  const url = new URL(TMDB_BASE + path);
-  url.searchParams.set("api_key", TMDB_KEY);
+  const url = new URL(TMDB_BASE + path + "/", window.location.origin);
   url.searchParams.set("language", "en-US");
   const sortedEntries = Object.entries(params).sort(([a], [b]) => a.localeCompare(b));
   for (const [key, value] of sortedEntries) url.searchParams.set(key, value);

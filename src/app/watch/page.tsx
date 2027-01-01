@@ -277,7 +277,7 @@ export default function WatchPage() {
           <BackIcon />
           <span className="watch-back-label">Details</span>
         </Link>
-        <div className="watch-cinema-brand"><span className="watch-cinema-brand-mark" aria-hidden="true" /><span className="watch-cinema-brand-name">NIGHTOWL</span><span className="watch-cinema-brand-label">Cinema</span></div>
+        <div className="watch-cinema-brand"><span className="watch-cinema-brand-mark" aria-hidden="true" /><span className="watch-cinema-brand-name">MidSnack</span><span className="watch-cinema-brand-label">Cinema</span></div>
       </header>
 
       <section className="player-shell provider-player-shell">

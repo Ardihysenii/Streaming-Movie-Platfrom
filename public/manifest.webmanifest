@@ -1,6 +1,6 @@
 {
-  "name": "NightOwl",
-  "short_name": "NightOwl",
+  "name": "MidSnack",
+  "short_name": "MidSnack",
   "description": "Your cinema, uninterrupted.",
   "start_url": "/account/",
   "display": "standalone",
@@ -8,12 +8,12 @@
   "theme_color": "#070809",
   "icons": [
     {
-      "src": "/nightowl-logo.png",
+      "src": "/m-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/nightowl-logo.png",
+      "src": "/m-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

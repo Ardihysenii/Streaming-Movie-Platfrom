@@ -150,15 +150,15 @@
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-volume-control > button svg { width: 22px; height: 22px; transform: none; }
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-control-spacer { flex: 1 1 0; min-width: 0; }
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-center-play { display: none; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center { display: flex; position: absolute; inset: auto; left: 50%; top: 36%; transform: translate(-50%, -50%); width: max-content; align-items: center; justify-content: center; gap: clamp(20px, 8vw, 36px); z-index: 7; opacity: 0; pointer-events: none; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center.is-visible { opacity: 1; pointer-events: auto; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center button { display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 1px solid #ffffff38; border-radius: 50%; background: #090a0c80; color: #fff; box-shadow: 0 3px 12px #00000030; -webkit-tap-highlight-color: transparent; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center button:active { background: #ffffff28; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center,
-  .watch-page-reference .custom-movie-player-cinesrc:fullscreen .custom-player-ui .nightowl-mobile-center { top: 50%; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center svg { width: 28px; height: 28px; }
-  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .nightowl-mobile-center button:nth-child(2) svg { width: 36px; height: 36px; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center { display: flex; position: absolute; inset: auto; left: 50%; top: 36%; transform: translate(-50%, -50%); width: max-content; align-items: center; justify-content: center; gap: clamp(20px, 8vw, 36px); z-index: 7; opacity: 0; pointer-events: none; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center.is-visible { opacity: 1; pointer-events: auto; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center button { display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 1px solid #ffffff38; border-radius: 50%; background: #090a0c80; color: #fff; box-shadow: 0 3px 12px #00000030; -webkit-tap-highlight-color: transparent; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center button:active { background: #ffffff28; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center,
+  .watch-page-reference .custom-movie-player-cinesrc:fullscreen .custom-player-ui .midsnack-mobile-center { top: 50%; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center svg { width: 28px; height: 28px; }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .midsnack-mobile-center button:nth-child(2) svg { width: 36px; height: 36px; }
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-paused-topline { inset-inline: 64px; top: 10px; padding-top: 0; }
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-paused-topline-logo { height: 22px; max-width: 100%; }
   .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-paused-actions { top: 4px; right: 6px; gap: 0; }
@@ -190,15 +190,15 @@
 /* The mobile fullscreen class remains authoritative even on webviews whose
    pointer/hover media queries change when the phone rotates. */
 @media (max-width: 1024px) {
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center {
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center {
     display: flex; position: absolute; inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; align-items: center; justify-content: center; gap: clamp(20px, 8vw, 36px); z-index: 7; opacity: 0; pointer-events: none;
   }
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center.is-visible { opacity: 1; pointer-events: auto; }
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center button {
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center.is-visible { opacity: 1; pointer-events: auto; }
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center button {
     display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 1px solid #ffffff38; border-radius: 50%; background: #090a0c80; color: #fff; box-shadow: 0 3px 12px #00000030;
   }
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center svg { width: 28px; height: 28px; }
-  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .nightowl-mobile-center button:nth-child(2) svg { width: 36px; height: 36px; }
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center svg { width: 28px; height: 28px; }
+  .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .midsnack-mobile-center button:nth-child(2) svg { width: 36px; height: 36px; }
   .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .player-control-row > button:nth-child(-n+3),
   .watch-page-reference .custom-movie-player-cinesrc.is-mobile-fullscreen .custom-player-ui .player-center-play { display: none; }
 }
@@ -221,7 +221,7 @@
 }
 
 
-/* NightOwl cinema refresh: page chrome only; playback controls remain owned by the player. */
+/* MidSnack cinema refresh: page chrome only; playback controls remain owned by the player. */
 .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference {
   --watch-frame-width: 1440px;
   padding: 24px clamp(14px, 3vw, 52px) 56px;
@@ -350,7 +350,7 @@
 .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::before {
   inset: -35%;
   background: linear-gradient(108deg, transparent 34%, rgba(var(--accent-rgb), .08) 49%, #ffffff0c 50%, transparent 66%);
-  animation: nightowl-watch-loading-sweep 3.4s ease-in-out infinite;
+  animation: midsnack-watch-loading-sweep 3.4s ease-in-out infinite;
 }
 .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::after {
   width: min(58vw, 520px);
@@ -358,9 +358,9 @@
   aspect-ratio: 1;
   border-color: rgba(var(--accent-rgb), .13);
   box-shadow: inset 0 0 44px rgba(var(--accent-rgb), .035);
-  animation: nightowl-watch-loading-orbit 24s linear infinite;
+  animation: midsnack-watch-loading-orbit 24s linear infinite;
 }
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-wordmark {
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-wordmark {
   color: #f4f3f5;
   font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
   font-size: clamp(46px, 8vw, 100px);
@@ -369,15 +369,15 @@
   line-height: 1;
   text-shadow: none;
   transform: none;
-  animation: nightowl-watch-logo-arrive .55s cubic-bezier(.2,.75,.2,1) both;
+  animation: midsnack-watch-logo-arrive .55s cubic-bezier(.2,.75,.2,1) both;
 }
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill {
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-fill {
   color: var(--accent);
   text-shadow: 0 0 20px rgba(var(--accent-rgb), .24);
-  animation: nightowl-watch-logo-fill 1.05s .12s cubic-bezier(.22,1,.36,1) both;
+  animation: midsnack-watch-logo-fill 1.05s .12s cubic-bezier(.22,1,.36,1) both;
 }
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-glow { display: none; }
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection {
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-glow { display: none; }
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-connection {
   margin-top: 24px;
   color: #a2a3ad;
   font-size: 11px;
@@ -385,7 +385,7 @@
   letter-spacing: .16em;
   animation: none;
 }
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection-detail {
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-connection-detail {
   display: block;
   margin-top: 12px;
   color: #c4c3ca;
@@ -393,16 +393,16 @@
   line-height: 1.5;
   letter-spacing: .02em;
 }
-@keyframes nightowl-watch-loading-sweep {
+@keyframes midsnack-watch-loading-sweep {
   from { transform: translate3d(-10%, 0, 0) rotate(-7deg); }
   to { transform: translate3d(10%, 0, 0) rotate(-7deg); }
 }
-@keyframes nightowl-watch-loading-orbit { to { transform: rotate(360deg); } }
-@keyframes nightowl-watch-logo-arrive {
+@keyframes midsnack-watch-loading-orbit { to { transform: rotate(360deg); } }
+@keyframes midsnack-watch-logo-arrive {
   from { opacity: 0; transform: translateY(8px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes nightowl-watch-logo-fill { to { width: 100%; } }
+@keyframes midsnack-watch-logo-fill { to { width: 100%; } }
 @media (max-width: 899px) {
   .watch-page.watch-page-cinema.watch-page-immersive.watch-page-reference .watch-film-info {
     grid-template-columns: 72px minmax(0, 1fr);
@@ -423,23 +423,23 @@
     border-radius: 14px;
     padding: 16px 14px;
   }
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection { margin-top: 17px; font-size: 10px; }
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-connection-detail { max-width: 270px; font-size: 11px; }
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-connection { margin-top: 17px; font-size: 10px; }
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-connection-detail { max-width: 270px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::before,
   .watch-page-reference .custom-movie-player-cinesrc .nova-source-loading::after,
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-wordmark,
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill {
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-wordmark,
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-fill {
     animation: none !important;
   }
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-reference-fill { width: 100%; }
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-reference-fill { width: 100%; }
 }
 
 /* Branded next episode prompt layered above the embed without covering its skip controls. */
-.watch-page-reference .custom-movie-player-cinesrc .nightowl-next-up {
+.watch-page-reference .custom-movie-player-cinesrc .midsnack-next-up {
   align-items: center;
-  animation: nightowl-next-up-in 260ms cubic-bezier(.2,.75,.2,1) both;
+  animation: midsnack-next-up-in 260ms cubic-bezier(.2,.75,.2,1) both;
   background: linear-gradient(135deg, rgba(27, 24, 29, .96), rgba(9, 11, 15, .96) 72%);
   border: 1px solid rgba(255, 255, 255, .13);
   border-radius: 16px;
@@ -454,7 +454,7 @@
   right: 20px;
   z-index: 8;
 }
-.watch-page-reference .nightowl-next-up-art {
+.watch-page-reference .midsnack-next-up-art {
   align-items: center;
   background: #15171b;
   border-radius: 9px;
@@ -466,12 +466,12 @@
   overflow: hidden;
   font-weight: 900;
 }
-.watch-page-reference .nightowl-next-up-art img { height: 100%; object-fit: cover; width: 100%; }
-.watch-page-reference .nightowl-next-up-copy { display: grid; gap: 3px; min-width: 0; }
-.watch-page-reference .nightowl-next-up-kicker { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .16em; }
-.watch-page-reference .nightowl-next-up-copy strong { color: #fff; font-size: 13px; line-height: 1.25; }
-.watch-page-reference .nightowl-next-up-caption { color: #a6a7b0; font-size: 10px; line-height: 1.35; }
-.watch-page-reference .nightowl-next-up-action {
+.watch-page-reference .midsnack-next-up-art img { height: 100%; object-fit: cover; width: 100%; }
+.watch-page-reference .midsnack-next-up-copy { display: grid; gap: 3px; min-width: 0; }
+.watch-page-reference .midsnack-next-up-kicker { color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .16em; }
+.watch-page-reference .midsnack-next-up-copy strong { color: #fff; font-size: 13px; line-height: 1.25; }
+.watch-page-reference .midsnack-next-up-caption { color: #a6a7b0; font-size: 10px; line-height: 1.35; }
+.watch-page-reference .midsnack-next-up-action {
   align-items: center;
   align-self: center;
   background: var(--accent);
@@ -490,36 +490,36 @@
   padding: 0 12px;
   transition: background 160ms ease, transform 160ms ease;
 }
-.watch-page-reference .nightowl-next-up-action:hover { background: #e00035; transform: translateY(-1px); }
-.watch-page-reference .nightowl-next-up-action:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-@keyframes nightowl-next-up-in {
+.watch-page-reference .midsnack-next-up-action:hover { background: #e00035; transform: translateY(-1px); }
+.watch-page-reference .midsnack-next-up-action:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes midsnack-next-up-in {
   from { opacity: 0; transform: translateY(8px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (max-width: 680px) {
-  .watch-page-reference .custom-movie-player-cinesrc .nightowl-next-up {
+  .watch-page-reference .custom-movie-player-cinesrc .midsnack-next-up {
     bottom: 104px;
     gap: 9px;
     max-width: calc(100% - 20px);
     padding: 9px;
     right: 10px;
   }
-  .watch-page-reference .nightowl-next-up-art { flex-basis: 36px; height: 50px; }
-  .watch-page-reference .nightowl-next-up-caption { display: none; }
-  .watch-page-reference .nightowl-next-up-action { min-height: 36px; padding: 0 9px; }
+  .watch-page-reference .midsnack-next-up-art { flex-basis: 36px; height: 50px; }
+  .watch-page-reference .midsnack-next-up-caption { display: none; }
+  .watch-page-reference .midsnack-next-up-action { min-height: 36px; padding: 0 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .watch-page-reference .nightowl-next-up { animation: none; }
+  .watch-page-reference .midsnack-next-up { animation: none; }
 }
 
-/* Let provider-owned in-video actions receive taps; NightOwl controls remain individually interactive. */
+/* Let provider-owned in-video actions receive taps; MidSnack controls remain individually interactive. */
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-gesture-layer {
   cursor: default;
   pointer-events: none;
 }
 
 /* Keep the full-width controls gradient transparent to hit testing.
-   Only NightOwl's actual control targets should intercept clicks over the iframe. */
+   Only MidSnack's actual control targets should intercept clicks over the iframe. */
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls {
   pointer-events: none;
 }
@@ -530,7 +530,7 @@
   pointer-events: auto;
 }
 
-/* Keep a clear pointer affordance on every NightOwl-owned player action. */
+/* Keep a clear pointer affordance on every MidSnack-owned player action. */
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui button,
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui [role="button"],
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui input[type="range"] {

@@ -11,8 +11,8 @@ from urllib.parse import parse_qs, urlparse
 import psycopg
 from psycopg.types.json import Jsonb
 
-_SESSION_COOKIE = "nightowl_session"
-_SECURE_SESSION_COOKIE = "__Host-nightowl_session"
+_SESSION_COOKIE = "midsnack_session"
+_SECURE_SESSION_COOKIE = "__Host-midsnack_session"
 _USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,24}$")
 _MAX_BODY_BYTES = 256 * 1024
 _PARTY_ALPHABET = string.ascii_uppercase + string.digits
@@ -28,7 +28,7 @@ def _connect():
 def _log_storage_error(error):
     error_name = type(error).__name__
     sqlstate = getattr(error, "sqlstate", None) or "unavailable"
-    print(f"NightOwl social storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
+    print(f"MidSnack social storage failure: {error_name}; SQLSTATE={sqlstate}", flush=True)
 
 
 def _hash_token(token):
@@ -49,7 +49,8 @@ def _session_token(handler):
         cookies.load(handler.headers.get("Cookie", ""))
     except Exception:
         return ""
-    cookie = cookies.get(_cookie_name(handler))
+    name = _cookie_name(handler)
+    cookie = cookies.get(name) or cookies.get(name.replace("midsnack", "nightowl"))
     return cookie.value if cookie else ""
 
 

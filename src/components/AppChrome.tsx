@@ -62,8 +62,8 @@ function HeaderContent() {
   return (
     <>
       <header className={isScrolled ? "site-header is-scrolled" : "site-header"}>
-        <Link className="wordmark" href="/" aria-label="NIGHTOWL home">
-          <img className="wordmark-image" src="/nightowl-logo.png" alt="NIGHTOWL" width={160} height={40} />
+        <Link className="wordmark" href="/" aria-label="MidSnack home">
+          <img className="wordmark-image" src="/account/midsnack-logo.png" alt="MidSnack" width={160} height={40} />
         </Link>
         {!logoOnlyHeader && !myListPage ? (
           <>

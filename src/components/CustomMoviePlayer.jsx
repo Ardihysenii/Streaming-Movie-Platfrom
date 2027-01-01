@@ -52,10 +52,10 @@ const CINESRC_SERVER_OPTIONS = [
 
 const CINESRC_QUALITY_OPTIONS = ["auto", "1080", "720", "480"];
 const PLAYER_SOURCE_OPTIONS = [
-  { id: "cinesrc", label: "NightOwl 1" },
-  { id: "vidstuck", label: "NightOwl 2" },
-  { id: "vidsrc", label: "NightOwl 3" },
-  { id: "vidy", label: "NightOwl 4" },
+  { id: "cinesrc", label: "MidSnack 1" },
+  { id: "vidstuck", label: "MidSnack 2" },
+  { id: "vidsrc", label: "MidSnack 3" },
+  { id: "vidy", label: "MidSnack 4" },
 ];
 const SUBTITLE_PROVIDER_OPTIONS = [["auto", "Auto (OpenSubtitles first)"], ["subdl", "SubDL"], ["opensubtitles", "OpenSubtitles"], ["subsource", "SubSource"]];
 
@@ -213,7 +213,7 @@ function formatTime(seconds) {
 
 
 
-function NightowlReferenceIcon({ name }) {
+function MidSnackReferenceIcon({ name }) {
   switch (name) {
     case "Pause": return (<svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 512 512" height="24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M96 448h106.7V64H96v384zM309.3 64v384H416V64H309.3z"></path></svg>);
     case "Backward 15s": return (<svg stroke="currentColor" fill="currentColor" strokeWidth="0" viewBox="0 0 24 24" height="24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C17.5228 2 22 6.47715 22 12 22 17.5228 17.5228 22 12 22 6.47715 22 2 17.5228 2 12H4C4 16.4183 7.58172 20 12 20 16.4183 20 20 16.4183 20 12 20 7.58172 16.4183 4 12 4 9.53614 4 7.33243 5.11383 5.86492 6.86543L8 9H2V3L4.44656 5.44648C6.28002 3.33509 8.9841 2 12 2ZM8.5 8.5H10V15.5H8.5V8.5ZM16.75 8.5H12V12.75H14.875C15.2202 12.75 15.5 13.0298 15.5 13.375 15.5 13.7202 15.2202 14 14.875 14H12V15.5H14.875C16.0486 15.5 17 14.5486 17 13.375 17 12.2014 16.0486 11.25 14.875 11.25H13.5V10H16.75V8.5Z"></path></svg>);
@@ -539,7 +539,7 @@ export default function CustomMoviePlayer({
       }
     }
     if (isVidStuck) {
-      params.set("branding", "NIGHTOWL");
+      params.set("branding", "MidSnack");
       params.set("color", "ff003c");
       params.set("subtitle", subtitleLanguage === "en" ? "english" : subtitleLanguage);
       if (sourceResumeAt > 0) params.set("progress", String(Math.max(0, Math.floor(sourceResumeAt))));
@@ -898,7 +898,7 @@ export default function CustomMoviePlayer({
           const nextEpisode = Number(payload?.episode);
           if (!Number.isInteger(nextSeason) || nextSeason < 1 || !Number.isInteger(nextEpisode) || nextEpisode < 1) break;
           if (payload?.internalNavigation === true) {
-            // CineSrc already advanced the existing iframe. Sync NightOwl around it
+            // CineSrc already advanced the existing iframe. Sync MidSnack around it
             // without changing iframe src, so playback, controls, and captions stay live.
             currentTimeRef.current = 0;
             resumeAppliedRef.current = true;
@@ -924,7 +924,7 @@ export default function CustomMoviePlayer({
         }
         case "cinesrc:ended":
           // Let CineSrc report its following nextepisode event if it advances
-          // internally; otherwise NightOwl presents its own Up Next action.
+          // internally; otherwise MidSnack presents its own Up Next action.
           setIsPlaying(false);
           setEpisodeEnded(true);
           break;
@@ -1609,7 +1609,7 @@ export default function CustomMoviePlayer({
         src={embedUrl}
         className={"provider-player-frame player-fit-" + videoFit}
         style={{ filter: "brightness(" + (brightness / 100) + ")" }}
-        title="NIGHTOWL video player"
+        title="MidSnack video player"
         sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
         referrerPolicy="no-referrer"
         allowFullScreen
@@ -1618,10 +1618,10 @@ export default function CustomMoviePlayer({
         {isCineSrc && (!isReady || !introFinished) ? (
           <div className="nova-source-loading montana-player-intro" role="status" aria-live="polite">
             <div className="montana-player-intro-sheen" aria-hidden="true" />
-            <div className="nightowl-reference-intro">
-              <div className="nightowl-reference-wordmark" aria-label="NIGHTOWL"><span>NIGHTOWL</span><span className="nightowl-reference-fill" aria-hidden="true">NIGHTOWL</span><span className="nightowl-reference-glow" aria-hidden="true">NIGHTOWL</span></div>
-              <p className="nightowl-reference-connection">Connecting to {cineSrcServerLabel(activeServer)}<span aria-hidden="true">_</span></p>
-              {connectionSlow ? <small className="nightowl-reference-connection-detail">Taking longer than usual · try Change server below</small> : null}
+            <div className="midsnack-reference-intro">
+              <div className="midsnack-reference-wordmark" aria-label="MidSnack"><span>MidSnack</span><span className="midsnack-reference-fill" aria-hidden="true">MidSnack</span><span className="midsnack-reference-glow" aria-hidden="true">MidSnack</span></div>
+              <p className="midsnack-reference-connection">Connecting to {cineSrcServerLabel(activeServer)}<span aria-hidden="true">_</span></p>
+              {connectionSlow ? <small className="midsnack-reference-connection-detail">Taking longer than usual · try Change server below</small> : null}
             </div>
           </div>
         ) : null}
@@ -1649,16 +1649,16 @@ export default function CustomMoviePlayer({
             </div>
           ) : null}
               {showNextEpisodePrompt ? (
-                <aside className="nightowl-next-up" aria-label="Next episode">
-                  <div className="nightowl-next-up-art" aria-hidden="true">
+                <aside className="midsnack-next-up" aria-label="Next episode">
+                  <div className="midsnack-next-up-art" aria-hidden="true">
                     {posterUrl ? <img src={posterUrl} alt="" /> : <span>NW</span>}
                   </div>
-                  <div className="nightowl-next-up-copy">
-                    <span className="nightowl-next-up-kicker">UP NEXT</span>
+                  <div className="midsnack-next-up-copy">
+                    <span className="midsnack-next-up-kicker">UP NEXT</span>
                     <strong>{nextEpisodeLabel || "Next episode"}</strong>
-                    <span className="nightowl-next-up-caption">Your next episode is ready</span>
+                    <span className="midsnack-next-up-caption">Your next episode is ready</span>
                   </div>
-                  <button type="button" className="nightowl-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
+                  <button type="button" className="midsnack-next-up-action" onPointerDown={(event) => event.stopPropagation()} onClick={() => window.location.assign(nextEpisodeHref)}>
                     <span>Play next</span><span aria-hidden="true">→</span>
                   </button>
                 </aside>
@@ -1688,15 +1688,15 @@ export default function CustomMoviePlayer({
             {centerFeedback === "play" || centerFeedback === "pause" ? (
               <span className="nova-center-glyph" aria-hidden="true" />
             ) : centerFeedback === "forward" ? (
-              <NightowlReferenceIcon name="Forward 15s" />
+              <MidSnackReferenceIcon name="Forward 15s" />
             ) : centerFeedback === "back" ? (
-              <NightowlReferenceIcon name="Backward 15s" />
+              <MidSnackReferenceIcon name="Backward 15s" />
             ) : null}
           </button>
-          <div className={"nightowl-mobile-center" + (controlsVisible && !settingsOpen && !serverMenuOpen ? " is-visible" : "")}>
-            <button type="button" onClick={() => seekBy(-15)} aria-label="Backward 15s"><NightowlReferenceIcon name="Backward 15s" /></button>
-            <button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>{isPlaying ? <NightowlReferenceIcon name="Pause" /> : <NightowlReferenceIcon name="Play" />}</button>
-            <button type="button" onClick={() => seekBy(15)} aria-label="Forward 15s"><NightowlReferenceIcon name="Forward 15s" /></button>
+          <div className={"midsnack-mobile-center" + (controlsVisible && !settingsOpen && !serverMenuOpen ? " is-visible" : "")}>
+            <button type="button" onClick={() => seekBy(-15)} aria-label="Backward 15s"><MidSnackReferenceIcon name="Backward 15s" /></button>
+            <button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>{isPlaying ? <MidSnackReferenceIcon name="Pause" /> : <MidSnackReferenceIcon name="Play" />}</button>
+            <button type="button" onClick={() => seekBy(15)} aria-label="Forward 15s"><MidSnackReferenceIcon name="Forward 15s" /></button>
           </div>
           {seekFeedback ? (
             <div key={seekFeedback} className={`player-seek-feedback ${seekFeedback.startsWith("+") ? "is-forward" : "is-back"}`} role="status" aria-live="polite">
@@ -1720,13 +1720,13 @@ export default function CustomMoviePlayer({
             </div>
             <div className="player-control-row">
               <button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
-                {isPlaying ? <NightowlReferenceIcon name="Pause" /> : <NightowlReferenceIcon name="Play" />}
+                {isPlaying ? <MidSnackReferenceIcon name="Pause" /> : <MidSnackReferenceIcon name="Play" />}
               </button>
-              <button type="button" onClick={() => seekBy(-15)} aria-label="Backward 15s"><NightowlReferenceIcon name="Backward 15s" /></button>
-              <button type="button" onClick={() => seekBy(15)} aria-label="Forward 15s"><NightowlReferenceIcon name="Forward 15s" /></button>
+              <button type="button" onClick={() => seekBy(-15)} aria-label="Backward 15s"><MidSnackReferenceIcon name="Backward 15s" /></button>
+              <button type="button" onClick={() => seekBy(15)} aria-label="Forward 15s"><MidSnackReferenceIcon name="Forward 15s" /></button>
               <div className="player-volume-control">
                 <button type="button" onClick={toggleMute} aria-label={muted ? "Unmute" : "Mute"}>
-                  {muted ? <MutedIcon /> : <NightowlReferenceIcon name="Volume" />}
+                  {muted ? <MutedIcon /> : <MidSnackReferenceIcon name="Volume" />}
                 </button>
                 <input
                   className="player-volume"
@@ -1742,69 +1742,69 @@ export default function CustomMoviePlayer({
               </div>
               
 <span className="player-control-spacer" />
-<button type="button" aria-label="Audio" onClick={() => { setSettingsOpen(true); setSettingsView("audio"); setServerMenuOpen(false); }}><NightowlReferenceIcon name="Audio" /></button>
-<button type="button" aria-label="Subtitles" onClick={() => { setSettingsOpen(true); setSettingsView("subtitles"); setServerMenuOpen(false); }}><NightowlReferenceIcon name="Subtitle" /></button>
+<button type="button" aria-label="Audio" onClick={() => { setSettingsOpen(true); setSettingsView("audio"); setServerMenuOpen(false); }}><MidSnackReferenceIcon name="Audio" /></button>
+<button type="button" aria-label="Subtitles" onClick={() => { setSettingsOpen(true); setSettingsView("subtitles"); setServerMenuOpen(false); }}><MidSnackReferenceIcon name="Subtitle" /></button>
               <div className="player-settings-control">
                 <button type="button" className="player-settings-button" onClick={() => { setSettingsOpen((open) => !open); setSettingsView("root"); }} aria-label="Player settings" aria-expanded={settingsOpen}>
-                  <NightowlReferenceIcon name="Settings" />
+                  <MidSnackReferenceIcon name="Settings" />
                 </button>
                 {settingsOpen ? (
-                  <div ref={settingsPanelRef} className="player-settings-panel nightowl-settings" role="dialog" aria-label="Player settings" tabIndex={-1}>
-                    <header className="nightowl-settings-header">
-                      <div><span className="nightowl-settings-eyebrow">MAKE IT YOURS</span><h2>Player settings</h2></div>
-                      <button type="button" className="nightowl-settings-close" onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button>
+                  <div ref={settingsPanelRef} className="player-settings-panel midsnack-settings" role="dialog" aria-label="Player settings" tabIndex={-1}>
+                    <header className="midsnack-settings-header">
+                      <div><span className="midsnack-settings-eyebrow">MAKE IT YOURS</span><h2>Player settings</h2></div>
+                      <button type="button" className="midsnack-settings-close" onClick={() => setSettingsOpen(false)} aria-label="Close settings">×</button>
                     </header>
-                    <nav className="nightowl-settings-nav" aria-label="Settings sections">
+                    <nav className="midsnack-settings-nav" aria-label="Settings sections">
                       {[["root", "Playback"], ["subtitles", "Subtitles"], ["subtitle-customize", "Appearance"]].map(([view, label]) => (
                         <button key={view} type="button" aria-pressed={view === "root" ? !["subtitles", "subtitle-customize"].includes(settingsView) : settingsView === view} onClick={() => setSettingsView(view)}>{label}</button>
                       ))}
                     </nav>
-                    <div className="nightowl-settings-content">
+                    <div className="midsnack-settings-content">
                     {!["subtitles", "subtitle-customize"].includes(settingsView) ? (
-                      <div className="nightowl-settings-section">
-                        <div className="nightowl-settings-intro"><h3>Playback</h3><p>Your picture, sound, and speed.</p></div>
-                        <label className="nightowl-settings-field"><span>Video quality</span><select value={quality} onChange={(event) => handleQualityChange(event.target.value)}>{CINESRC_QUALITY_OPTIONS.map((option) => <option key={option} value={option}>{cineSrcQualityLabel(option)}</option>)}</select>{reportedQuality ? <small>Currently playing at {reportedQuality}</small> : <small>Auto adapts to your connection.</small>}</label>
-                        <label className="nightowl-settings-field"><span>Playback speed</span><select value={playbackRate} onChange={(event) => { const rate = Number(event.target.value); setPlaybackRate(rate); sendCommand("setPlaybackRate", [rate]); }}>{[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => <option key={rate} value={rate}>{rate === 1 ? "Normal · 1×" : rate + "×"}</option>)}</select></label>
-                        <div className="nightowl-settings-info"><span>Audio track</span><strong>Original</strong><small>Available tracks depend on the selected server.</small></div>
-                        <div className="nightowl-settings-field"><span>Picture fit</span><div className="nightowl-settings-segments">{["fit", "fill", "stretch"].map((fit) => <button key={fit} type="button" aria-pressed={videoFit === fit} onClick={() => setVideoFit(fit)}>{fit[0].toUpperCase() + fit.slice(1)}</button>)}</div></div>
-                        <label className="nightowl-settings-range"><span>Brightness</span><output>{brightness}%</output><input type="range" min="40" max="160" step="1" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} /></label>
-                        <label className="nightowl-settings-range"><span>Sound boost</span><output>{soundBoost}%</output><input type="range" min="100" max="300" step="10" value={soundBoost} onChange={(event) => { const next = Number(event.target.value); setSoundBoost(next); sendCommand("setVolume", [Math.min(1, volume * (next / 100))]); }} /></label>
+                      <div className="midsnack-settings-section">
+                        <div className="midsnack-settings-intro"><h3>Playback</h3><p>Your picture, sound, and speed.</p></div>
+                        <label className="midsnack-settings-field"><span>Video quality</span><select value={quality} onChange={(event) => handleQualityChange(event.target.value)}>{CINESRC_QUALITY_OPTIONS.map((option) => <option key={option} value={option}>{cineSrcQualityLabel(option)}</option>)}</select>{reportedQuality ? <small>Currently playing at {reportedQuality}</small> : <small>Auto adapts to your connection.</small>}</label>
+                        <label className="midsnack-settings-field"><span>Playback speed</span><select value={playbackRate} onChange={(event) => { const rate = Number(event.target.value); setPlaybackRate(rate); sendCommand("setPlaybackRate", [rate]); }}>{[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => <option key={rate} value={rate}>{rate === 1 ? "Normal · 1×" : rate + "×"}</option>)}</select></label>
+                        <div className="midsnack-settings-info"><span>Audio track</span><strong>Original</strong><small>Available tracks depend on the selected server.</small></div>
+                        <div className="midsnack-settings-field"><span>Picture fit</span><div className="midsnack-settings-segments">{["fit", "fill", "stretch"].map((fit) => <button key={fit} type="button" aria-pressed={videoFit === fit} onClick={() => setVideoFit(fit)}>{fit[0].toUpperCase() + fit.slice(1)}</button>)}</div></div>
+                        <label className="midsnack-settings-range"><span>Brightness</span><output>{brightness}%</output><input type="range" min="40" max="160" step="1" value={brightness} onChange={(event) => setBrightness(Number(event.target.value))} /></label>
+                        <label className="midsnack-settings-range"><span>Sound boost</span><output>{soundBoost}%</output><input type="range" min="100" max="300" step="10" value={soundBoost} onChange={(event) => { const next = Number(event.target.value); setSoundBoost(next); sendCommand("setVolume", [Math.min(1, volume * (next / 100))]); }} /></label>
                       </div>
                     ) : settingsView === "subtitles" ? (
-                      <div className="nightowl-settings-section">
-                        <div className="nightowl-settings-toggle-row"><div><h3>Subtitles</h3><p>Choose what you want to read.</p></div><button type="button" className="nightowl-settings-switch" role="switch" aria-checked={subtitlesEnabled} aria-label="Enable subtitles" onClick={() => setSubtitlesEnabled((enabled) => !enabled)}><span /></button></div>
-                        <div className={"nightowl-settings-status is-" + (subtitlesEnabled ? subtitleStatus : "idle")} role="status"><span className="nightowl-settings-status-dot" /><span>{!subtitlesEnabled ? "Subtitles are off" : subtitleStatus === "loading" ? "Finding your subtitle track…" : subtitleStatus === "error" ? subtitleError || "Track unavailable. Try another provider." : subtitleStatus === "ready" ? "Ready · " + (subtitleLanguageOptions.find(([value]) => value === subtitleLanguage)?.[1] || subtitleLanguage.toUpperCase()) : "Choose a language and provider to find a track."}</span></div>
-                        <label className="nightowl-settings-field"><span>Language</span><select value={subtitleLanguage} onChange={(event) => setSubtitleLanguage(event.target.value)}>{subtitleLanguageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                        <label className="nightowl-settings-field"><span>Subtitle provider</span><select value={subtitleProvider} onChange={(event) => setSubtitleProvider(event.target.value)}>{SUBTITLE_PROVIDER_OPTIONS.filter(([value]) => value !== "auto").map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><small>If a track is missing or out of sync, try another provider.</small></label>
+                      <div className="midsnack-settings-section">
+                        <div className="midsnack-settings-toggle-row"><div><h3>Subtitles</h3><p>Choose what you want to read.</p></div><button type="button" className="midsnack-settings-switch" role="switch" aria-checked={subtitlesEnabled} aria-label="Enable subtitles" onClick={() => setSubtitlesEnabled((enabled) => !enabled)}><span /></button></div>
+                        <div className={"midsnack-settings-status is-" + (subtitlesEnabled ? subtitleStatus : "idle")} role="status"><span className="midsnack-settings-status-dot" /><span>{!subtitlesEnabled ? "Subtitles are off" : subtitleStatus === "loading" ? "Finding your subtitle track…" : subtitleStatus === "error" ? subtitleError || "Track unavailable. Try another provider." : subtitleStatus === "ready" ? "Ready · " + (subtitleLanguageOptions.find(([value]) => value === subtitleLanguage)?.[1] || subtitleLanguage.toUpperCase()) : "Choose a language and provider to find a track."}</span></div>
+                        <label className="midsnack-settings-field"><span>Language</span><select value={subtitleLanguage} onChange={(event) => setSubtitleLanguage(event.target.value)}>{subtitleLanguageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <label className="midsnack-settings-field"><span>Subtitle provider</span><select value={subtitleProvider} onChange={(event) => setSubtitleProvider(event.target.value)}>{SUBTITLE_PROVIDER_OPTIONS.filter(([value]) => value !== "auto").map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><small>If a track is missing or out of sync, try another provider.</small></label>
                         <small>Use Appearance to adjust the font and subtitle timing.</small>
                       </div>
                     ) : (
-                      <div className="nightowl-settings-section">
-                        <div className="nightowl-settings-intro"><h3>Subtitle appearance</h3><p>Comfortable to read. Easy to fine-tune.</p></div>
-                        <div className="nightowl-settings-preview" aria-label="Subtitle style preview"><span style={{ fontFamily: subtitleFontFamily, fontSize: (subtitleFontSize * (subtitleLarge ? 1.35 : 1)) + "rem" }}>Every story starts here.</span><small>STYLE PREVIEW</small></div>
-                        <label className="nightowl-settings-field"><span>Font</span><select value={subtitleFontFamily} onChange={(event) => setSubtitleFontFamily(event.target.value)}>{subtitleFontFamilyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                        <div className="nightowl-settings-toggle-row"><div><strong>Larger captions</strong><p>Increase the size for easier reading.</p></div><button type="button" className="nightowl-settings-switch" role="switch" aria-checked={subtitleLarge} aria-label="Larger captions" onClick={() => setSubtitleLarge((large) => !large)}><span /></button></div>
-                        <label className="nightowl-settings-range"><span>Font size</span><output>{subtitleFontSize.toFixed(1)}×</output><input type="range" min="0.8" max="2" step="0.1" value={subtitleFontSize} onChange={(event) => setSubtitleFontSize(Number(event.target.value))} /></label>
-                        <label className="nightowl-settings-range"><span>Position</span><output>{subtitlePosition}%</output><input type="range" min="8" max="76" step="1" value={subtitlePosition} onChange={(event) => setSubtitlePosition(Number(event.target.value))} /></label>
-                        <div className="nightowl-settings-field"><span>Subtitle timing</span><div className="nightowl-settings-stepper"><button type="button" aria-label="Show subtitles 0.5 seconds earlier" disabled={subtitleOffset >= 25} onClick={() => setSubtitleOffset((value) => Math.min(25, Number((value + 0.5).toFixed(1))))}>Earlier</button><output aria-live="polite">{subtitleOffset > 0 ? "+" : ""}{subtitleOffset.toFixed(1)}s</output><button type="button" aria-label="Show subtitles 0.5 seconds later" disabled={subtitleOffset <= -25} onClick={() => setSubtitleOffset((value) => Math.max(-25, Number((value - 0.5).toFixed(1))))}>Later</button></div><small>Adjust in 0.5s steps. Positive: earlier. Negative: later.</small></div>
-                        <button type="button" className="nightowl-settings-reset" onClick={() => { setSubtitleFontFamily("Verdana, sans-serif"); setSubtitleFontSize(defaultSubtitleFontSize()); setSubtitleLarge(true); setSubtitlePosition(8); setSubtitleOffset(0); }}>Reset subtitle appearance & timing</button>
+                      <div className="midsnack-settings-section">
+                        <div className="midsnack-settings-intro"><h3>Subtitle appearance</h3><p>Comfortable to read. Easy to fine-tune.</p></div>
+                        <div className="midsnack-settings-preview" aria-label="Subtitle style preview"><span style={{ fontFamily: subtitleFontFamily, fontSize: (subtitleFontSize * (subtitleLarge ? 1.35 : 1)) + "rem" }}>Every story starts here.</span><small>STYLE PREVIEW</small></div>
+                        <label className="midsnack-settings-field"><span>Font</span><select value={subtitleFontFamily} onChange={(event) => setSubtitleFontFamily(event.target.value)}>{subtitleFontFamilyOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                        <div className="midsnack-settings-toggle-row"><div><strong>Larger captions</strong><p>Increase the size for easier reading.</p></div><button type="button" className="midsnack-settings-switch" role="switch" aria-checked={subtitleLarge} aria-label="Larger captions" onClick={() => setSubtitleLarge((large) => !large)}><span /></button></div>
+                        <label className="midsnack-settings-range"><span>Font size</span><output>{subtitleFontSize.toFixed(1)}×</output><input type="range" min="0.8" max="2" step="0.1" value={subtitleFontSize} onChange={(event) => setSubtitleFontSize(Number(event.target.value))} /></label>
+                        <label className="midsnack-settings-range"><span>Position</span><output>{subtitlePosition}%</output><input type="range" min="8" max="76" step="1" value={subtitlePosition} onChange={(event) => setSubtitlePosition(Number(event.target.value))} /></label>
+                        <div className="midsnack-settings-field"><span>Subtitle timing</span><div className="midsnack-settings-stepper"><button type="button" aria-label="Show subtitles 0.5 seconds earlier" disabled={subtitleOffset >= 25} onClick={() => setSubtitleOffset((value) => Math.min(25, Number((value + 0.5).toFixed(1))))}>Earlier</button><output aria-live="polite">{subtitleOffset > 0 ? "+" : ""}{subtitleOffset.toFixed(1)}s</output><button type="button" aria-label="Show subtitles 0.5 seconds later" disabled={subtitleOffset <= -25} onClick={() => setSubtitleOffset((value) => Math.max(-25, Number((value - 0.5).toFixed(1))))}>Later</button></div><small>Adjust in 0.5s steps. Positive: earlier. Negative: later.</small></div>
+                        <button type="button" className="midsnack-settings-reset" onClick={() => { setSubtitleFontFamily("Verdana, sans-serif"); setSubtitleFontSize(defaultSubtitleFontSize()); setSubtitleLarge(true); setSubtitlePosition(8); setSubtitleOffset(0); }}>Reset subtitle appearance & timing</button>
                       </div>
                     )}
                     </div>
-                    <footer className="nightowl-settings-footer"><span>Changes apply immediately</span><button type="button" onClick={() => setSettingsOpen(false)}>Done</button></footer>
+                    <footer className="midsnack-settings-footer"><span>Changes apply immediately</span><button type="button" onClick={() => setSettingsOpen(false)}>Done</button></footer>
                   </div>
                 ) : null}
               </div>
               <div className="player-server-control">
                 <button type="button" className="player-server-button" onClick={() => setServerMenuOpen((open) => !open)} aria-haspopup="listbox" aria-expanded={serverMenuOpen} aria-label={"Sources and servers, current server " + activeServer}>
-                  <NightowlReferenceIcon name="Servers" />
-                  <span className="nightowl-server-label">Sources</span>
+                  <MidSnackReferenceIcon name="Servers" />
+                  <span className="midsnack-server-label">Sources</span>
                 </button>
                 {serverMenuOpen ? (
-                  <div className="player-server-menu" role="listbox" aria-label="Playback sources and NightOwl servers">
-<h3 className="nightowl-menu-heading">Playback source</h3>
+                  <div className="player-server-menu" role="listbox" aria-label="Playback sources and MidSnack servers">
+<h3 className="midsnack-menu-heading">Playback source</h3>
 {PLAYER_SOURCE_OPTIONS.map((option) => (<button key={option.id} type="button" role="option" aria-selected={option.id === selectedSource} className={option.id === selectedSource ? "is-selected" : ""} onClick={() => handleSourceChange(option.id)}><span>{option.label}</span><small>{option.id === selectedSource ? "Active" : "Switch"}</small></button>))}
-<h3 className="nightowl-menu-heading">NightOwl servers</h3>
+<h3 className="midsnack-menu-heading">MidSnack servers</h3>
                     {CINESRC_SERVER_OPTIONS.map((option) => (
                       <button key={option.id} type="button" role="option" aria-selected={option.id === selectedServer} className={option.id === selectedServer ? "is-selected" : ""} onClick={() => handleServerChange(option.id)}>
                         <span>{option.label}</span>{option.id === activeServer ? <small>Active</small> : null}
@@ -1814,31 +1814,31 @@ export default function CustomMoviePlayer({
                 ) : null}
               </div>
               <button type="button" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}>
-                <NightowlReferenceIcon name="Fullscreen" />
+                <MidSnackReferenceIcon name="Fullscreen" />
               </button>
             </div>
           </div>
         </div>
       ) : null}
       {sourcePickerOpen && typeof document !== "undefined" ? createPortal(
-        <div className="nightowl-source-picker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSourcePickerOpen(false); }}>
-          <section className="nightowl-source-picker" role="dialog" aria-modal="true" aria-labelledby="nightowl-source-picker-title">
-            <header className="nightowl-source-picker-header">
-              <div><p className="eyebrow">NIGHTOWL</p><h2 id="nightowl-source-picker-title">Playback source</h2></div>
+        <div className="midsnack-source-picker-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSourcePickerOpen(false); }}>
+          <section className="midsnack-source-picker" role="dialog" aria-modal="true" aria-labelledby="midsnack-source-picker-title">
+            <header className="midsnack-source-picker-header">
+              <div><p className="eyebrow">MidSnack</p><h2 id="midsnack-source-picker-title">Playback source</h2></div>
               <button type="button" onClick={() => setSourcePickerOpen(false)} aria-label="Close source picker">×</button>
             </header>
-            <div className="nightowl-source-picker-list" aria-label="Playback sources">
+            <div className="midsnack-source-picker-list" aria-label="Playback sources">
               {PLAYER_SOURCE_OPTIONS.map((option) => (
                 <button key={option.id} type="button" className={option.id === selectedSource ? "is-selected" : ""} aria-pressed={option.id === selectedSource} onClick={() => handleSourceChange(option.id)}>
                   <span>{option.label}</span>{option.id === selectedSource ? <small>Active</small> : null}
                 </button>
               ))}
             </div>
-            <div className="nightowl-source-picker-servers">
+            <div className="midsnack-source-picker-servers">
               {isCineSrc ? (
                 <>
-                  <h3>NightOwl servers</h3>
-                  <div className="nightowl-source-picker-list" aria-label="NightOwl servers">
+                  <h3>MidSnack servers</h3>
+                  <div className="midsnack-source-picker-list" aria-label="MidSnack servers">
                     {CINESRC_SERVER_OPTIONS.map((option) => (
                       <button key={option.id} type="button" className={option.id === selectedServer ? "is-selected" : ""} aria-pressed={option.id === selectedServer} onClick={() => handleServerChange(option.id)}>
                         <span>{option.label}</span>{option.id === activeServer ? <small>Active</small> : null}

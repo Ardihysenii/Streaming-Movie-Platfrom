@@ -32,17 +32,17 @@
 /* Only transform two prepainted gradient layers; never animate blur, shadows or layout. */
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   .watch-page-immersive .watch-ambient-lights.is-moving .watch-ambient-light-primary {
-    animation: nightowl-surround-drift-a 34s ease-in-out infinite alternate;
+    animation: midsnack-surround-drift-a 34s ease-in-out infinite alternate;
   }
   .watch-page-immersive .watch-ambient-lights.is-moving .watch-ambient-light-secondary {
-    animation: nightowl-surround-drift-b 42s ease-in-out infinite alternate;
+    animation: midsnack-surround-drift-b 42s ease-in-out infinite alternate;
   }
 }
-@keyframes nightowl-surround-drift-a {
+@keyframes midsnack-surround-drift-a {
   from { transform: translate3d(-2%, 0, 0); }
   to { transform: translate3d(8%, 5%, 0); }
 }
-@keyframes nightowl-surround-drift-b {
+@keyframes midsnack-surround-drift-b {
   from { transform: translate3d(2%, 0, 0); }
   to { transform: translate3d(-8%, -6%, 0); }
 }

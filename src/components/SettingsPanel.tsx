@@ -43,13 +43,13 @@ export function SettingsPanel() {
     <>
       <div className={`settings-layer${visible ? " is-open" : ""}`} aria-hidden={!visible} inert={!visible}>
         <button className="settings-backdrop" aria-label="Close settings" onClick={() => setSettingsOpen(false)} tabIndex={visible ? 0 : -1} />
-        <aside className="settings-panel settings-panel-minimal" aria-label="NIGHTOWL settings">
+        <aside className="settings-panel settings-panel-minimal" aria-label="MidSnack settings">
           <header>
             <div><p className="eyebrow">Your cinema tools</p><h2>Settings</h2></div>
             <button className="icon-button" type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><CloseIcon /></button>
           </header>
           <nav className="settings-tools" aria-label="Cinema tools">
-            <button className="settings-tool-card" type="button" onClick={() => { setSettingsOpen(false); setAgentOpen(true); }} aria-label="Open NIGHTOWL AI" aria-haspopup="dialog" aria-expanded={agentOpen}>
+            <button className="settings-tool-card" type="button" onClick={() => { setSettingsOpen(false); setAgentOpen(true); }} aria-label="Open MidSnack AI" aria-haspopup="dialog" aria-expanded={agentOpen}>
               <span className="settings-tool-icon" aria-hidden="true"><AgentIcon /></span>
               <span className="settings-tool-copy"><strong>AI Agent</strong><small>Find your next great watch.</small></span>
               <span className="settings-tool-arrow" aria-hidden="true"><ArrowRightIcon /></span>

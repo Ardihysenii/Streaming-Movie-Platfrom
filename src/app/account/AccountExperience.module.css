@@ -1196,7 +1196,7 @@
 }
 
 
-/* Account-only transparent MidSnack wordmark, sized slightly below NIGHTOWL. */
+/* Account-only transparent MidSnack wordmark, sized slightly below MidSnack. */
 .brand img {
   max-height: 28px;
   width: clamp(90px, 7vw, 112px);
