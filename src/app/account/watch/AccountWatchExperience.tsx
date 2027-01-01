@@ -12,11 +12,12 @@ import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
 import accountStyles from "../AccountExperience.module.css";
 import styles from "./AccountWatchExperience.module.css";
 
+const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
 const BINGEAPI_ORIGIN = "https://bingeapi.st";
 const VIDFAST_ORIGIN = "https://vidfast.vc";
 const VIDFAST_PROXY_ORIGIN = process.env.NEXT_PUBLIC_VIDFAST_PROXY_ORIGIN?.replace(/\/+$/, "");
 const configuredPlayerProvider = process.env.NEXT_PUBLIC_ACCOUNT_PLAYER_PROVIDER?.trim().toLowerCase();
-type AccountPlayerProvider = "bingeapi" | "vidfast";
+type AccountPlayerProvider = "vidrift" | "bingeapi" | "vidfast";
 type WatchDetails = MovieDetails | SeriesDetails;
 type PlayerMessage = {
   source?: string;
@@ -61,11 +62,15 @@ export default function AccountWatchExperience() {
   const partyCodeFromUrl = searchParams.get("party")?.trim().toUpperCase() ?? "";
   const watcherRoleFromUrl = searchParams.get("partyRole") === "watcher";
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
-  const playerProvider: AccountPlayerProvider = configuredPlayerProvider === "vidfast" ? "vidfast" : "bingeapi";
+  const [failedTitle, setFailedTitle] = useState("");
+  const requested = searchParams.get("provider") || (configuredPlayerProvider === "vidfast" ? "vidfast" : "vidrift");
+  // Watch rooms use BingeAPI's existing host/follower protocol.
+  const playerProvider: AccountPlayerProvider = partyCodeFromUrl || failedTitle === progressId || requested === "bingeapi"
+    ? "bingeapi" : requested === "vidfast" ? "vidfast" : "vidrift";
   const useProxy = playerProvider === "vidfast" && searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
   const playerOrigin = playerProvider === "vidfast"
     ? useProxy ? VIDFAST_PROXY_ORIGIN! : VIDFAST_ORIGIN
-    : BINGEAPI_ORIGIN;
+    : playerProvider === "vidrift" ? VIDRIFT_ORIGIN : BINGEAPI_ORIGIN;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const playerShellRef = useRef<HTMLElement>(null);
@@ -182,10 +187,15 @@ export default function AccountWatchExperience() {
   const playerUrl = useMemo(() => {
     if (!id) return "";
     const cleanId = encodeURIComponent(id);
-    if (playerProvider === "bingeapi") {
+    if (playerProvider !== "vidfast") {
       const path = mediaType === "tv"
         ? `/embed/tv/${cleanId}/${seasonNumber}/${episodeNumber}`
         : `/embed/movie/${cleanId}`;
+      if (playerProvider === "vidrift") {
+        const params = new URLSearchParams({ brandColor: "E50914" });
+        if (!settings.autoplayPlayer) params.set("autoplay", "0");
+        return VIDRIFT_ORIGIN + path + "?" + params.toString();
+      }
       const params = new URLSearchParams({
         autoplay: settings.autoplayPlayer && !watcherPlaybackMode ? "1" : "0",
         color: "E50914",
@@ -218,6 +228,7 @@ export default function AccountWatchExperience() {
     watcherAudioAppliedRef.current = false;
     playerStateRef.current = "paused";
     currentTimeRef.current = 0;
+    durationRef.current = 0;
     resumeSeekSentRef.current = false;
   }, [playerUrl]);
 
@@ -334,6 +345,36 @@ export default function AccountWatchExperience() {
       }
       if (!message) return;
 
+      if (playerProvider === "vidrift") {
+        if (String(message.tmdbId) !== id) return;
+        if (mediaType === "tv" && (Number(message.season) !== seasonNumber || Number(message.episode) !== episodeNumber)) {
+          const season = Number(message.season);
+          const episode = Number(message.episode);
+          if (message.type === "vidrift:episode" && Number.isSafeInteger(season) && season > 0 &&
+              Number.isSafeInteger(episode) && episode > 0) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("season", String(season));
+            url.searchParams.set("episode", String(episode));
+            router.replace(url.pathname + url.search, { scroll: false });
+          }
+          return;
+        }
+        if (message.type === "vidrift:wont-play") {
+          if (currentTimeRef.current > 0) setResumeAt(currentTimeRef.current);
+          setFailedTitle(progressId);
+          return;
+        }
+        if (message.type === "vidrift:paused" || message.type === "vidrift:unpaused" || message.type === "vidrift:progress") {
+          playerStateRef.current = message.type === "vidrift:paused" ? "paused" : "playing";
+          const time = Number(message.currentTime);
+          const duration = Number(message.duration);
+          if (Number.isFinite(time) && time >= 0) currentTimeRef.current = time;
+          if (Number.isFinite(duration) && duration > 0) durationRef.current = duration;
+        }
+        if (message.type === "vidrift:ended" && durationRef.current > 0) currentTimeRef.current = durationRef.current;
+        return;
+      }
+
       if (playerProvider === "bingeapi" && message.source === "bingeapi_player") {
         const eventInfo = Number(message.info);
         playerReadyRef.current = true;
@@ -385,9 +426,9 @@ export default function AccountWatchExperience() {
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, sendBingeCommand, updateHostParty, watcherMuted, watcherPlaybackMode, watcherVolume]);
+  }, [id, mediaType, seasonNumber, episodeNumber, progressId, router, partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, sendBingeCommand, updateHostParty, watcherMuted, watcherPlaybackMode, watcherVolume]);
 
-  const playerName = playerProvider === "bingeapi" ? "BingeAPI" : "VidFast";
+  const playerName = playerProvider === "vidrift" ? "VidRift" : playerProvider === "bingeapi" ? "BingeAPI" : "VidFast";
 
   const saveProgress = useCallback(() => {
     const watched = currentTimeRef.current;
@@ -422,7 +463,7 @@ export default function AccountWatchExperience() {
   }, [saveProgress]);
 
   const createWatchRoom = async () => {
-    if (!title || playerProvider !== "bingeapi" || partyBusy) return;
+    if (!title || playerProvider === "vidfast" || partyBusy) return;
     setPartyBusy(true);
     setPartyError("");
     setPartyNotice("");
@@ -448,6 +489,7 @@ export default function AccountWatchExperience() {
       } catch {
         // The host role remains active in this page session if storage is unavailable.
       }
+      if (playerProvider === "vidrift") setResumeAt(currentTimeRef.current || resumeAt);
       setHostedRoomCode(code);
       const optimisticParty: WatchParty = {
         code,
@@ -479,7 +521,7 @@ export default function AccountWatchExperience() {
   const joinWatchRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const code = joinCode.trim().toUpperCase();
-    if (code.length !== 6 || playerProvider !== "bingeapi" || partyBusy) return;
+    if (code.length !== 6 || playerProvider === "vidfast" || partyBusy) return;
     setPartyBusy(true);
     setPartyError("");
     setPartyNotice("");
@@ -539,6 +581,7 @@ export default function AccountWatchExperience() {
         }
         setHostedRoomCode("");
       }
+      setResumeAt(currentTimeRef.current);
       setPartyNotice("You left the watch room.");
       const url = new URL(window.location.href);
       url.searchParams.delete("party");
@@ -595,6 +638,11 @@ export default function AccountWatchExperience() {
             key={playerUrl}
             className={`${styles.vidfastFrame}${isRoomWatcher ? ` ${styles.playerFollowerLocked}` : ""}`}
             src={playerUrl}
+            onLoad={playerProvider === "vidrift" ? event => {
+              if (resumeAt > 0) event.currentTarget.contentWindow?.postMessage(
+                { type: "vidrift:resume", currentTime: resumeAt }, VIDRIFT_ORIGIN,
+              );
+            } : undefined}
             title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -691,7 +739,7 @@ export default function AccountWatchExperience() {
           </button>
           {watchTogetherOpen ? (
             <div className={styles.watchTogetherPanel}>
-              {playerProvider !== "bingeapi" ? (
+              {playerProvider === "vidfast" ? (
                 <p className={styles.watchTogetherHint}>Playback sync is available with the BingeAPI player. Switch the account player provider to use watch rooms.</p>
               ) : watchParty?.code === partyCode ? (
                 <div className={styles.watchRoomActive}>
