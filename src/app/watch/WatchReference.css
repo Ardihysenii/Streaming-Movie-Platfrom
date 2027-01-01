@@ -536,3 +536,36 @@
 .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui input[type="range"] {
   cursor: pointer;
 }
+
+/* Only style CineSrc's existing, API-backed control layer. */
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .custom-provider-controls {
+  background: linear-gradient(transparent, rgb(0 0 0 / 88%));
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-progress::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, #e50914 var(--played,0%), #ffffff52 var(--played,0%)) !important;
+  height: 5px;
+}
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-progress::-webkit-slider-thumb {
+  background: #e50914;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+}
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-progress::-moz-range-progress { background: #e50914 !important; }
+.watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-progress::-moz-range-thumb { background: #e50914; }
+.watch-page-reference .custom-player-ui :is(button,input):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+@media (min-width: 960px) {
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-control-row {
+    gap: clamp(12px, 1.25vw, 24px);
+  }
+  .watch-page-reference .custom-movie-player-cinesrc .custom-player-ui .player-time-progress {
+    font-size: 14px;
+    color: #fff;
+  }
+}

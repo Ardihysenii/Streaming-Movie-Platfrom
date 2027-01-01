@@ -10,6 +10,7 @@ import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
 import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
 import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
 import accountStyles from "../AccountExperience.module.css";
+import PlaybackBar, { type PlaybackCommand } from "./PlaybackBar";
 import styles from "./AccountWatchExperience.module.css";
 
 const BINGEAPI_ORIGIN = "https://bingeapi.st";
@@ -72,6 +73,7 @@ export default function AccountWatchExperience() {
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
   const resumeSeekSentRef = useRef(false);
+  const [transport, setTransport] = useState<{ time: number; duration: number; playing: boolean | null } | null>(null);
   const playerReadyRef = useRef(false);
   const watcherAudioAppliedRef = useRef(false);
   const playerStateRef = useRef<"playing" | "paused">("paused");
@@ -188,7 +190,10 @@ export default function AccountWatchExperience() {
         : `/embed/movie/${cleanId}`;
       const params = new URLSearchParams({
         autoplay: settings.autoplayPlayer && !watcherPlaybackMode ? "1" : "0",
+        theme: "dark",
         color: "E50914",
+        download: "0",
+        pause_overlay: "0",
         resume: "0",
       });
       if (watcherPlaybackMode && watcherSubtitleLanguage) params.set("sub_lang", watcherSubtitleLanguage);
@@ -204,7 +209,7 @@ export default function AccountWatchExperience() {
     return `${playerOrigin}${path}?${params.toString()}`;
   }, [episodeNumber, hostedRoomCode, id, mediaType, partyCode, partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
 
-  const sendBingeCommand = useCallback((command: "play" | "pause" | "seek" | "volume" | "mute" | "unmute" | "fullscreen", value?: number) => {
+  const sendBingeCommand = useCallback((command: PlaybackCommand, value?: number) => {
     if (playerProvider !== "bingeapi") return;
     frameRef.current?.contentWindow?.postMessage(
       { source: "bingeapi_player_command", command, ...(value === undefined ? {} : { value }) },
@@ -217,6 +222,8 @@ export default function AccountWatchExperience() {
     watcherAudioAppliedRef.current = false;
     playerStateRef.current = "paused";
     currentTimeRef.current = 0;
+    durationRef.current = 0;
+    setTransport(null);
     resumeSeekSentRef.current = false;
   }, [playerUrl]);
 
@@ -321,8 +328,6 @@ export default function AccountWatchExperience() {
   }, [hostedRoomCode, partyCode, playerProvider, sendBingeCommand]);
 
   useEffect(() => {
-    resumeSeekSentRef.current = false;
-    playerReadyRef.current = false;
     const handleMessage = (event: MessageEvent<PlayerMessage | string>) => {
       if (event.origin !== playerOrigin || event.source !== frameRef.current?.contentWindow) return;
       let message: PlayerMessage | null = null;
@@ -334,7 +339,13 @@ export default function AccountWatchExperience() {
       if (!message) return;
 
       if (playerProvider === "bingeapi" && message.source === "bingeapi_player") {
-        const eventInfo = Number(message.info);
+        const eventInfo = typeof message.info === "number" ||
+          (typeof message.info === "string" && message.info.trim()) ? Number(message.info) : NaN;
+        if (message.event === "error") {
+          setTransport(null);
+          playerReadyRef.current = false;
+          return;
+        }
         playerReadyRef.current = true;
         if (watcherPlaybackMode && !watcherAudioAppliedRef.current) {
           sendBingeCommand("volume", watcherMuted ? 0 : watcherVolume);
@@ -360,6 +371,19 @@ export default function AccountWatchExperience() {
         if (message.event === "seek" && Number.isFinite(eventInfo) && eventInfo >= 0) {
           currentTimeRef.current = eventInfo;
           if (partyRef.current?.isHost) void updateHostParty(playerStateRef.current, eventInfo);
+        }
+        // Only show supplemental controls once this frame reports playback.
+        if (message.event === "ended") playerStateRef.current = "paused";
+        if (message.event === "play" || message.event === "pause" || message.event === "ended" ||
+            ((message.event === "time" || message.event === "seek" || message.event === "duration") &&
+             Number.isFinite(eventInfo) && eventInfo >= 0)) {
+          const time = currentTimeRef.current;
+          const duration = durationRef.current;
+          const state = message.event;
+          setTransport(previous => ({
+            time, duration,
+            playing: state === "play" ? true : state === "pause" || state === "ended" ? false : previous?.playing ?? null,
+          }));
         }
         if (!partyCodeFromUrl && resumeAt > 0 && !resumeSeekSentRef.current) {
           sendBingeCommand("seek", Math.floor(resumeAt));
@@ -594,6 +618,7 @@ export default function AccountWatchExperience() {
             key={playerUrl}
             className={`${styles.vidfastFrame}${isRoomWatcher ? ` ${styles.playerFollowerLocked}` : ""}`}
             src={playerUrl}
+            referrerPolicy="strict-origin-when-cross-origin"
             title={title ? `${playerName} player for ${title.title}` : `${playerName} player`}
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -670,6 +695,23 @@ export default function AccountWatchExperience() {
           ) : null}
         </section>
 
+        {playerProvider === "bingeapi" && !isRoomWatcher && transport ? (
+          <PlaybackBar
+            {...transport}
+            send={sendBingeCommand}
+            volume={watcherVolume}
+            muted={watcherMuted}
+            title={title?.title ?? ""}
+            episode={title && "seasons" in title ? "S" + seasonNumber + " E" + episodeNumber : ""}
+            fullscreen={() => {
+              const frame = frameRef.current;
+              if (frame?.requestFullscreen && document.fullscreenEnabled) {
+                void frame.requestFullscreen().catch(() => sendBingeCommand("fullscreen"));
+              } else sendBingeCommand("fullscreen");
+            }}
+          />
+        ) : null}
+
         <section className={styles.watchTogether} aria-label="Watch together">
           <div className={styles.watchTogetherIntro}>
             <span className={styles.watchTogetherIcon} aria-hidden="true">
@@ -744,7 +786,7 @@ export default function AccountWatchExperience() {
         {title && "seasons" in title ? (
           <section className={accountStyles.episodesSection} aria-labelledby="account-watch-episodes-title" style={{ "--episode-accent": titleAccent, background: "transparent" } as React.CSSProperties}>
             <header className={accountStyles.episodesHeader}>
-              <h2 id="account-watch-episodes-title">{title.seasons.find((season) => season.season_number === selectedSeason)?.name ?? `Season ${selectedSeason}`}</h2>
+              <h2 id="account-watch-episodes-title" tabIndex={-1}>{title.seasons.find((season) => season.season_number === selectedSeason)?.name ?? `Season ${selectedSeason}`}</h2>
               {title.seasons.length ? (
                 <details className={accountStyles.episodesSeasonPicker}>
                   <summary aria-label="Choose season">
