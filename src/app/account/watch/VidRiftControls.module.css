@@ -155,3 +155,27 @@
 .captionTools select { background: #303030; color: white; border: 1px solid #555; padding: 7px; border-radius: 4px; }
 .captionTools input { width: 96px; accent-color: #e50914; }
 .captionTools span { font-variant-numeric: tabular-nums; min-width: 48px; }
+
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: none;
+}
+.controls .loading { z-index: auto; }
+.loading:not([data-paused=true])::before {
+  content: "";
+  width: 38px;
+  aspect-ratio: 1;
+  border: 3px solid #333;
+  border-top-color: #e50914;
+  border-radius: 50%;
+  animation: spin .85s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .loading::before { animation: none; }
+}
