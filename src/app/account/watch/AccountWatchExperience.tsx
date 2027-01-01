@@ -65,10 +65,10 @@ export default function AccountWatchExperience() {
   const progressId = mediaType === "tv" ? `${id}:s${seasonNumber}e${episodeNumber}` : id;
   const [resumeFallback, setResumeFallback] = useState("");
   const [failedTitle, setFailedTitle] = useState("");
-  const requested = searchParams.get("provider") || (configuredPlayerProvider === "vidfast" ? "vidfast" : "vidrift");
+  const requested = searchParams.get("provider") || (configuredPlayerProvider === "vidfast" ? "vidfast" : "bingeapi");
   // Watch rooms use BingeAPI's existing host/follower protocol.
-  const playerProvider: AccountPlayerProvider = partyCodeFromUrl || failedTitle === progressId || requested === "bingeapi"
-    ? "bingeapi" : requested === "vidfast" ? "vidfast" : "vidrift";
+  const playerProvider: AccountPlayerProvider = partyCodeFromUrl || failedTitle === progressId
+    ? "bingeapi" : requested === "vidfast" || requested === "vidrift" ? requested : "bingeapi";
   const useProxy = playerProvider === "vidfast" && searchParams.get("proxy") === "1" && Boolean(VIDFAST_PROXY_ORIGIN);
   const playerOrigin = playerProvider === "vidfast"
     ? useProxy ? VIDFAST_PROXY_ORIGIN! : VIDFAST_ORIGIN
