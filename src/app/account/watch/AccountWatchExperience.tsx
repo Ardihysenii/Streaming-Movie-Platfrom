@@ -10,6 +10,7 @@ import { getMovie, getSeries, imageUrl } from "@/lib/tmdb";
 import type { Movie, MovieDetails, SeriesDetails } from "@/lib/types";
 import { loadSeriesEpisodes, type AccountEpisode } from "../accountCatalog";
 import accountStyles from "../AccountExperience.module.css";
+import VidRiftControls, { type ControlBridge } from "./VidRiftControls";
 import styles from "./AccountWatchExperience.module.css";
 
 const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
@@ -73,6 +74,9 @@ export default function AccountWatchExperience() {
     : playerProvider === "vidrift" ? VIDRIFT_ORIGIN : BINGEAPI_ORIGIN;
 
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const controls = useRef<ControlBridge>(null);
+  const [nativeTitle, setNativeTitle] = useState("");
+  const custom = playerProvider === "vidrift" && nativeTitle !== progressId;
   const playerShellRef = useRef<HTMLElement>(null);
   const currentTimeRef = useRef(0);
   const durationRef = useRef(0);
@@ -193,6 +197,10 @@ export default function AccountWatchExperience() {
         : `/embed/movie/${cleanId}`;
       if (playerProvider === "vidrift") {
         const params = new URLSearchParams({ brandColor: "E50914" });
+        if (custom) {
+          params.set("hide", "progress,play,volume,skip,time,title,server,next,episodes,subtitles,settings,lock,pip,cast,fullscreen,gradient,pausecard");
+          params.set("fs", "parent");
+        }
         if (!settings.autoplayPlayer) params.set("autoplay", "0");
         return VIDRIFT_ORIGIN + path + "?" + params.toString();
       }
@@ -213,7 +221,7 @@ export default function AccountWatchExperience() {
     });
     if (resumeAt > 0) params.set("startAt", String(Math.floor(resumeAt)));
     return `${playerOrigin}${path}?${params.toString()}`;
-  }, [episodeNumber, hostedRoomCode, id, mediaType, partyCode, partyCodeFromUrl, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
+  }, [custom, episodeNumber, id, mediaType, playerOrigin, playerProvider, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
 
   const sendBingeCommand = useCallback((command: "play" | "pause" | "seek" | "volume" | "mute" | "unmute" | "fullscreen", value?: number) => {
     if (playerProvider !== "bingeapi") return;
@@ -359,13 +367,14 @@ export default function AccountWatchExperience() {
           }
           return;
         }
+        controls.current?.receive(message);
         if (message.type === "vidrift:wont-play") {
           if (currentTimeRef.current > 0) setResumeAt(currentTimeRef.current);
           setFailedTitle(progressId);
           return;
         }
-        if (message.type === "vidrift:paused" || message.type === "vidrift:unpaused" || message.type === "vidrift:progress") {
-          playerStateRef.current = message.type === "vidrift:paused" ? "paused" : "playing";
+        if (message.type === "vidrift:state" || message.type === "vidrift:paused" || message.type === "vidrift:unpaused" || message.type === "vidrift:progress") {
+          playerStateRef.current = message.paused === true || message.type === "vidrift:paused" ? "paused" : "playing";
           const time = Number(message.currentTime);
           const duration = Number(message.duration);
           if (Number.isFinite(time) && time >= 0) currentTimeRef.current = time;
@@ -639,6 +648,7 @@ export default function AccountWatchExperience() {
             className={`${styles.vidfastFrame}${isRoomWatcher ? ` ${styles.playerFollowerLocked}` : ""}`}
             src={playerUrl}
             onLoad={playerProvider === "vidrift" ? event => {
+              controls.current?.connect();
               if (resumeAt > 0) event.currentTarget.contentWindow?.postMessage(
                 { type: "vidrift:resume", currentTime: resumeAt }, VIDRIFT_ORIGIN,
               );
@@ -649,6 +659,22 @@ export default function AccountWatchExperience() {
             tabIndex={isRoomWatcher ? -1 : 0}
             aria-disabled={isRoomWatcher ? true : undefined}
           />
+          {custom && (
+            <VidRiftControls key={playerUrl} ref={controls} frame={frameRef} shell={playerShellRef}
+              title={title?.title ?? "MidSnack"} origin={VIDRIFT_ORIGIN}
+              episode={mediaType === "tv" ? { season: seasonNumber, number: episodeNumber } : undefined}
+              episodes={selectedSeason === seasonNumber ? episodes : []}
+              onEpisode={number => {
+                const url = new URL(window.location.href);
+                url.searchParams.set("episode", String(number));
+                router.replace(url.pathname + url.search, { scroll: false });
+              }}
+              onNative={() => {
+                setResumeAt(currentTimeRef.current || resumeAt);
+                setNativeTitle(progressId);
+              }}
+            />
+          )}
           {isRoomWatcher ? (
             <div className={styles.watcherControls} aria-label="Your local player settings">
               <button
