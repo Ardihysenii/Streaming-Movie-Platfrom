@@ -15,6 +15,72 @@ import styles from "./AccountWatchExperience.module.css";
 
 const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
 const BINGEAPI_ORIGIN = "https://bingeapi.st";
+
+type DisplayConnection = EventTarget & { state: string; terminate(): void };
+type DisplayRequest = new (url: string) => { start(): Promise<DisplayConnection> };
+
+function TvPlayback({ url, pause }: { url: string; pause: () => void }) {
+  const [supported, setSupported] = useState(false);
+  const [status, setStatus] = useState("idle");
+  const connection = useRef<DisplayConnection | null>(null);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    setSupported(window.isSecureContext && "PresentationRequest" in window);
+    return () => {
+      active.current = false;
+      connection.current?.terminate();
+      connection.current = null;
+    };
+  }, []);
+
+  async function present() {
+    if (connection.current) {
+      connection.current.terminate();
+      connection.current = null;
+      setStatus("idle");
+      return;
+    }
+    setStatus("connecting");
+    try {
+      const { PresentationRequest } = window as Window & { PresentationRequest?: DisplayRequest };
+      if (!PresentationRequest) { setSupported(false); return; }
+      const target = new URL(url);
+      target.searchParams.set("autoplay", "1");
+      const display = await new PresentationRequest(target.href).start();
+      if (!active.current) { display.terminate(); return; }
+      connection.current = display;
+      const update = () => {
+        if (!active.current || connection.current !== display) return;
+        if (display.state === "connected") {
+          pause();
+          setStatus("connected");
+        } else if (display.state !== "connecting") {
+          connection.current = null;
+          setStatus("idle");
+        }
+      };
+      for (const event of ["connect", "close", "terminate"]) display.addEventListener(event, update);
+      update();
+    } catch (error) {
+      if (active.current) setStatus(error instanceof DOMException && error.name === "AbortError" ? "idle" : "error");
+    }
+  }
+
+  return <details className={styles.tv}>
+    <summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3 8V4h18v15h-7M2 12a9 9 0 0 1 9 9M2 16a5 5 0 0 1 5 5M2 20h1v1H2z"/>
+    </svg>{status === "connected" ? "Display connected" : "Watch on TV"}</summary>
+    <p>Connect both devices to the same Wi-Fi. Tap the video and choose Cast or AirPlay in the player if available, then select your TV.</p>
+    {supported && <>
+      <p>Alternatively, open the player on a compatible wireless display. Playback may start from the beginning.</p>
+      <button type="button" disabled={status === "connecting"} onClick={present}>
+        {status === "connected" ? "Stop presenting" : status === "connecting" ? "Connecting…" : "Choose wireless display"}
+      </button>
+      <span role="status">{status === "error" ? "Couldn’t connect. Check display compatibility and try again." : ""}</span>
+    </>}
+  </details>;
+}
 const VIDFAST_ORIGIN = "https://vidfast.vc";
 const VIDFAST_PROXY_ORIGIN = process.env.NEXT_PUBLIC_VIDFAST_PROXY_ORIGIN?.replace(/\/+$/, "");
 const configuredPlayerProvider = process.env.NEXT_PUBLIC_ACCOUNT_PLAYER_PROVIDER?.trim().toLowerCase();
@@ -752,6 +818,9 @@ export default function AccountWatchExperience() {
           ) : null}
         </section>
 
+        {playerProvider === "bingeapi" && !partyCode && !partyCodeFromUrl && (
+          <TvPlayback key={playerUrl} url={playerUrl} pause={() => sendBingeCommand("pause")} />
+        )}
         <section className={styles.watchTogether} aria-label="Watch together">
           <div className={styles.watchTogetherIntro}>
             <span className={styles.watchTogetherIcon} aria-hidden="true">

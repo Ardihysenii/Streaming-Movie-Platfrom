@@ -96,6 +96,19 @@
 
 .content { width: min(100%, 1808px); margin: 0 auto; }
 
+.tv { margin-top: 14px; color: #fff; font-size: 14px; }
+.tv summary, .tv button {
+  display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+  min-height: 44px; padding: 10px 16px; border-radius: 8px;
+  border: 1px solid #ffffff30; background: #212124; color: white; font: inherit; font-weight: 600;
+}
+.tv summary::-webkit-details-marker { display: none; }
+.tv summary::after { content: "+"; }
+.tv[open] summary::after { content: "−"; }
+.tv p { color: #ddd; line-height: 1.5; max-width: 65ch; margin: 12px 0; }
+.tv button { background: #bf1021; }
+.tv button:disabled { opacity: .7; }
+.tv span { display: block; margin-top: 6px; }
 .watchTogether {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
