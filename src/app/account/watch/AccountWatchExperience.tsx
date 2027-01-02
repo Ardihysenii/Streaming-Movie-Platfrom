@@ -16,14 +16,43 @@ import styles from "./AccountWatchExperience.module.css";
 const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
 const BINGEAPI_ORIGIN = "https://bingeapi.st";
 
-type DisplayConnection = EventTarget & { state: string; terminate(): void };
+type DisplayConnection = EventTarget & { state: string; terminate(): void; send(data:string):void };
 type DisplayRequest = new (url: string) => { start(): Promise<DisplayConnection> };
 
-function TvPlayback({ url, pause }: { url: string; pause: () => void }) {
+function TvPlayback({ url, pause, position, onTime, onStop }: {
+  url: string; pause: () => void; position: () => number;
+  onTime: (seconds:number, duration:number) => void; onStop: () => void;
+}) {
   const [supported, setSupported] = useState(false);
   const [status, setStatus] = useState("idle");
   const connection = useRef<DisplayConnection | null>(null);
   const active = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [time, setTime] = useState<number | null>(null);
+  const [length, setLength] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const connected = status === "connected";
+  useEffect(() => {
+    if (!connected || paused) return;
+    const timer = window.setTimeout(() => setWaiting(true), 12000);
+    return () => clearTimeout(timer);
+  }, [connected, paused, time]);
+
+  function send(command:string, value?:number) {
+    const display = connection.current;
+    if (display?.state === "connected") display.send(JSON.stringify({command,value}));
+  }
+  function reset() {
+    connection.current = null;
+    setStatus("idle");
+    setReady(false);
+    setTime(null);
+    setLength(0);
+    setPaused(false);
+    setWaiting(false);
+    onStop();
+  }
   useEffect(() => {
     active.current = true;
     setSupported(window.isSecureContext && "PresentationRequest" in window);
@@ -34,30 +63,58 @@ function TvPlayback({ url, pause }: { url: string; pause: () => void }) {
     };
   }, []);
 
-  async function present() {
+  const [direct, setDirect] = useState(false);
+  async function present(useDirect = false) {
     if (connection.current) {
-      connection.current.terminate();
-      connection.current = null;
-      setStatus("idle");
+      const display = connection.current;
+      reset();
+      display.terminate();
       return;
     }
     setStatus("connecting");
+    setDirect(useDirect);
     try {
       const { PresentationRequest } = window as Window & { PresentationRequest?: DisplayRequest };
       if (!PresentationRequest) { setSupported(false); return; }
-      const target = new URL(url);
-      target.searchParams.set("autoplay", "1");
+      const target = useDirect ? new URL(url) : new URL("/midsnack-tv.html", location.origin);
+      if (useDirect) target.searchParams.set("autoplay","1");
+      else target.hash = new URL(url).pathname;
       const display = await new PresentationRequest(target.href).start();
       if (!active.current) { display.terminate(); return; }
       connection.current = display;
+      let duration = 0;
+      let previous: number | undefined;
+      let started = false;
+      const startAt = position();
+      display.addEventListener("message", event => {
+        if (!active.current || connection.current !== display) return;
+        let msg;
+        try { msg = JSON.parse((event as MessageEvent).data); } catch { return; }
+        if (!msg) return;
+        if (msg.event === "hello") send("start",startAt);
+        if (msg.event === "ready") { setReady(true); pause(); }
+        if (msg.event === "pause" || msg.event === "play") {
+          setPaused(msg.event === "pause");
+          setWaiting(false);
+        }
+        if (!Number.isFinite(msg.value) || msg.value < 0) return;
+        if (msg.event === "duration") { duration = msg.value; setLength(duration); }
+        if (msg.event === "time") {
+          setTime(msg.value);
+          setWaiting(false);
+          if (previous !== undefined && msg.value > previous) started = true;
+          previous = msg.value;
+          if (started) onTime(msg.value,duration);
+        }
+      });
       const update = () => {
         if (!active.current || connection.current !== display) return;
         if (display.state === "connected") {
-          pause();
           setStatus("connected");
+          if (useDirect) pause();
+          else send("start",startAt);
         } else if (display.state !== "connecting") {
-          connection.current = null;
-          setStatus("idle");
+          reset();
         }
       };
       for (const event of ["connect", "close", "terminate"]) display.addEventListener(event, update);
@@ -71,12 +128,25 @@ function TvPlayback({ url, pause }: { url: string; pause: () => void }) {
     <summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <path d="M3 8V4h18v15h-7M2 12a9 9 0 0 1 9 9M2 16a5 5 0 0 1 5 5M2 20h1v1H2z"/>
     </svg>{status === "connected" ? "Display connected" : "Watch on TV"}</summary>
-    <p>Connect both devices to the same Wi-Fi. Tap the video and choose Cast or AirPlay in the player if available, then select your TV.</p>
+    {!connected && <p>Connect both devices to the same Wi-Fi. Tap the video and choose Cast or AirPlay in the player if available, then select your TV.</p>}
     {supported && <>
-      <p>Alternatively, open the player on a compatible wireless display. Playback may start from the beginning.</p>
-      <button type="button" disabled={status === "connecting"} onClick={present}>
+      {!connected && <p>Choose a compatible display to control playback from this device.</p>}
+      {connected && !direct && <div className={styles.remote}>
+        <p role="status">{waiting ? "No playback progress reported. Check the TV or reconnect." : !ready ? "Waiting for the TV player…" : paused ? "Paused" : "TV controls"}</p>
+        {ready && <>
+          {time !== null && <strong>{Math.floor(time/60)}:{String(time%60).padStart(2,"0")}</strong>}
+          {length > 0 && time !== null && <input type="range" aria-label="Seek on TV" min={0} max={length} value={time}
+            onChange={e=>send("seek",e.currentTarget.valueAsNumber)}/>}
+          <button disabled={time===null} onClick={()=>send("seek",Math.max(0,(time??0)-10))}>−10 s</button>
+          <button onClick={()=>send("play")}>Play</button>
+          <button onClick={()=>send("pause")}>Pause</button>
+          <button disabled={time===null} onClick={()=>send("seek",(time??0)+10)}>+10 s</button>
+        </>}
+      </div>}
+      <button type="button" disabled={status === "connecting"} onClick={()=>present()}>
         {status === "connected" ? "Stop presenting" : status === "connecting" ? "Connecting…" : "Choose wireless display"}
       </button>
+      {!connected && status !== "connecting" && <button type="button" onClick={()=>present(true)}>Present without remote</button>}
       <span role="status">{status === "error" ? "Couldn’t connect. Check display compatibility and try again." : ""}</span>
     </>}
   </details>;
@@ -160,6 +230,7 @@ export default function AccountWatchExperience() {
   const [title, setTitle] = useState<WatchDetails | null>(null);
   const [detailsError, setDetailsError] = useState(false);
   const [resumeAt, setResumeAt] = useState(0);
+  const [tvUrl, setTvUrl] = useState("");
   const [selectedSeason, setSelectedSeason] = useState(seasonNumber);
   const [episodes, setEpisodes] = useState<AccountEpisode[]>([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
@@ -290,6 +361,7 @@ export default function AccountWatchExperience() {
     return `${playerOrigin}${path}?${params.toString()}`;
   }, [custom, episodeNumber, id, mediaType, playerOrigin, playerProvider, progressId, resumeFallback, resumeAt, seasonNumber, settings.autoplayPlayer, watcherPlaybackMode, watcherSubtitleLanguage]);
 
+  useEffect(() => { setTvUrl(""); }, [playerUrl, partyCode, partyCodeFromUrl]);
   const sendBingeCommand = useCallback((command: "play" | "pause" | "seek" | "volume" | "mute" | "unmute" | "fullscreen", value?: number) => {
     if (playerProvider !== "bingeapi") return;
     frameRef.current?.contentWindow?.postMessage(
@@ -709,7 +781,8 @@ export default function AccountWatchExperience() {
           className={styles.playerShell}
           aria-label={title ? `Playing ${title.title}` : "Video player"}
         >
-          <iframe
+          {tvUrl === playerUrl && tvUrl && !partyCode && !partyCodeFromUrl ?
+            <div className={styles.tvScreen}>Playing on TV</div> : <iframe
             ref={frameRef}
             key={playerUrl}
             className={`${styles.vidfastFrame}${isRoomWatcher ? ` ${styles.playerFollowerLocked}` : ""}`}
@@ -726,7 +799,7 @@ export default function AccountWatchExperience() {
             inert={custom}
             tabIndex={isRoomWatcher || custom ? -1 : 0}
             aria-disabled={isRoomWatcher ? true : undefined}
-          />
+          />}
           {custom && (
             <VidRiftControls key={"controls:" + playerUrl} ref={controls} frame={frameRef} shell={playerShellRef}
               title={title?.title ?? "MidSnack"} origin={VIDRIFT_ORIGIN}
@@ -819,7 +892,18 @@ export default function AccountWatchExperience() {
         </section>
 
         {playerProvider === "bingeapi" && !partyCode && !partyCodeFromUrl && (
-          <TvPlayback key={playerUrl} url={playerUrl} pause={() => sendBingeCommand("pause")} />
+          <TvPlayback key={playerUrl} url={playerUrl} pause={() => sendBingeCommand("pause")}
+            position={()=>currentTimeRef.current || resumeAt}
+            onTime={(seconds,duration)=>{
+              currentTimeRef.current = seconds;
+              if (duration) durationRef.current = duration;
+              setTvUrl(playerUrl);
+            }}
+            onStop={()=>{
+              resumeSeekSentRef.current = false;
+              setResumeAt(currentTimeRef.current);
+              setTvUrl("");
+            }}/>
         )}
         <section className={styles.watchTogether} aria-label="Watch together">
           <div className={styles.watchTogetherIntro}>

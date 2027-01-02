@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MidSnack TV</title>
+<style>
+body { margin:0; background:black; color:white; font:24px system-ui; display:grid; place-items:center; height:100vh }
+iframe { position:fixed; inset:0; width:100%; height:100%; border:0; background:black }
+</style>
+<body>
+<p>Waiting for MidSnack…</p>
+<script>
+const originUrl = "https://bingeapi.st";
+const path = location.hash.slice(1);
+const note = document.querySelector("p");
+const presentation = navigator.presentation && navigator.presentation.receiver;
+if (!presentation || !/^\/embed\/(movie\/\d+|tv\/\d+\/\d+\/\d+)$/.test(path)) {
+  note.textContent = "This display does not support the MidSnack remote.";
+} else {
+  presentation.connectionList.then(list => {
+    if (list.connections.length) attach(list.connections[0]);
+    else list.addEventListener("connectionavailable", e => attach(e.connection), {once:true});
+  });
+}
+
+function attach(connection) {
+  const frame = document.createElement("iframe");
+  frame.allow = "autoplay; fullscreen; encrypted-media";
+  frame.title = "TV player";
+  frame.src = originUrl + path + "?autoplay=1&download=0&resume=0&color=E50914";
+  let ready = false;
+  let position = 0;
+  let duration = 0;
+  let lastSent = -1;
+  function send(event, value) {
+    if (connection.state === "connected") connection.send(JSON.stringify({event,value}));
+  }
+  function command(command, value) {
+    frame.contentWindow.postMessage({source:"bingeapi_player_command",command,value}, originUrl);
+  }
+  connection.onmessage = e => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    if (!msg) return;
+    if (msg.command === "start" && !frame.isConnected) {
+      position = Number.isFinite(msg.value) ? Math.max(0,msg.value) : 0;
+      document.body.append(frame);
+    } else if (ready && ["pause","play"].includes(msg.command)) {
+      command(msg.command);
+    } else if (ready && msg.command === "seek" && Number.isFinite(msg.value)) {
+      command("seek",Math.max(0,Math.min(duration || Infinity,msg.value)));
+    }
+  };
+  window.addEventListener("message", e => {
+    if (e.origin !== originUrl || e.source !== frame.contentWindow) return;
+    let msg = e.data;
+    if (typeof msg === "string") { try { msg = JSON.parse(msg); } catch { return; } }
+    if (!msg || msg.source !== "bingeapi_player") return;
+    const value = Number(msg.info);
+    if (!ready && ["play","pause","duration","time"].includes(msg.event)) {
+      ready = true;
+      if (position > 0) command("seek",position);
+      send("ready");
+    }
+    if (msg.event === "play" || msg.event === "pause") send(msg.event);
+    if (!Number.isFinite(value) || value < 0) return;
+    if (msg.event === "duration" && value > 0) {
+      duration = value;
+      send("duration",value);
+    }
+    if ((msg.event === "time" || msg.event === "seek") && Math.floor(value) !== lastSent) {
+      lastSent = Math.floor(value);
+      send("time",lastSent);
+    }
+  });
+  connection.onclose = connection.onterminate = () => frame.remove();
+  if (connection.state === "connected") send("hello");
+  else connection.onconnect = () => send("hello");
+}
+</script>
+</body>
+</html>
