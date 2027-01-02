@@ -763,7 +763,7 @@ export async function loadRelatedAccountTitles(title: AccountTitle, signal?: Abo
   const seen = new Set<number>([title.id]);
   return [...(recommended.results ?? []), ...(similar.results ?? [])]
     .filter((item) => {
-      if (!item.id || item.adult || !item.poster_path || seen.has(item.id)) return false;
+      if (!item.id || item.adult || (!item.poster_path && !item.backdrop_path) || seen.has(item.id)) return false;
       seen.add(item.id);
       return true;
     })

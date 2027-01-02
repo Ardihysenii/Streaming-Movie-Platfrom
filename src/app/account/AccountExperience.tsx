@@ -210,13 +210,11 @@ function SmartPoster({
   fallbackUrl,
   title,
   priority = false,
-  className,
 }: {
   primaryUrl: string | null | undefined;
   fallbackUrl?: string | null | undefined;
   title: string;
   priority?: boolean;
-  className?: string;
 }) {
   const candidates = useMemo(() => {
     const list: string[] = [];
@@ -232,22 +230,13 @@ function SmartPoster({
     return list;
   }, [primaryUrl, fallbackUrl]);
 
+  // Reset failed attempts synchronously when a card gets different artwork.
+  return <PosterImage key={JSON.stringify(candidates)} candidates={candidates} title={title} priority={priority} />;
+}
+
+function PosterImage({ candidates, title, priority }: { candidates: string[]; title: string; priority: boolean }) {
   const [attemptIndex, setAttemptIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const activeSrc = candidates[attemptIndex] ?? null;
-
-  useEffect(() => {
-    setAttemptIndex(0);
-    setLoaded(false);
-  }, [primaryUrl, fallbackUrl]);
-
-  useEffect(() => {
-    const el = imgRef.current;
-    if (el && el.complete && el.naturalWidth > 0) {
-      setLoaded(true);
-    }
-  }, [activeSrc]);
+  const activeSrc = candidates[attemptIndex];
 
   if (!activeSrc) {
     return <span className={styles.posterFallback}>{title}</span>;
@@ -255,18 +244,13 @@ function SmartPoster({
 
   return (
     <img
-      ref={imgRef}
+      key={activeSrc}
       src={activeSrc}
       alt=""
       loading="eager"
       decoding={priority ? "sync" : "async"}
       fetchPriority={priority ? "high" : "auto"}
-      className={`${className ? `${className} ` : ""}${styles.posterImg} ${loaded ? styles.posterImgLoaded : ""}`}
-      onLoad={() => setLoaded(true)}
-      onError={() => {
-        setLoaded(false);
-        setAttemptIndex((idx) => idx + 1);
-      }}
+      onError={() => setAttemptIndex(attemptIndex + 1)}
     />
   );
 }
@@ -642,6 +626,7 @@ export default function AccountExperience({ initialSearch = "", initialSection, 
   const featureRequest = useRef<AbortController | null>(null);
   const titlePageCloseTimer = useRef<number | null>(null);
   const detailsOpenRef = useRef(false);
+  const titleOpener = useRef<HTMLElement | null>(null);
   const episodeRequest = useRef<AbortController | null>(null);
   const heroIdleTimer = useRef<number | null>(null);
   const titleLockupRef = useRef<HTMLDivElement | null>(null);
@@ -908,12 +893,17 @@ export default function AccountExperience({ initialSearch = "", initialSection, 
     return () => window.removeEventListener("popstate", keepSignedInRoute);
   }, []);
 
-  useEffect(() => {
-    detailsOpenRef.current = Boolean(selectedGenre);
-  }, [selectedGenre]);
+  const detailsOpen = Boolean(selectedGenre);
+  useLayoutEffect(() => {
+    detailsOpenRef.current = detailsOpen;
+    if (!detailsOpen) {
+      titleOpener.current?.focus({ preventScroll: true });
+      titleOpener.current = null;
+    }
+  }, [detailsOpen]);
 
   useEffect(() => {
-    if (!selectedGenre) return;
+    if (!detailsOpen) return;
     const scrollX = window.scrollX;
     const scrollY = window.scrollY;
     const previousOverflow = document.body.style.overflow;
@@ -926,7 +916,7 @@ export default function AccountExperience({ initialSearch = "", initialSection, 
       document.body.style.overflow = previousOverflow;
       window.scrollTo(scrollX, scrollY);
     };
-  }, [selectedGenre]);
+  }, [detailsOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1090,6 +1080,10 @@ export default function AccountExperience({ initialSearch = "", initialSection, 
   }, [featuredTitle, selectedGenre, accountHeaderPortalTarget]);
 
   const openCatalogTitle = useCallback(async (title: AccountTitle, genre: AccountGenreCard) => {
+    // The catalog becomes inert before showModal(), so save its original trigger now.
+    if (!detailsOpenRef.current && document.activeElement instanceof HTMLElement) {
+      titleOpener.current = document.activeElement;
+    }
     if (titlePageCloseTimer.current !== null) {
       window.clearTimeout(titlePageCloseTimer.current);
       titlePageCloseTimer.current = null;
