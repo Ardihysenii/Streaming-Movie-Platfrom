@@ -6,6 +6,7 @@ import { useNovaSettings } from "@/components/Providers";
 import { useProfile } from "./ProfileProvider";
 import { writeAccountLibrary, type AccountLibrary } from "@/lib/storage";
 import s from "./AccountSettingsPanel.module.css";
+import { useRouter } from "next/navigation";
 
 const pages = [
   ["Profile", "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 7 0 0 1 16 0"],
@@ -25,6 +26,7 @@ function Icon({path}:{path:string}) {
 }
 
 export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
+  const router = useRouter();
   const { current, profiles, select, change, flush } = useProfile();
   const key = profileKey(viewer?.id, current.id);
   const [adding,setAdding] = useState(false);
@@ -266,7 +268,16 @@ export function AccountSettingsPanel({viewer,library,onLibraryChange}:Props) {
                 <Icon path={pages[index][1]}/><span>{["Manage profiles","Playback settings","My library","Accessibility","Security & data","","Help Center"][index]}
                 <small>{[ "Name, photo and personal details", "Autoplay and previews", library.continueWatching.length+" in progress · "+library.wishlist.length+" saved", "Motion, contrast and text size", "Sign-in details and data export", "", "Common questions"][index]}</small></span>
                 <Icon path="M9 5l7 7-7 7"/>
-              </button>)}</div>
+              </button>)}
+              <button type="button" disabled={busy} onClick={() => {
+                if (dirty) { close(); return; }
+                router.push("/account/actors/");
+              }}>
+                <Icon path="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a8 6 0 0 1 16 0v2"/>
+                <span>Actors<small>Browse biographies and filmographies</small></span>
+                <Icon path="M9 5l7 7-7 7"/>
+              </button>
+            </div>
             {user&&<button type="button" className={s.danger} onClick={()=>setConfirm("logout")}>Sign out of MidSnack</button>}
           </>}
           {page===6&&<div className={s.card}>

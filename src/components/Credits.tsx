@@ -3,6 +3,7 @@
 import { useRef, type ComponentType, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { imageUrl } from "@/lib/tmdb";
 import type { PersonCredit } from "@/lib/types";
 
@@ -16,10 +17,11 @@ function initials(name: string) {
 }
 
 function Person({ person, role }: { person: PersonCredit; role: string }) {
+  const account = usePathname().split("/")[1] === "account";
   const portrait = person.profile_url ?? (person.profile_path ? imageUrl(person.profile_path, "w342") : null);
 
   return (
-    <Link className="credit-person" href={`/person/?id=${person.id}`} aria-label={`Open profile for ${person.name}`}>
+    <Link className="credit-person" href={`${account ? "/account/actors" : "/person"}/?id=${person.id}`} aria-label={`Open profile for ${person.name}`}>
       <div className="credit-portrait">
         {portrait ? (
           <Image
@@ -57,10 +59,10 @@ export function Credits({
   CastRail?: ComponentType<{ children: ReactNode; className: string; itemCount: number; label: string }>;
   variant?: "default" | "shahflix";
 }) {
+  const castRailRef = useRef<HTMLDivElement>(null);
   if (!cast.length && !directors.length) return null;
 
   const isShahflix = variant === "shahflix";
-  const castRailRef = useRef<HTMLDivElement>(null);
   const scrollCast = (direction: number) => {
     const rail = castRailRef.current;
     if (!rail) return;
